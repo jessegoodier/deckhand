@@ -454,7 +454,14 @@ const result = await post("routines/" + routine.id + "/triggers", {
 console.log(Date.parse(result.trigger.nextRunAt) / 1000);
 """
         r = docker("exec", cid, "node", "--input-type=module", "-e", fixture)
-        act = docker("exec", cid, "curl", "-fsS", "http://127.0.0.1:8081/activity")
+        # The probe starts a Node process with a 12 s limit, which a cold start under QEMU (arm64 in CI) can exceed. A
+        # failed probe is a 5xx and the gateway asks again, so do the same. A wrong answer still fails at once.
+        deadline = time.monotonic() + 90
+        while True:
+            act = docker("exec", cid, "curl", "-fsS", "http://127.0.0.1:8081/activity")
+            if act.returncode == 0 or time.monotonic() >= deadline:
+                break
+            time.sleep(2)
         try:
             state = json.loads(act.stdout)
             ok = state["busy"] is False and state["nextScheduled"] == int(r.stdout) > time.time()
