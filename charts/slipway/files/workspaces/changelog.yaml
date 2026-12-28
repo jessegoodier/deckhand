@@ -13,8 +13,8 @@
 # title and add anything a user would notice before merging. The gateway refuses to load a malformed file and shows
 # versions without notes instead.
 
-- version: 0.4.26
-  date: "2026-12-26"
+- version: 0.4.27
+  date: "2026-12-28"
   title: Agent and tool updates
   changes:
     - Pi 1.11.0 → 1.12.0.

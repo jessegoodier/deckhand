@@ -149,7 +149,9 @@ elif [ "$ui" = paperclip ]; then
   main_pid=$!
 elif [ "$ui" = quark ]; then
   # Quark's worker API stays on loopback :7380. {path} is the project folder.
-  quarkd serve --hosted-listen 127.0.0.1:8082 --web-dir /opt/quark/web \
+  # --hosted-trust-gateway: without it quarkd asks every browser for a `quarkd pair` code. workspace-gateway has already
+  # checked the caller (idtoken.go), and NetworkPolicy and the router's mTLS allowlist keep others off :8080.
+  quarkd serve --hosted-listen 127.0.0.1:8082 --hosted-trust-gateway --web-dir /opt/quark/web \
     --github-connect-url '/quark8s/settings#github' \
     --editor-url '/code/?folder={path}' "$@" &
   main_pid=$!
