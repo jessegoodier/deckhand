@@ -134,8 +134,25 @@ GitHub account (connect GitHub for its noreply address).{{end}}</p>
 
 {{if .Bob}}
 <section id="bob">
-<h2><span class="step">4</span>Bob API key{{if not .BobKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Optional</span></h2>
-<p class="desc">If your workspace includes Bob, run <code>bob</code> to review its terms and use your own API key. Create a key in the Bob web portal
+<h2><span class="step">4</span>Bob{{if not .BobKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Optional</span></h2>
+<p class="desc">If your workspace includes Bob, accept its license and save your own API key.</p>
+{{if .Status}}
+<div class="box">
+<h3>License</h3>
+<p>Bob Shell requires the IBM license agreement. License files:</p>
+<ul>
+<li><a href="/quark8s/static/vendor/bob-license/license.txt" target="_blank" rel="noopener noreferrer" aria-label="license.txt (opens in a new tab)">license.txt&nbsp;↗</a></li>
+<li><a href="/quark8s/static/vendor/bob-license/non_ibm_license.txt" target="_blank" rel="noopener noreferrer" aria-label="non_ibm_license.txt (opens in a new tab)">non_ibm_license.txt&nbsp;↗</a></li>
+<li><a href="/quark8s/static/vendor/bob-license/notices.txt" target="_blank" rel="noopener noreferrer" aria-label="notices.txt (opens in a new tab)">notices.txt&nbsp;↗</a></li>
+</ul>
+{{if .BobLicenseAccepted.IsZero}}<form method="post" action="/quark8s/bob/license#bob"><input type="hidden" name="license" value="{{.BobLicense}}">
+<label class="check"><input type="checkbox" name="accept" value="yes" required> I accept the IBM license agreement</label>
+<button class="btn primary">Accept</button></form>
+{{else}}<p class="row"><span class="pill ready">Accepted</span> <span class="muted">{{.BobLicenseAccepted.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
+</div>
+{{end}}
+<h3>Bob API key</h3>
+<p class="desc">Create a key in the Bob web portal
 (<a href="https://bob.ibm.com/admin/apikeys" target="_blank" rel="noopener noreferrer" aria-label="bob.ibm.com API keys (opens in a new tab)">bob.ibm.com/admin/apikeys&nbsp;↗</a>)
 with <b>Scope: Inference</b>. It is stored encrypted and never enters your workspace: egress adds it to Bob's requests.
 It is not shown again.</p>
@@ -418,6 +435,8 @@ type onboardView struct {
 	GitSaved                          bool
 	Bob                               bool      // per-user Bob API keys are on (bob.go)
 	BobKeySaved                       time.Time // zero: no key saved
+	BobLicense                        string    // the license text shown (bob_license.go)
+	BobLicenseAccepted                time.Time // zero: not accepted
 	Kiro                              bool      // per-user Kiro API keys are on (kiro.go)
 	KiroKeySaved                      time.Time // zero: no key saved
 	OpenRouter                        bool      // per-user OpenRouter API keys are on (openrouter.go)
@@ -587,6 +606,8 @@ func (g *gateway) onboard(w http.ResponseWriter, r *http.Request, email string) 
 		g.saveGitIdentity(w, r, email)
 	case r.URL.Path == "/quark8s/bob" && r.Method == http.MethodPost && sameOrigin(r) && g.bob != nil:
 		g.saveBobKey(w, r, email)
+	case r.URL.Path == bobLicensePath && r.Method == http.MethodPost && sameOrigin(r) && g.bob != nil:
+		g.acceptBobLicense(w, r, email)
 	case r.URL.Path == "/quark8s/kiro" && r.Method == http.MethodPost && sameOrigin(r) && g.kiro != nil:
 		g.saveKiroKey(w, r, email)
 	case r.URL.Path == "/quark8s/openrouter" && r.Method == http.MethodPost && sameOrigin(r) && g.openrouter != nil:
@@ -664,6 +685,7 @@ func (g *gateway) renderView(w http.ResponseWriter, email string, ws *workspace,
 		v.Status, v.Ref, v.Detail = ws.Status, ws.Ref.atespace+"/"+ws.Ref.name, ws.Detail
 		v.GitName, v.GitEmail, v.GitSaved = gitIdentity(ws, email)
 		v.BobKeySaved, v.KiroKeySaved, v.OpenRouterKeySaved, v.GitHubLogin = ws.BobKeySaved, ws.KiroKeySaved, ws.OpenRouterKeySaved, githubLogin(ws)
+		v.BobLicenseAccepted = ws.BobLicenseAccepted
 		v.AnthropicKeySaved, v.OpenAIKeySaved = ws.AnthropicKeySaved, ws.OpenAIKeySaved
 		v.SSHGitHubPull, v.SSHKeysCount, v.SSHKeysSyncAt, v.SSHKeysPending = ws.SSHGitHubPull, ws.SSHKeysCount, ws.SSHKeysSyncAt, ws.SSHKeysPending
 		v.SSHManualFPs, v.SSHGitHubFPs = strings.Join(ws.SSHManualFPs, ", "), strings.Join(ws.SSHGitHubFPs, ", ")
@@ -706,6 +728,7 @@ func (g *gateway) renderView(w http.ResponseWriter, email string, ws *workspace,
 	if sr.advancedPage {
 		v.PersonaRules, v.DefaultPersona = g.teams.rules(), g.personas.def
 	}
+	v.BobLicense = bobLicense
 	v.Bob, v.Kiro, v.OpenRouter, v.Anthropic, v.OpenAI = g.bob != nil, g.kiro != nil, g.openrouter != nil, g.anthropic != nil, g.openai != nil
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
@@ -784,6 +807,9 @@ func (g *gateway) provision(email string, ws *workspace) {
 		name, mail, _ := gitIdentity(ws, email)
 		if err := g.prov.GitIdentity(ctx, ws.Ref, name, mail); err != nil {
 			slog.Warn("default git identity", "user", ws.User, "err", err)
+		}
+		if !ws.BobLicenseAccepted.IsZero() {
+			_ = g.pushBobLicense(ctx, ws.Ref) // logged there
 		}
 		g.applySSHKeysOnProvision(ctx, email, ws)
 	}

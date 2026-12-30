@@ -43,6 +43,8 @@ type provisioner interface {
 	// HostLabel sets what the workspace shows as its host (shell prompt, Quark's environment name) and the GitHub login
 	// its login banner reports ("" when not connected).
 	HostLabel(ctx context.Context, ref actorRef, label, github string) error
+	// BobLicense records in Bob's settings that the workspace's user accepted its license (bob_license.go).
+	BobLicense(ctx context.Context, ref actorRef) error
 	// AuthorizedKeys atomically replaces ~/.ssh/authorized_keys in the workspace via workspace-pairing.
 	AuthorizedKeys(ctx context.Context, ref actorRef, keys []string) error
 	// T3Pair issues a short-lived one-time T3 Code browser pairing token via workspace-pairing.
@@ -574,6 +576,10 @@ func (p *ateProvisioner) GitIdentity(ctx context.Context, ref actorRef, name, em
 func (p *ateProvisioner) HostLabel(ctx context.Context, ref actorRef, label, github string) error {
 	body, _ := json.Marshal(map[string]string{"label": label, "github": github})
 	return p.post(ctx, ref, "/host-label", body)
+}
+
+func (p *ateProvisioner) BobLicense(ctx context.Context, ref actorRef) error {
+	return p.post(ctx, ref, "/bob-license", []byte(`{"accepted":true}`))
 }
 
 func (p *ateProvisioner) AuthorizedKeys(ctx context.Context, ref actorRef, keys []string) error {

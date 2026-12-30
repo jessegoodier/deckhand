@@ -207,6 +207,17 @@ func (m *memRegistry) SetGitIdentity(_ context.Context, user, name, email string
 	return nil
 }
 
+func (m *memRegistry) AcceptBobLicense(_ context.Context, user, license string, at time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, ws := range m.ws {
+		if ws.User == user && license == bobLicense {
+			ws.BobLicenseAccepted = at
+		}
+	}
+	return nil
+}
+
 func (m *memRegistry) SetGroups(_ context.Context, user, groups string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -277,6 +288,8 @@ type fakeProv struct {
 	t3Refs     []actorRef // T3Pair targets, in order
 	deleted    []actorRef
 	deleteErr  error
+	bobErr     error
+	bobRefs    []actorRef // BobLicense targets, in order
 }
 
 func (f *fakeProv) Delete(_ context.Context, ref actorRef) error {
@@ -316,6 +329,12 @@ func (f *fakeProv) HostLabel(_ context.Context, ref actorRef, label, github stri
 	defer f.mu.Unlock()
 	f.labels = append(f.labels, ref.atespace+" "+label+" "+github)
 	return nil
+}
+func (f *fakeProv) BobLicense(_ context.Context, ref actorRef) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.bobRefs = append(f.bobRefs, ref)
+	return f.bobErr
 }
 func (f *fakeProv) AuthorizedKeys(_ context.Context, ref actorRef, keys []string) error {
 	f.mu.Lock()

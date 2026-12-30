@@ -44,6 +44,7 @@ Examples:
 """
 
 import argparse
+import hashlib
 import json
 import os
 import platform
@@ -59,6 +60,7 @@ from rich.console import Console
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTAINERFILE = ROOT / "images/base/Containerfile"
+BOB_LICENSE = ROOT / "services/workspace-gateway/static/vendor/bob-license"
 PLATFORMS = ("linux/amd64", "linux/arm64")
 PLATFORM = PLATFORMS[0]  # main() sets it from --platform
 # Outside Substrate the trust bundle file does not exist; point TLS clients at the image's system roots.
@@ -257,6 +259,17 @@ def test_versions(image: str, v: dict[str, str], sre: bool) -> None:
     )  # fmt: skip
     check(r.returncode == 0, "claude and codex on PATH are the API key wrappers", r.stderr.strip()[-300:])
     check(v["BOB_VERSION"] in got.get("bob", ""), f"bob is {v['BOB_VERSION']}")
+    # The settings page asks users to accept these files, so they must be the ones in the image.
+    r = docker(
+        "run", "--rm", f"--platform={PLATFORM}", "--entrypoint", "bash", image, "-c",
+        'cd "$(npm root -g)/@ibm/bob/dist/ibm-licence" && sha256sum *',
+    )  # fmt: skip
+    copies = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in BOB_LICENSE.iterdir()}
+    check(
+        {name: digest for digest, name in map(str.split, r.stdout.splitlines())} == copies,
+        "the settings page's Bob license files are the image's (scripts/bob-license.py)",
+        (r.stdout + r.stderr).strip()[-400:],
+    )
     if sre:
         check(v["PI_VERSION"] == got.get("pi", "").strip(), f"pi is {v['PI_VERSION']}")
     else:
@@ -375,10 +388,17 @@ def test_telemetry_off(cid: str) -> None:
     )
     t3cfg = docker("exec", cid, "cat", "/home/dev/.t3/userdata/settings.json").stdout
     try:
-        on = {k: v.get("enabled") for k, v in json.loads(t3cfg or "{}").get("providerInstances", {}).items()}
+        providers = json.loads(t3cfg or "{}").get("providerInstances", {})
+        on = {k: v.get("enabled") for k, v in providers.items()}
+        bob_config = providers.get("bob", {}).get("config")
     except json.JSONDecodeError, AttributeError:
-        on = {}
+        on, bob_config = {}, None
     check(on.get("kiro") is True and on.get("bob") is True, "T3 has Kiro and Bob enabled", t3cfg[:300])
+    check(
+        bob_config == {"source": "registry", "agentId": "bob", "commandPath": "bob"},
+        "T3's Bob is the registry agent (for its icon) on the image's own bob",
+        str(bob_config),
+    )
 
 
 def test_paperclip(image: str) -> None:

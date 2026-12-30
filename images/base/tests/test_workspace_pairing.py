@@ -207,6 +207,37 @@ class AuthorizedKeysWriteAndHttpTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_bob_license(self) -> None:
+        server = wp.http.server.ThreadingHTTPServer(("127.0.0.1", 0), wp.Handler)
+        port = server.server_address[1]
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        accepted = b'{"accepted": true}'
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"HOME": tmp}):
+            cfg = Path(tmp) / ".bob/settings/settings.json"
+            # Only an explicit acceptance counts.
+            for bad in (b"", b"{}", b"nope", b"[]", b'{"accepted": false}', b'{"accepted": "true"}'):
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    self._post(port, "/bob-license", bad)
+                self.assertEqual(ctx.exception.code, 400, bad)
+                self.assertFalse(cfg.exists())
+            self.assertEqual(self._post(port, "/bob-license", accepted), 204)
+            self.assertEqual(json.loads(cfg.read_text()), {"licenseConsent": True})
+            # Other settings stay; a file we can't read is left as it is.
+            cfg.write_text('{"telemetry": {"enabled": false}, "licenseConsent": false}')
+            self.assertEqual(self._post(port, "/bob-license", accepted), 204)
+            self.assertEqual(
+                json.loads(cfg.read_text()), {"telemetry": {"enabled": False}, "licenseConsent": True}
+            )
+            for broken in ("{broken", "[]"):
+                cfg.write_text(broken)
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    self._post(port, "/bob-license", accepted)
+                self.assertEqual(ctx.exception.code, 500)
+                self.assertEqual(cfg.read_text(), broken)
+            self.assertEqual([p.name for p in cfg.parent.iterdir()], [cfg.name])
+
     def _post(self, port: int, path: str, data: bytes) -> int:
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}{path}",

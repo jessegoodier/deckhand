@@ -18,7 +18,8 @@ if [ ! -e "$marker" ] && command -v claude >/dev/null; then
   mv "$tmp" "$cfg"
   touch "$marker"
 fi
-# Seed Bob's settings where installed. Users accept its license at first launch.
+# Seed Bob's settings where installed. Never its license: users accept that on /quark8s/settings (workspace-pairing
+# /bob-license) or when Bob asks.
 marker="$HOME/.local/state/workspace/seeded-bob-settings"
 if [ ! -e "$marker" ] && [ -f "$seed/bob-settings.json" ]; then
   cfg="$HOME/.bob/settings/settings.json"
@@ -79,6 +80,24 @@ if [ ! -e "$marker" ] && command -v t3 >/dev/null && [ -f "$seed/t3-settings.jso
   jq --slurpfile seed "$seed/t3-settings.json" '$seed[0] * .' "$cfg" >"$tmp"
   mv "$tmp" "$cfg"
   touch "$marker"
+fi
+# T3 shows an agent's own icon only for a registry agent, so Bob is seeded as one, with the image's own `bob` as its
+# executable (T3 then installs nothing). Workspaces seeded before that have Bob as a local command: change it once, if it
+# is still what was seeded.
+marker="$HOME/.local/state/workspace/t3-bob-registry"
+cfg="$HOME/.t3/userdata/settings.json"
+if [ ! -e "$marker" ] && command -v t3 >/dev/null && [ -s "$cfg" ]; then
+  tmp="$(mktemp "$cfg.XXXXXX")"
+  if jq 'if (.providerInstances.bob | .driver == "acpRegistry" and .config.source == "local"
+             and .config.commandPath == "bob" and .config.commandArgs == ["acp"])
+         then .providerInstances.bob.config |= (del(.commandArgs) + {source: "registry", agentId: "bob"})
+         else . end' "$cfg" >"$tmp"; then
+    mv "$tmp" "$cfg"
+    touch "$marker"
+  else
+    rm -f "$tmp"
+    echo "Could not update Bob's T3 provider in $cfg" >&2
+  fi
 fi
 # bash (the login shell). /home/dev has no skel, so seed the two files a user edits. The defaults live in
 # /etc/bash/workspace.bash (sourced from /etc/bash.bashrc); ~/.bashrc runs after them, so anything there overrides them.

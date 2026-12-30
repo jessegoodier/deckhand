@@ -53,6 +53,7 @@ type workspace struct {
 	GitName, GitEmail, GitHubLogin string
 	GitHubID                       int64
 	BobKeySaved                    time.Time     // when the Bob API key was saved (bob.go); zero: none
+	BobLicenseAccepted             time.Time     // when the user accepted the current Bob license (bob_license.go); zero: not
 	KiroKeySaved                   time.Time     // when the Kiro API key was saved (kiro.go); zero: none
 	OpenRouterKeySaved             time.Time     // when the OpenRouter API key was saved (openrouter.go); zero: none
 	AnthropicKeySaved              time.Time     // when the Anthropic API key was saved (anthropic.go); zero: none
@@ -94,6 +95,8 @@ type registry interface {
 	BeginUpdate(ctx context.Context, user, name, detail string, staleBefore time.Time) (bool, error)
 	FinishUpdate(ctx context.Context, user, name, ui string, switching bool) error
 	SetGitIdentity(ctx context.Context, user, name, email string) error
+	// AcceptBobLicense records that user accepted the Bob license with this SHA-256; the first acceptance of a text stays.
+	AcceptBobLicense(ctx context.Context, user, license string, at time.Time) error
 	// SetGroups records the user's SSO groups (a groupList) for the admin page.
 	SetGroups(ctx context.Context, user, groups string) error
 	// SetIdleTimeout saves the user's idle timeout; 0 goes back to the default.
@@ -181,7 +184,7 @@ func (d *pgRegistry) LookupUser(ctx context.Context, user string) (*workspace, e
 func (d *pgRegistry) user(ctx context.Context, where, arg string) (*workspace, error) {
 	ws := &workspace{}
 	var idleMin int
-	var ssoSeen, idleSuspended, sshUpdated, sshSynced db.Time
+	var ssoSeen, idleSuspended, sshUpdated, sshSynced, bobAccepted db.Time
 	var kinds []string
 	var saved []time.Time
 	err := d.db.QueryRow(ctx, `SELECT u.id, u.email, u.sso_groups, u.sso_seen, u.git_name, u.git_email, u.idle_timeout_min,
@@ -192,15 +195,16 @@ func (d *pgRegistry) user(ctx context.Context, where, arg string) (*workspace, e
 			coalesce(k.total, 0), k.updated, k.synced, coalesce(k.pending, false),
 			ARRAY(SELECT name FROM workspaces x WHERE x.user_id = u.id AND x.name <> '' ORDER BY name),
 			ARRAY(SELECT kind FROM api_keys a WHERE a.user_id = u.id ORDER BY kind),
-			ARRAY(SELECT a.saved FROM api_keys a WHERE a.user_id = u.id ORDER BY kind)
+			ARRAY(SELECT a.saved FROM api_keys a WHERE a.user_id = u.id ORDER BY kind),
+			(SELECT accepted FROM bob_licenses b WHERE b.user_id = u.id AND b.license_sha256 = $2)
 		FROM users u JOIN workspaces w ON w.user_id = u.id AND w.name = ''
 			LEFT JOIN github_tokens g ON g.user_id = u.id LEFT JOIN ssh_keys k ON k.subject = u.id
-		WHERE `+where, arg).Scan(&ws.User, &ws.Email, &ws.Groups, &ssoSeen, &ws.GitName, &ws.GitEmail, &idleMin,
+		WHERE `+where, arg, bobLicense).Scan(&ws.User, &ws.Email, &ws.Groups, &ssoSeen, &ws.GitName, &ws.GitEmail, &idleMin,
 		&ws.DailyLimitUSD, &ws.SSHAccess,
 		&ws.Ref.atespace, &ws.Ref.name, &ws.Status, &ws.Updated, &ws.Detail, &ws.Persona, &ws.Orchestrator, &ws.Bedrock, &idleSuspended,
 		&ws.GitHubLogin, &ws.GitHubID,
 		&ws.SSHGitHubPull, &ws.SSHManualFPs, &ws.SSHGitHubFPs, &ws.SSHKeysCount, &sshUpdated, &sshSynced, &ws.SSHKeysPending,
-		&ws.Extras, &kinds, &saved)
+		&ws.Extras, &kinds, &saved, &bobAccepted)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -224,6 +228,7 @@ func (d *pgRegistry) user(ctx context.Context, where, arg string) (*workspace, e
 			ws.OpenAIKeySaved = saved[i]
 		}
 	}
+	ws.BobLicenseAccepted = bobAccepted.Time
 	d.recoverStale(ws)
 	if err := d.checkRef(ws.User, ws.Ref); err != nil {
 		return nil, err
@@ -343,6 +348,12 @@ func (d *pgRegistry) SetGitIdentity(ctx context.Context, user, name, email strin
 	return one(ctx, d.db, `UPDATE users SET git_name = $2, git_email = $3 WHERE id = $1`, user, name, email)
 }
 
+func (d *pgRegistry) AcceptBobLicense(ctx context.Context, user, license string, at time.Time) error {
+	_, err := d.db.Exec(ctx, `INSERT INTO bob_licenses (user_id, license_sha256, accepted) VALUES ($1, $2, $3)
+		ON CONFLICT DO NOTHING`, user, license, at)
+	return err
+}
+
 func (d *pgRegistry) SetGroups(ctx context.Context, user, groups string) error {
 	return one(ctx, d.db, `UPDATE users SET sso_groups = $2, sso_groups_seen = $3 WHERE id = $1`, user, groups, d.now())
 }
@@ -386,10 +397,11 @@ func (d *pgRegistry) Extra(ctx context.Context, owner *workspace, name string) (
 		return nil, nil
 	}
 	ws := &workspace{User: owner.User, Email: owner.Email, Name: name}
-	var idleSuspended db.Time
-	err := d.db.QueryRow(ctx, `SELECT atespace, actor, status, status_changed, detail, persona, orchestrator, bedrock, idle_suspended
-		FROM workspaces WHERE user_id = $1 AND name = $2`, owner.User, name).Scan(&ws.Ref.atespace, &ws.Ref.name, &ws.Status, &ws.Updated,
-		&ws.Detail, &ws.Persona, &ws.Orchestrator, &ws.Bedrock, &idleSuspended)
+	var idleSuspended, bobAccepted db.Time
+	err := d.db.QueryRow(ctx, `SELECT atespace, actor, status, status_changed, detail, persona, orchestrator, bedrock, idle_suspended,
+			(SELECT accepted FROM bob_licenses b WHERE b.user_id = w.user_id AND b.license_sha256 = $3)
+		FROM workspaces w WHERE user_id = $1 AND name = $2`, owner.User, name, bobLicense).Scan(&ws.Ref.atespace, &ws.Ref.name, &ws.Status, &ws.Updated,
+		&ws.Detail, &ws.Persona, &ws.Orchestrator, &ws.Bedrock, &idleSuspended, &bobAccepted)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -397,7 +409,7 @@ func (d *pgRegistry) Extra(ctx context.Context, owner *workspace, name string) (
 		return nil, err
 	}
 	ws.Bedrock = ws.Bedrock && d.bedrock
-	ws.IdleSuspended = idleSuspended.Time
+	ws.IdleSuspended, ws.BobLicenseAccepted = idleSuspended.Time, bobAccepted.Time
 	d.recoverStale(ws)
 	if err := d.checkRef(ws.User, ws.Ref); err != nil {
 		return nil, err
