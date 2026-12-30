@@ -1,4 +1,4 @@
 # Cloud CLI tools the base image leaves out, for explicitly created SRE workspaces.
 [tools]
-gcloud = "596.0.1"
+gcloud = "596.0.2"
 azure-cli = { version = "2.94.1", uvx_args = "--python /usr/bin/python3" }

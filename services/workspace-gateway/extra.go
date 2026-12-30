@@ -111,6 +111,9 @@ func (g *gateway) provisionExtra(owner, x *workspace) {
 		if err := g.prov.GitIdentity(ctx, x.Ref, name, mail); err != nil {
 			slog.Warn("extra git identity", "user", x.User, "name", x.Name, "err", err)
 		}
+		if !owner.BobLicenseAccepted.IsZero() {
+			_ = g.pushBobLicense(ctx, x.Ref) // logged there
+		}
 		if who := githubLogin(owner); who != "" {
 			_ = g.prov.HostLabel(ctx, x.Ref, who+"@"+x.Name, who)
 		}

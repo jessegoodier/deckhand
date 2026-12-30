@@ -69,11 +69,12 @@ type gateway struct {
 	mu    sync.Mutex
 	ready map[string]cachedWorkspace // email (or "USER#<id>") -> ready workspace, so proxied requests skip the database
 	// labels: user id -> host label (and GitHub login) this replica last pushed, so refreshHostLabel only sends changes.
-	labels       map[string]string
-	sshRefreshed map[string]time.Time   // user id -> last opportunistic SSH key refresh
-	ssoNoted     map[string]time.Time   // user id -> last sso_seen write from this replica
-	running      map[actorRef]time.Time // actor -> until when its last RUNNING answer is trusted (waking.go)
-	wakes        map[actorRef]wake      // actor -> resume in progress, or the last one that failed
+	labels         map[string]string
+	bobLicenseNext map[actorRef]time.Time // actor -> when to pass on its user's license acceptance again (bob_license.go)
+	sshRefreshed   map[string]time.Time   // user id -> last opportunistic SSH key refresh
+	ssoNoted       map[string]time.Time   // user id -> last sso_seen write from this replica
+	running        map[actorRef]time.Time // actor -> until when its last RUNNING answer is trusted (waking.go)
+	wakes          map[actorRef]wake      // actor -> resume in progress, or the last one that failed
 }
 
 type cachedWorkspace struct {
@@ -87,15 +88,16 @@ const readyTTL = 10 * time.Second
 
 func newGateway(emailHeader string, reg registry, prov provisioner, actorPort int, d *routerDialer) *gateway {
 	g := &gateway{emailHeader: emailHeader, groupsHeader: "X-Forwarded-Groups", reg: reg, prov: prov, actorPort: actorPort, ready: map[string]cachedWorkspace{},
-		labels:       map[string]string{},
-		sshRefreshed: map[string]time.Time{},
-		ssoNoted:     map[string]time.Time{},
-		running:      map[actorRef]time.Time{},
-		wakes:        map[actorRef]wake{},
-		admins:       parseAdminGroups(defaultAdminGroups),
-		multi:        parseAdminGroups(defaultMultiWorkspaceGroups),
-		updateDrain:  defaultUpdateDrain,
-		personas:     &personaSet{names: []string{defaultPersona}, def: defaultPersona}}
+		labels:         map[string]string{},
+		bobLicenseNext: map[actorRef]time.Time{},
+		sshRefreshed:   map[string]time.Time{},
+		ssoNoted:       map[string]time.Time{},
+		running:        map[actorRef]time.Time{},
+		wakes:          map[actorRef]wake{},
+		admins:         parseAdminGroups(defaultAdminGroups),
+		multi:          parseAdminGroups(defaultMultiWorkspaceGroups),
+		updateDrain:    defaultUpdateDrain,
+		personas:       &personaSet{names: []string{defaultPersona}, def: defaultPersona}}
 	g.proxy = &httputil.ReverseProxy{
 		// The URL host is only the pool key DialContext decodes; the client's Host header goes through unchanged.
 		Rewrite: func(r *httputil.ProxyRequest) {
@@ -384,6 +386,7 @@ func (g *gateway) cachedReady(key string, lookup func() (*workspace, error)) (*w
 	g.ready[key] = cachedWorkspace{ws, time.Now().Add(readyTTL)}
 	g.mu.Unlock()
 	// Every active workspace passes here once per readyTTL: catch upgrades, node moves, GitHub connects and SSH key syncs.
+	go g.refreshBobLicense(ws)
 	// Not extra workspaces: their label and keys follow the main one's (extra.go).
 	if ws.Name == "" {
 		go g.refreshHostLabel(ws)

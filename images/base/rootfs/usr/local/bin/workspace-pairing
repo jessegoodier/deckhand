@@ -4,9 +4,11 @@ POST /git-identity {"name": ..., "email": ...} -> git config --global user.name/
 POST /host-label {"label": ..., "github": ...} -> PRETTY_HOSTNAME and QUARK8S_GITHUB in
 ~/.local/state/workspace/machine-info, which /etc/machine-info links to: the shell prompt reads PRETTY_HOSTNAME (first
 line) live and workspace-motd reports QUARK8S_GITHUB, and
-POST /authorized-keys {"keys": [...]} -> atomically validate and write ~/.ssh/authorized_keys.
+POST /authorized-keys {"keys": [...]} -> atomically validate and write ~/.ssh/authorized_keys,
 POST /aws-profiles {"broker": ..., "profiles": [{"name", "region"}]} -> their entries in ~/.aws/config; answers
-{"skipped": [...]}, the names the user's own configuration has already.
+{"skipped": [...]}, the names the user's own configuration has already,
+POST /bob-license {"accepted": true} -> licenseConsent in ~/.bob/settings/settings.json: the user accepted Bob's license on
+/quark8s/settings, and
 POST /t3-pair -> {"credential": "..."}: issue a short-lived one-time T3 Code browser pairing token.
 GET /activity -> {"busy", "waiting", "lastActivity", "nextScheduled"}, from quarkd's loopback idle probe
 or a read-only query of the selected T3 or Paperclip database, combined with
@@ -62,6 +64,26 @@ T3_PAIR_TTL = "5m"
 T3_PAIR_TIMEOUT = 10.0
 T3_CREDENTIAL = re.compile(r"^[A-Za-z0-9._~-]{8,256}$")
 SIGTERM_FILE = os.environ.get("SIGTERM_FILE", "/tmp/workspace-sigterm")
+
+
+def accept_bob_license() -> None:
+    """Set licenseConsent in Bob's settings, as Bob does when the user accepts its license. Everything else stays."""
+    path = os.path.expanduser("~/.bob/settings/settings.json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    try:
+        with open(path, encoding="utf-8") as f:
+            settings = json.loads(f.read() or "{}")
+    except FileNotFoundError:
+        settings = {}
+    if not isinstance(settings, dict):
+        raise TypeError("Bob's settings are not an object")  # the user's file: leave it alone
+    if settings.get("licenseConsent") is True:
+        return
+    settings["licenseConsent"] = True
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=os.path.dirname(path), delete=False) as f:
+        json.dump(settings, f, indent=2)
+    os.replace(f.name, path)
+
 
 # ---- SSH authorized_keys policy (fail-closed) --------------------------------
 # Every line written to ~/.ssh/authorized_keys must pass this pure validation
@@ -787,6 +809,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path == "/host-label":
             self.host_label()
             return
+        if self.path == "/bob-license":
+            self.bob_license()
+            return
         if self.path == "/authorized-keys":
             self.authorized_keys()
             return
@@ -842,6 +867,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(400, type(e).__name__)
             return
         except OSError as e:
+            self.send_error(500, type(e).__name__)
+            return
+        self.send_response(204)
+        self.end_headers()
+
+    def bob_license(self) -> None:
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if json.loads(self.rfile.read(max(0, min(size, 4096)))) != {"accepted": True}:
+                raise ValueError("expected an acceptance")
+        except ValueError as e:
+            self.send_error(400, type(e).__name__)
+            return
+        try:
+            accept_bob_license()
+        except (OSError, ValueError, TypeError) as e:
             self.send_error(500, type(e).__name__)
             return
         self.send_response(204)

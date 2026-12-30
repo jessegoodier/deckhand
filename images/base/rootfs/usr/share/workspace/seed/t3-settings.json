@@ -5,7 +5,7 @@
       "driver": "acpRegistry",
       "displayName": "Bob",
       "enabled": true,
-      "config": { "source": "local", "commandPath": "bob", "commandArgs": ["acp"] }
+      "config": { "source": "registry", "agentId": "bob", "commandPath": "bob" }
     }
   }
 }
