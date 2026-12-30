@@ -26,7 +26,7 @@ func TestFirstVisitNotice(t *testing.T) {
 		g.ServeHTTP(w, r)
 		return w
 	}
-	if w := req(http.MethodGet, "/quark8s/settings", "", ""); !strings.Contains(w.Body.String(), "I understand, continue") {
+	if w := req(http.MethodGet, "/deckhand/settings", "", ""); !strings.Contains(w.Body.String(), "I understand, continue") {
 		t.Fatalf("no notice: %s", w.Body)
 	}
 	// A browser that never acknowledged is sent to the notice instead of Quark; a stale version counts as none.
@@ -35,10 +35,10 @@ func TestFirstVisitNotice(t *testing.T) {
 			t.Fatalf("%q: %d %s", c, w.Code, w.Header().Get("Location"))
 		}
 	}
-	if w := req(http.MethodPost, "/quark8s/notice", "", "https://evil.example"); w.Code != http.StatusForbidden {
+	if w := req(http.MethodPost, "/deckhand/notice", "", "https://evil.example"); w.Code != http.StatusForbidden {
 		t.Fatalf("cross-origin ack: %d", w.Code)
 	}
-	w := req(http.MethodPost, "/quark8s/notice", "", "https://t4.example")
+	w := req(http.MethodPost, "/deckhand/notice", "", "https://t4.example")
 	set := w.Result().Cookies()
 	if w.Code != http.StatusSeeOther || len(set) != 1 || set[0].Name != noticeCookie || set[0].Value != noticeVersion ||
 		!set[0].Secure || !set[0].HttpOnly || set[0].MaxAge < 300*24*3600 {
@@ -47,7 +47,7 @@ func TestFirstVisitNotice(t *testing.T) {
 	if len(reg.logs) != 1 || reg.logs[0].Action != "notice-ack" || reg.logs[0].User != "jane-doe" {
 		t.Fatalf("logs %+v", reg.logs)
 	}
-	if w := req(http.MethodGet, "/quark8s/settings", noticeCookie+"="+noticeVersion, ""); !strings.Contains(w.Body.String(), "Your workspace") {
+	if w := req(http.MethodGet, "/deckhand/settings", noticeCookie+"="+noticeVersion, ""); !strings.Contains(w.Body.String(), "Your workspace") {
 		t.Fatalf("after ack: %s", w.Body)
 	}
 }
@@ -73,7 +73,7 @@ func (m *memAPIKeys) DeleteKey(_ context.Context, user string) error {
 }
 
 func bobForm(g http.Handler, email, origin string, v url.Values) *httptest.ResponseRecorder {
-	r := httptest.NewRequest(http.MethodPost, "/quark8s/bob", strings.NewReader(v.Encode()))
+	r := httptest.NewRequest(http.MethodPost, "/deckhand/bob", strings.NewReader(v.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	r.Host = "t4.example"
 	r.Header.Set("X-Forwarded-Email", email)
@@ -89,7 +89,7 @@ func TestBobKeyForm(t *testing.T) {
 	reg := newMemRegistry(map[string]string{email: "jane-doe"})
 	g := newGateway("X-Forwarded-Email", reg, &fakeProv{}, 8080, &routerDialer{})
 
-	if w := onboardReq(g, http.MethodGet, "/quark8s/settings", email, ""); strings.Contains(w.Body.String(), "Bob API key") {
+	if w := onboardReq(g, http.MethodGet, "/deckhand/settings", email, ""); strings.Contains(w.Body.String(), "Bob API key") {
 		t.Fatal("form shown without a key store")
 	}
 	if w := bobForm(g, email, origin, url.Values{"key": {key}}); w.Code != http.StatusForbidden {
@@ -97,7 +97,7 @@ func TestBobKeyForm(t *testing.T) {
 	}
 	st := &memAPIKeys{keys: map[string]string{}}
 	g.bob = st
-	if w := onboardReq(g, http.MethodGet, "/quark8s/settings", email, ""); !strings.Contains(w.Body.String(), "Bob API key") {
+	if w := onboardReq(g, http.MethodGet, "/deckhand/settings", email, ""); !strings.Contains(w.Body.String(), "Bob API key") {
 		t.Fatalf("no form: %s", w.Body)
 	}
 	if w := bobForm(g, email, "https://evil.example", url.Values{"key": {key}}); w.Code != http.StatusForbidden {

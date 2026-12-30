@@ -1,5 +1,5 @@
 # What's new in the workspace images, one entry per image version (IMAGE_VERSION in images/base/Containerfile),
-# newest first. The quark8s dashboard (/quark8s/dashboard) shows it as drawers and lists, on the update page, the
+# newest first. The quark8s dashboard (/deckhand/dashboard) shows it as drawers and lists, on the update page, the
 # entries between the version a workspace runs and the one its persona pins (image-versions.yaml, from the chart's workspaces.version,
 # says which version each template runs).
 #

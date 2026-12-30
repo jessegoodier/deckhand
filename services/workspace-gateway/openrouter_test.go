@@ -48,13 +48,13 @@ func TestOpenRouterKeySaveAndRemove(t *testing.T) {
 	g.openrouter = store
 
 	// Invalid key is rejected without writing store or egress.
-	w := workspacePost(g, "/quark8s/openrouter", email, "", url.Values{"key": {"not-an-openrouter-key"}})
+	w := workspacePost(g, "/deckhand/openrouter", email, "", url.Values{"key": {"not-an-openrouter-key"}})
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "sk-or-") || len(store.keys) != 0 || len(prov.egress) != 0 {
 		t.Fatalf("bad key: code=%d store=%v egress=%v", w.Code, store.keys, prov.egress)
 	}
 
 	// Valid key saves to store first, then updates egress with OpenRouterAPIKey=true.
-	w = workspacePost(g, "/quark8s/openrouter", email, "", url.Values{"key": {testOpenRouterKey}})
+	w = workspacePost(g, "/deckhand/openrouter", email, "", url.Values{"key": {testOpenRouterKey}})
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Saved.") || store.keys["jane"] != testOpenRouterKey {
 		t.Fatalf("save: code=%d store=%v body=%s", w.Code, store.keys, w.Body.String())
 	}
@@ -67,14 +67,14 @@ func TestOpenRouterKeySaveAndRemove(t *testing.T) {
 
 	// Remove fails if egress update fails: key is NOT deleted.
 	prov.egressErr = errors.New("ate-api down")
-	w = workspacePost(g, "/quark8s/openrouter", email, "", url.Values{"remove": {"1"}})
+	w = workspacePost(g, "/deckhand/openrouter", email, "", url.Values{"remove": {"1"}})
 	if !strings.Contains(w.Body.String(), "still in use") || store.keys["jane"] != testOpenRouterKey {
 		t.Fatalf("remove egress fail: store=%v body=%s", store.keys, w.Body.String())
 	}
 
 	// Remove succeeds when egress succeeds: rules removed first, then key deleted.
 	prov.egressErr = nil
-	w = workspacePost(g, "/quark8s/openrouter", email, "", url.Values{"remove": {"1"}})
+	w = workspacePost(g, "/deckhand/openrouter", email, "", url.Values{"remove": {"1"}})
 	if !strings.Contains(w.Body.String(), "Removed.") || store.keys["jane"] != "" {
 		t.Fatalf("remove: store=%v body=%s", store.keys, w.Body.String())
 	}

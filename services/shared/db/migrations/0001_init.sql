@@ -85,7 +85,7 @@ CREATE TABLE ssh_keys (
 -- SSO groups whose SSH an admin turned off (ssh_policy.go).
 CREATE TABLE ssh_groups_off (group_name text PRIMARY KEY);
 
--- The GitHub App an admin set up at /quark8s/admin/github: at most one row.
+-- The GitHub App an admin set up at /deckhand/admin/github: at most one row.
 CREATE TABLE github_app (
     single     boolean PRIMARY KEY DEFAULT true CHECK (single),
     slug       text NOT NULL,

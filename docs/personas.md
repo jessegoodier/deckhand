@@ -1,6 +1,6 @@
 # Orchestrators, tools and access
 
-Open **Dashboard** and choose **Quark**, **T3 Code** or **Paperclip** at `/quark8s/setup`. All three use the same persistent
+Open **Dashboard** and choose **Quark**, **T3 Code** or **Paperclip** at `/deckhand/setup`. All three use the same persistent
 Linux home and VSCodium editor. You must pick one, including when creating an extra workspace.
 The dashboard shows the selected app, installed tools, image and update status.
 

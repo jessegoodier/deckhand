@@ -135,7 +135,7 @@ flowchart LR
 | `github-credential-provider` | adds a Harbor robot rule | (KMS decrypt, as today) | give one user's robot to another actor |
 | workspace image | adds buildx and `workspace-build-login` | a 12 h client key and cert; Harbor's short-lived bearer tokens | (unchanged otherwise: no runtime, no registry or AWS credentials) |
 | workspace egress policy | adds an `http` rule for `build-gateway` and an `https` rule for Harbor | (data) | (data) |
-| `workspace-gateway` | adds `/quark8s/admin/builds` and `BUILD_GROUPS` | its existing access | (unchanged) |
+| `workspace-gateway` | adds `/deckhand/admin/builds` and `BUILD_GROUPS` | its existing access | (unchanged) |
 
 ### Why a gateway, and why a certificate
 
@@ -404,7 +404,7 @@ builder pair and Harbor together, and gives no warm cache or native arm64.
   per group and architecture, `buildkitd.toml` with Harbor mirrors and CA, NetworkPolicy), `k8s/platform/harbor/`
   (chart values: external database, S3 storage, internal TLS).
 - `services/workspace-gateway`: `BUILD_GROUPS` (SSO group → build group, like `PERSONA_GROUPS`), build access on the
-  Groups page, and `/quark8s/admin/builds` (`isAdmin`, `adminBar`, settings theme): groups, builders, recent builds, the
+  Groups page, and `/deckhand/admin/builds` (`isAdmin`, `adminBar`, settings theme): groups, builders, recent builds, the
   kill switch.
 - Terraform (`infra/terraform/envs/eks-quark8s-1`): `builders-amd64` and `builders-arm64` node groups (taint, label,
   NVMe local storage, `imds_locked`), the Harbor S3 bucket and Pod Identity role, the Harbor database and login on RDS,

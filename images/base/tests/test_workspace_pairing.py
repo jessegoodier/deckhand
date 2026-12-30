@@ -166,6 +166,27 @@ class AWSProfilesTests(unittest.TestCase):
                     self.assertEqual(post(bad)[0], 400)
 
 
+class AWSBlockRenameTests(unittest.TestCase):
+    """The block's first line names the settings page, which moved from /quark8s/ to /deckhand/."""
+
+    def test_block_from_before_the_rename_is_replaced(self):
+        broker = "http://aws-credential-broker.slipway-acme.svc:8080"
+        old = "# quark8s: from /quark8s/settings/aws. Changes in this block are overwritten."
+        with tempfile.TemporaryDirectory() as d:
+            config = Path(d) / "config"
+            wp.write_aws_profiles(broker, [("dev", "us-east-1"), ("prod", "us-east-1")], d)
+            own = "[profile mine]\nregion = us-west-2\n\n"
+            config.write_text(own + config.read_text().replace(wp.AWS_BLOCK_START, old))
+            self.assertIn(old, config.read_text())
+
+            self.assertEqual(wp.write_aws_profiles(broker, [("dev", "us-east-1")], d), [])
+            text = config.read_text()
+            self.assertNotIn(old, text)
+            self.assertNotIn("[profile prod]", text)  # turned off, so gone
+            self.assertEqual(text.count("[profile dev]"), 1)
+            self.assertIn("[profile mine]", text)
+
+
 class AWSCredentialsHelperTests(unittest.TestCase):
     HELPER = PAIRING_PATH.with_name("workspace-aws-credentials")
 
@@ -200,7 +221,7 @@ class AWSCredentialsHelperTests(unittest.TestCase):
         self.assertIn("the profile is not on", off.stderr)
         down = run("http://127.0.0.1:1", "good")
         self.assertEqual((down.returncode, down.stdout), (1, ""))
-        self.assertIn("/quark8s/settings/aws", down.stderr)
+        self.assertIn("/deckhand/settings/aws", down.stderr)
         self.assertEqual(run("x").returncode, 2)
 
 

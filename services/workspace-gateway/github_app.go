@@ -1,6 +1,6 @@
 package main
 
-// Admin GitHub App setup (/quark8s/admin/github): creates a GitHub App via GitHub's manifest flow or saves an
+// Admin GitHub App setup (/deckhand/admin/github): creates a GitHub App via GitHub's manifest flow or saves an
 // existing app's OAuth client in the database (client_secret sealed), with fallback to the mounted
 // Kubernetes Secret directory (GITHUB_APP_SECRET_DIR: client-secret, client-id, slug; plus GITHUB_APP_CLIENT_ID /
 // GITHUB_APP_SLUG env vars for GitOps). Both workspace-gateway and github-credential-provider reload dynamically

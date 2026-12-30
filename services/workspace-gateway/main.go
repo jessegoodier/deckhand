@@ -1,5 +1,5 @@
 // workspace-gateway sits behind oauth2-proxy and forwards each signed-in user (HTTP and WebSocket) to their own Quark
-// actor through atenet-router's CONNECT-TLS listener. Self-service create + pairing (/quark8s/*) is in onboard.go,
+// actor through atenet-router's CONNECT-TLS listener. Self-service create + pairing (/deckhand/*) is in onboard.go,
 // GitHub OAuth onboarding (/github/*) in github.go, and idle suspend in idle.go.
 package main
 
@@ -32,7 +32,7 @@ func env(k, def string) string {
 	return def
 }
 
-// setupGitHub wires dynamic GitHub App config: what an admin set up at /quark8s/admin/github, falling back to the
+// setupGitHub wires dynamic GitHub App config: what an admin set up at /deckhand/admin/github, falling back to the
 // optional mounted Kubernetes Secret directory (GITHUB_APP_SECRET_DIR). Missing config at startup is normal; the gateway
 // starts unconfigured and activates GitHub as soon as an admin sets it up or the secret appears.
 func setupGitHub(pool *pgxpool.Pool, box *sealed.Box, secretDir string) (*githubConnect, error) {
@@ -268,7 +268,7 @@ func main() {
 	g.sshHost, g.sshPort, g.sshPolicy = os.Getenv("SSH_HOST"), env("SSH_PORT", "22"), reg
 	// Unset until the VPC-level VPN gives the apps a private path to workspaces.
 	g.appHost = os.Getenv("APP_WORKSPACE_HOST")
-	// /quark8s/admin (admin.go) always runs; it shows Bedrock spend too with the slipway-bedrock add-on.
+	// /deckhand/admin (admin.go) always runs; it shows Bedrock spend too with the slipway-bedrock add-on.
 	dl, err := strconv.ParseFloat(env("DEFAULT_DAILY_LIMIT_USD", "10"), 64)
 	if err != nil {
 		slog.Error("bad DEFAULT_DAILY_LIMIT_USD")

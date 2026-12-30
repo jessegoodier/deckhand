@@ -79,8 +79,8 @@ CPU may be overcommitted (`cpuRequest`). Memory may not.
    just team-deploy acme
    ```
 
-4. Point the hostname's DNS record at your Gateway or Ingress controller and open `https://<hostname>/quark8s/dashboard`.
-5. Optional: connect a GitHub App at `/quark8s/admin/github` ([github-app.md](github-app.md)).
+4. Point the hostname's DNS record at your Gateway or Ingress controller and open `https://<hostname>/deckhand/dashboard`.
+5. Optional: connect a GitHub App at `/deckhand/admin/github` ([github-app.md](github-app.md)).
 
 **Copy the encryption key somewhere safe, apart from the database backups.** Without it every saved GitHub token and API key
 is lost, and users have to connect again:
@@ -319,7 +319,7 @@ cluster. Every call goes through a tagged application inference profile ([AGENTS
 
 ## AWS in workspaces
 
-[charts/slipway-aws](../charts/slipway-aws/values.yaml) lets users sign in to AWS at `/quark8s/settings/aws` and use profiles in
+[charts/slipway-aws](../charts/slipway-aws/values.yaml) lets users sign in to AWS at `/deckhand/settings/aws` and use profiles in
 the workspaces they choose, on any cluster. It needs no AWS setup of yours. Read
 [what to know first](../services/aws-credential-broker/README.md#know-this-before-turning-it-on).
 
@@ -347,7 +347,7 @@ Workspaces need an image with the AWS CLI, which is in `base` from the first ver
 
 ## Monitoring
 
-`/quark8s/admin/resources` reads Prometheus. Set `gateway.prometheusUrl`, and `network.prometheus` if its pods aren't the ones
+`/deckhand/admin/resources` reads Prometheus. Set `gateway.prometheusUrl`, and `network.prometheus` if its pods aren't the ones
 of `just monitoring` (kube-prometheus-stack in namespace `monitoring`). Add
 [podmonitors.yaml](../k8s/platform/monitoring/podmonitors.yaml) to scrape Substrate. Each team sees only its own workspaces.
 

@@ -1,6 +1,6 @@
 # kube-prometheus-stack (`just monitoring`). In-cluster only: no ingress, reach
 # Grafana with `just grafana` (kind: `just kind-grafana`). Admins see
-# the main numbers on /quark8s/admin/resources, which queries Prometheus (services/workspace-gateway/resources.go).
+# the main numbers on /deckhand/admin/resources, which queries Prometheus (services/workspace-gateway/resources.go).
 # Main use: size workspaces from real usage, e.g.
 #   max_over_time(container_memory_working_set_bytes{namespace="ate-workspaces",container="worker"}[7d])
 # (the worker cgroup holds the actor plus gVisor's sentry/gofer, which is what the WorkerPool limit has to cover).
@@ -21,7 +21,7 @@ kubeProxy:
 
 prometheus:
   prometheusSpec:
-    retention: 90d # the longest window on /quark8s/admin/resources
+    retention: 90d # the longest window on /deckhand/admin/resources
     retentionSize: 45GB # below the 50Gi volume, so a full disk drops old blocks instead of crashing
     resources:
       requests:
@@ -50,7 +50,7 @@ prometheus-node-exporter:
         - sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: node
 
-# Node instance type on kube_node_labels, so /quark8s/admin/resources can price node hours (resources.go
+# Node instance type on kube_node_labels, so /deckhand/admin/resources can price node hours (resources.go
 # nodeUSDPerHour), as label_node_kubernetes_io_instance_type.
 kube-state-metrics:
   metricLabelsAllowlist:

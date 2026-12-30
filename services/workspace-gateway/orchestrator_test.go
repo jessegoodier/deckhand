@@ -39,12 +39,12 @@ func TestSetupChoice(t *testing.T) {
 			t.Fatalf("setup for %q: %s", tc.groups, b)
 		}
 		for _, bad := range [][]string{nil, {""}, {"T3"}, {"other"}, {"quark", "t3"}} {
-			workspacePost(g, "/quark8s/create", email, tc.groups, url.Values{"orchestrator": bad})
+			workspacePost(g, "/deckhand/create", email, tc.groups, url.Values{"orchestrator": bad})
 			if len(reg.ws) != 0 {
 				t.Fatalf("claimed with %v", bad)
 			}
 		}
-		w := workspacePost(g, "/quark8s/create", email, tc.groups, url.Values{"orchestrator": {"t3"}, "bedrock": {"true"}})
+		w := workspacePost(g, "/deckhand/create", email, tc.groups, url.Values{"orchestrator": {"t3"}, "bedrock": {"true"}})
 		if w.Code != 303 {
 			t.Fatal(w.Code)
 		}
@@ -149,10 +149,10 @@ func TestPaperclipSwitchChoices(t *testing.T) {
 
 func TestProductAssetsNoDirectoryListing(t *testing.T) {
 	g := newGateway("X-Forwarded-Email", newMemRegistry(nil), &fakeProv{}, 8080, &routerDialer{})
-	if w := settingsGet(g, "/quark8s/static/", "jane@example.org", ""); w.Code != http.StatusNotFound {
-		t.Fatalf("GET /quark8s/static/: want 404, got %d", w.Code)
+	if w := settingsGet(g, "/deckhand/static/", "jane@example.org", ""); w.Code != http.StatusNotFound {
+		t.Fatalf("GET /deckhand/static/: want 404, got %d", w.Code)
 	}
-	if w := settingsGet(g, "/quark8s/static/paperclip.svg", "jane@example.org", ""); w.Code != http.StatusOK {
-		t.Fatalf("GET /quark8s/static/paperclip.svg: want 200, got %d", w.Code)
+	if w := settingsGet(g, "/deckhand/static/paperclip.svg", "jane@example.org", ""); w.Code != http.StatusOK {
+		t.Fatalf("GET /deckhand/static/paperclip.svg: want 200, got %d", w.Code)
 	}
 }

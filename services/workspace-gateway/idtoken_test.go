@@ -305,12 +305,12 @@ func TestGatewayServeHTTPIDToken(t *testing.T) {
 		{true, "", "/quark8s/healthz", http.StatusOK, ""}, // probes carry no token
 		{true, "", "/_gateway/healthz", http.StatusOK, ""},
 		{true, "", "/", http.StatusUnauthorized, ""},
-		{true, "Bearer " + s.sign(t, claims(now, nil)), "/quark8s/settings", http.StatusOK, ""},
-		{true, "Bearer " + s.sign(t, claims(now, nil)), "/quark8s/settings", http.StatusOK, "quark8s_users,quark8s_admins"},
-		{true, usersOnly, "/quark8s/settings", http.StatusOK, "quark8s_users"},
-		{true, usersOnly, "/quark8s/settings", http.StatusUnauthorized, "quark8s_users,quark8s_admins"}, // forged admin
-		{false, usersOnly, "/quark8s/settings", http.StatusOK, "quark8s_users,quark8s_admins"},          // shadow: logged only
-		{false, "", "/quark8s/settings", http.StatusOK, ""},
+		{true, "Bearer " + s.sign(t, claims(now, nil)), "/deckhand/settings", http.StatusOK, ""},
+		{true, "Bearer " + s.sign(t, claims(now, nil)), "/deckhand/settings", http.StatusOK, "quark8s_users,quark8s_admins"},
+		{true, usersOnly, "/deckhand/settings", http.StatusOK, "quark8s_users"},
+		{true, usersOnly, "/deckhand/settings", http.StatusUnauthorized, "quark8s_users,quark8s_admins"}, // forged admin
+		{false, usersOnly, "/deckhand/settings", http.StatusOK, "quark8s_users,quark8s_admins"},          // shadow: logged only
+		{false, "", "/deckhand/settings", http.StatusOK, ""},
 	} {
 		g := newGateway("X-Forwarded-Email", newMemRegistry(map[string]string{"jane@example.org": "jane"}), &fakeProv{}, 8080, nil)
 		g.idToken = s.check(tc.enforce, 0, now)
@@ -358,9 +358,9 @@ func TestReauthOnFailure(t *testing.T) {
 
 func TestSignInURLStaysLocal(t *testing.T) {
 	for target, want := range map[string]string{
-		"/quark8s/settings?tab=ssh": "/oauth2/start?rd=%2Fquark8s%2Fsettings%3Ftab%3Dssh",
-		"/":                         "/oauth2/start?rd=%2F",
-		"//evil.example/x":          "/oauth2/start?rd=%2F",
+		"/deckhand/settings?tab=ssh": "/oauth2/start?rd=%2Fdeckhand%2Fsettings%3Ftab%3Dssh",
+		"/":                          "/oauth2/start?rd=%2F",
+		"//evil.example/x":           "/oauth2/start?rd=%2F",
 	} {
 		r := httptest.NewRequest(http.MethodGet, "http://gw"+target, nil)
 		if target == "//evil.example/x" {
@@ -381,7 +381,7 @@ func TestGatewayReauthOnExpiredToken(t *testing.T) {
 	serve := func(mode string, cookie bool) *httptest.ResponseRecorder {
 		g := newGateway("X-Forwarded-Email", newMemRegistry(map[string]string{"jane@example.org": "jane"}), &fakeProv{}, 8080, nil)
 		g.idToken = s.check(true, 0, now)
-		r := httptest.NewRequest(http.MethodGet, "/quark8s/settings", nil)
+		r := httptest.NewRequest(http.MethodGet, "/deckhand/settings", nil)
 		r.Header.Set("X-Forwarded-Email", "jane@example.org")
 		r.Header.Set("Authorization", expired)
 		r.Header.Set("Sec-Fetch-Mode", mode)
@@ -393,7 +393,7 @@ func TestGatewayReauthOnExpiredToken(t *testing.T) {
 		return w
 	}
 	w := serve("navigate", false)
-	if w.Code != http.StatusFound || w.Header().Get("Location") != "/oauth2/start?rd=%2Fquark8s%2Fsettings" {
+	if w.Code != http.StatusFound || w.Header().Get("Location") != "/oauth2/start?rd=%2Fdeckhand%2Fsettings" {
 		t.Fatalf("navigate: %d %q, want 302 to sign in", w.Code, w.Header().Get("Location"))
 	}
 	if c := w.Result().Cookies(); len(c) != 1 || c[0].Name != reauthCookie || !c[0].HttpOnly || !c[0].Secure {

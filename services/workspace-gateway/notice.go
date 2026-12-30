@@ -1,6 +1,6 @@
 package main
 
-// First-visit notice: before a browser sees /quark8s/settings (or is let through to Quark at /), the user acknowledges
+// First-visit notice: before a browser sees /deckhand/settings (or is let through to Quark at /), the user acknowledges
 // what usage data is collected. The acknowledgement is a
 // cookie per browser, plus a row in the request log.
 
@@ -23,7 +23,7 @@ var firstVisitPage = template.Must(template.New("n").Parse(pageHead + `<title>Be
 <li><b>Usage data is collected.</b> For workspaces using the Bedrock proxy, the platform records model usage and cost
 and logs Claude prompts by default. Workspace images disable tool telemetry by default, including Paperclip analytics.</li>
 </ul>
-<form method="post" action="/quark8s/notice"><button class="btn primary">I understand, continue</button></form>
+<form method="post" action="` + platformPath + `/notice"><button class="btn primary">I understand, continue</button></form>
 </div></div>` + pageEnd))
 
 func noticeAcked(r *http.Request) bool {

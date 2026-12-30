@@ -9,7 +9,7 @@ package main
 //
 // Every key line from both sources passes ValidateAuthorizedKeys before storage or injection into the workspace.
 // Inside the workspace, POST /authorized-keys on workspace-pairing atomically overwrites ~/.ssh/authorized_keys as the
-// single source of truth so removing a key in /quark8s/settings or GitHub reliably revokes access on the next sync.
+// single source of truth so removing a key in /deckhand/settings or GitHub reliably revokes access on the next sync.
 
 import (
 	"context"

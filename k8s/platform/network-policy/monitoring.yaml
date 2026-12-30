@@ -1,5 +1,5 @@
 # kube-prometheus-stack (k8s/platform/monitoring). Prometheus and Grafana have no network auth, so only Prometheus may
-# scrape the pods here, and only Grafana and workspace-gateway (/quark8s/admin/resources) may query Prometheus. People
+# scrape the pods here, and only Grafana and workspace-gateway (/deckhand/admin/resources) may query Prometheus. People
 # reach Grafana with `just grafana` (port-forward, which NetworkPolicy doesn't see). node-exporter is hostNetwork, so no
 # policy applies to it.
 apiVersion: networking.k8s.io/v1

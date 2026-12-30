@@ -14,17 +14,17 @@ func TestBrowserPage(t *testing.T) {
 		method, path, accept, dest, upgrade string
 		want                                bool
 	}{
-		{"GET", "/quark8s/dashboard?tab=1", "text/html", "", "", true},
-		{"GET", "/quark8s/setup", "*/*", "document", "", true},
+		{"GET", "/deckhand/dashboard?tab=1", "text/html", "", "", true},
+		{"GET", "/deckhand/setup", "*/*", "document", "", true},
 		{"GET", "/", "text/html", "", "", true},
-		{"GET", "/quark8s/settings", "text/html", "empty", "", false},
-		{"GET", "/quark8s/dashboard", "application/json", "", "", false},
+		{"GET", "/deckhand/settings", "text/html", "empty", "", false},
+		{"GET", "/deckhand/dashboard", "application/json", "", "", false},
 		{"GET", "/quark8s/healthz", "text/html", "", "", false},
 		{"GET", "/github/callback", "text/html", "", "", false},
-		{"GET", "/quark8s/github/connect", "text/html", "", "", false},
+		{"GET", "/deckhand/github/connect", "text/html", "", "", false},
 		{"GET", "/", "text/html", "", "websocket", false},
-		{"POST", "/quark8s/dashboard", "text/html", "document", "", false},
-		{"HEAD", "/quark8s/dashboard", "text/html", "", "", false},
+		{"POST", "/deckhand/dashboard", "text/html", "document", "", false},
+		{"HEAD", "/deckhand/dashboard", "text/html", "", "", false},
 	} {
 		r := httptest.NewRequest(tc.method, tc.path, nil)
 		r.Header.Set("Accept", tc.accept)
@@ -39,7 +39,7 @@ func TestBrowserPage(t *testing.T) {
 func TestConnectionStages(t *testing.T) {
 	b := new(bridge)
 	const host = "test.ts.net:8443"
-	const path = "/quark8s/dashboard?tab=1"
+	const path = "/deckhand/dashboard?tab=1"
 	request := func(method string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, "https://"+host+path, nil)
 		r.Header.Set("Accept", "text/html")

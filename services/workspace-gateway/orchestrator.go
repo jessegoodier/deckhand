@@ -87,6 +87,7 @@ func (p *ateProvisioner) actorTemplate(persona string, cfg workspaceConfig) (*at
 		if c.GetWakeupProbe().GetHttpGet() == nil {
 			return nil, fmt.Errorf("missing HTTP wakeup probe for %s", persona)
 		}
+		// Built into the workspace image (images/base/editor/proxy/main.go), so it does not follow platformPath.
 		c.WakeupProbe.HttpGet.Path = "/quark8s/ready"
 	}
 	if cfg.Bedrock {

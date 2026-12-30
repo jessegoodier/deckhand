@@ -1,6 +1,6 @@
 package main
 
-// Shared look for every quark8s page (AGENTS.md: all of them live under /quark8s/): the GitHub-dark (Primer) palette
+// Shared look for every quark8s page (AGENTS.md: all of them live under /deckhand/): the GitHub-dark (Primer) palette
 // and wheel logo of the landing page (website/public/index.html, favicon.svg), laid out like GitHub's settings pages.
 
 import (
@@ -16,7 +16,7 @@ import (
 
 // quark8s's own pages. Everything else on the host is the user's Quark, which owns /settings/* and friends.
 const (
-	platformPath    = "/quark8s"
+	platformPath    = theme.PlatformPath
 	dashboardPath   = theme.DashboardPath        // the signed-in user's home: their workspaces and updates (dashboard.go)
 	updatePath      = dashboardPath + "/update"  // review and confirm a workspace update (dashboard.go)
 	settingsPath    = theme.SettingsPath         // the signed-in user's workspace setup
@@ -25,7 +25,8 @@ const (
 	groupsPath      = adminPath + "/groups"      // groups.go (resourcesPath: resources.go)
 	githubAdminPath = adminPath + "/github"      // github_app.go
 	githubPath      = platformPath + "/github/connect"
-	healthPath      = platformPath + "/healthz"
+	// The probe in the chart. Not a page, so it keeps its name when the pages move: old and new releases both answer it.
+	healthPath = "/quark8s/healthz"
 )
 
 const (
@@ -35,7 +36,7 @@ const (
 	pageEnd  = theme.End
 )
 
-// navBar renders the shared top header and <main> wrapper so every page under /quark8s/ shows the same navigation links
+// navBar renders the shared top header and <main> wrapper so every page under /deckhand/ shows the same navigation links
 // (Dashboard and Settings for all users, plus Workspaces, Resources, and Groups for admins) with aria-current on the
 // active section.
 func navBar(current string, admin, wide bool) template.HTML {

@@ -2,7 +2,7 @@
 # kiro-cli wrapper (base image): signs kiro-cli in with the user's saved Kiro API key, which never enters the workspace.
 # The real binary is /usr/local/libexec/kiro-cli/kiro-cli (Containerfile).
 #
-# A user saves the key on /quark8s/settings. The gateway then adds egress rules for their workspaces
+# A user saves the key on /deckhand/settings. The gateway then adds egress rules for their workspaces
 # (charts/slipway/files/workspaces/egress-rules-kiro-api-key.yaml) that replace `Authorization: Bearer <anything>` on Kiro's hosts with
 # the real key. kiro-cli sends that header when KIRO_API_KEY is set, so this wrapper sets KIRO_API_KEY=ksk_placeholder,
 # but only when egress puts a working key in. Without the rules the placeholder would reach Kiro, which answers

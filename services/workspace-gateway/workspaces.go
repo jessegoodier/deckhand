@@ -1,11 +1,11 @@
 package main
 
-// The "Your workspaces" table on /quark8s/settings, and the switch page its Open links go through.
+// The "Your workspaces" table on /deckhand/settings, and the switch page its Open links go through.
 //
 // Quark can't run under a sub path, so the gateway serves one workspace per browser: extraCookie picks it (extra.go), and
 // switching sets that cookie. Open ↗ goes straight to / when this browser already shows that workspace; otherwise it goes to the switch page (GET switchPath?name=<name>, no name
 // for the main workspace). That page only renders. Switching is its POST button, the same sameOrigin-checked forms as
-// before (/quark8s/pair, /quark8s/workspaces/open), so a link from another site can't move a browser to another of
+// before (/deckhand/pair, /deckhand/workspaces/open), so a link from another site can't move a browser to another of
 // its user's workspaces.
 //
 // Opening goes through the workspace, and a suspended one takes about 40 s to resume: longer than the edge waits for
@@ -26,7 +26,7 @@ import (
 	ateapi "go.ate.dev/substrate/api/ateapi/v1"
 )
 
-const switchPath = "/quark8s/workspaces/switch"
+const switchPath = platformPath + "/workspaces/switch"
 
 // liveTemplateTimeout bounds the ate-api reads behind the Version column; a slow read shows "-", not a slow page.
 const liveTemplateTimeout = 3 * time.Second
@@ -163,7 +163,7 @@ type switchView struct {
 	workspaceConfig
 	Nav                  template.HTML
 	Name, Label, Persona string
-	Action               string // /quark8s/pair for the main workspace, /quark8s/workspaces/open for an extra one
+	Action               string // /deckhand/pair for the main workspace, /deckhand/workspaces/open for an extra one
 	Switches             bool   // the user has more than one workspace: opening this one moves the browser off another
 }
 
@@ -190,7 +190,7 @@ func (g *gateway) switchWorkspace(w http.ResponseWriter, r *http.Request, email 
 	}
 	name := r.URL.Query().Get("name")
 	ref := owner.Ref
-	v := switchView{workspaceConfig: owner.workspaceConfig, Label: "Main", Persona: owner.Persona, Action: "/quark8s/pair",
+	v := switchView{workspaceConfig: owner.workspaceConfig, Label: "Main", Persona: owner.Persona, Action: platformPath + "/pair",
 		Switches: g.mayUseExtraWorkspaces(r) && len(owner.Extras) > 0}
 	if name != "" {
 		// An extra workspace opens only for its owner (the lookup is under their id) while they may use extra
@@ -200,7 +200,7 @@ func (g *gateway) switchWorkspace(w http.ResponseWriter, r *http.Request, email 
 			g.render(w, email, owner, lookupMsg(err, "That workspace is not ready."))
 			return
 		}
-		ref, v = x.Ref, switchView{workspaceConfig: x.workspaceConfig, Name: x.Name, Label: x.Name, Persona: x.Persona, Action: "/quark8s/workspaces/open", Switches: true}
+		ref, v = x.Ref, switchView{workspaceConfig: x.workspaceConfig, Name: x.Name, Label: x.Name, Persona: x.Persona, Action: platformPath + "/workspaces/open", Switches: true}
 	}
 	current := ""
 	if g.mayUseExtraWorkspaces(r) { // as onboard: the cookie only counts for those who may use extra workspaces

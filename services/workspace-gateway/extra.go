@@ -10,7 +10,7 @@ package main
 // switching: openExtra sets extraCookie and pairs the browser with it, and from then on the gateway proxies the whole
 // host to that workspace (ServeHTTP) until the user switches back. Quark can't run under a sub path, so it's one workspace
 // per browser at a time. They are created under New workspace on the advanced page, and listed, opened (through the
-// switch page) and deleted in Your workspaces on /quark8s/settings (workspaces.go).
+// switch page) and deleted in Your workspaces on /deckhand/settings (workspaces.go).
 
 import (
 	"context"

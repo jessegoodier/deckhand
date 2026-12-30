@@ -1,9 +1,9 @@
 package main
 
-// Admin Resources page under /quark8s/admin/resources: CPU, memory and storage from Prometheus (PROMETHEUS_URL,
+// Admin Resources page under /deckhand/admin/resources: CPU, memory and storage from Prometheus (PROMETHEUS_URL,
 // `just monitoring`), joined with the workspaces admin.go reads. Admins only (serveAdmin checks).
 //
-//	/quark8s/admin/resources                  the page; static/resources.js draws it with uPlot
+//	/deckhand/admin/resources                  the page; static/resources.js draws it with uPlot
 //	.../resources/usage.json?window=&view=     memory and CPU over time, for one of usageViews
 //	.../resources/workspaces.json?window=      one row per workspace: its peaks, limits and state
 //	.../resources/storage.json?window=         node disks and persistent volumes

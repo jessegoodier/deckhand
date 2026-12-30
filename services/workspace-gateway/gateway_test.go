@@ -171,18 +171,23 @@ func TestUpdatingWorkspace(t *testing.T) {
 func TestLegacyRedirects(t *testing.T) {
 	g := newGateway("X-Forwarded-Email", newMemRegistry(nil), &fakeProv{}, 8080, nil)
 	for from, to := range map[string]string{
-		"/quark8s":          dashboardPath,
-		"/quark8s/":         dashboardPath,
-		"/_gateway/x":       settingsPath,
-		"/admin":            adminPath,
-		"/admin/stats.json": adminPath + "/stats.json",
-		"/github/connect":   githubPath,
+		"/quark8s":                               dashboardPath,
+		"/quark8s/":                              dashboardPath,
+		"/deckhand":                              dashboardPath,
+		"/deckhand/":                             dashboardPath,
+		"/quark8s/settings":                      settingsPath,
+		"/quark8s/settings/aws/connect?kind=sso": awsPath + "/connect?kind=sso",
+		"/quark8s/admin/github":                  githubAdminPath,
+		"/_gateway/x":                            settingsPath,
+		"/admin":                                 adminPath,
+		"/admin/stats.json":                      adminPath + "/stats.json",
+		"/github/connect":                        githubPath,
 	} {
 		if w := onboardReq(g, http.MethodGet, from, "a@example.org", ""); w.Code != http.StatusMovedPermanently || w.Header().Get("Location") != to {
 			t.Errorf("%s: %d -> %q, want %q", from, w.Code, w.Header().Get("Location"), to)
 		}
 	}
-	for _, unchanged := range []string{"/admin/other", "/github/callback", "/settings", "/pair", "/quark8ss/settings"} {
+	for _, unchanged := range []string{"/admin/other", "/github/callback", "/settings", "/pair", "/quark8ss/settings", "/deckhand/settings", "/deckhands"} {
 		if legacyRedirect(unchanged) != "" {
 			t.Errorf("redirected %q, which did not move", unchanged)
 		}
@@ -190,6 +195,11 @@ func TestLegacyRedirects(t *testing.T) {
 	w := onboardReq(g, http.MethodPost, "/quark8s", "a@example.org", "https://t4.example")
 	if w.Code != http.StatusPermanentRedirect || w.Header().Get("Location") != dashboardPath {
 		t.Errorf("legacy form POST: %d -> %q, want 308", w.Code, w.Header().Get("Location"))
+	}
+	// A form opened before the rename still submits: 308 keeps the method and body.
+	w = onboardReq(g, http.MethodPost, "/quark8s/create", "a@example.org", "https://t4.example")
+	if w.Code != http.StatusPermanentRedirect || w.Header().Get("Location") != platformPath+"/create" {
+		t.Errorf("form POST under the old prefix: %d -> %q, want 308", w.Code, w.Header().Get("Location"))
 	}
 }
 

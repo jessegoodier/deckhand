@@ -1,4 +1,4 @@
-# Rules added to egress-policy.yaml while the user has an AWS profile on for the workspace (/quark8s/settings/aws), with the
+# Rules added to egress-policy.yaml while the user has an AWS profile on for the workspace (/deckhand/settings/aws), with the
 # slipway-aws add-on. Same protojson form; only `rules` is used.
 #   * http aws-credential-broker: `Authorization: Bearer placeholder`, which the workspace's aws profiles send, is replaced
 #     with an actor JWT (aud aws-credentials). The broker decides by that. See services/aws-credential-broker/README.md.

@@ -2,7 +2,7 @@
 
 Gives a user's workspaces temporary AWS credentials, for the AWS CLI, SDKs and agents. It is an add-on: one per team, from
 [charts/slipway-aws](../../charts/slipway-aws/values.yaml) ([setup](../../docs/install.md#aws-in-workspaces)). It has no AWS
-identity of its own. Users sign in to AWS with theirs at `/quark8s/settings/aws` and choose which workspaces get which profile.
+identity of its own. Users sign in to AWS with theirs at `/deckhand/settings/aws` and choose which workspaces get which profile.
 
 ```
 aws --profile dev ...  --credential_process--> workspace-aws-credentials --Authorization: placeholder-->

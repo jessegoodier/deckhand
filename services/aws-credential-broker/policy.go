@@ -114,7 +114,7 @@ func mayUseConnection(c connection, now time.Time) error {
 	return nil
 }
 
-const signInAgain = "sign in again at /quark8s/settings/aws"
+const signInAgain = "sign in again at /deckhand/settings/aws"
 
 // mayUseIdentity refuses an account's root user: it can do anything, and no policy limits it.
 func mayUseIdentity(arn string) error {

@@ -2,6 +2,6 @@ apiVersion: v2
 name: slipway-aws
 description: AWS access for one slipway team's workspaces - keeps users' AWS sign-ins and gives workspaces temporary credentials
 type: application
-version: 0.1.0
-appVersion: "0.1.0" # tag of the aws-credential-broker image
+version: 0.1.1
+appVersion: "0.1.1" # tag of the aws-credential-broker image
 kubeVersion: ">=1.37.0-0"

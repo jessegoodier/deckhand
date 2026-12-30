@@ -1,6 +1,6 @@
 package main
 
-// Per-user Bob API key (POST /quark8s/bob). It is stored sealed and never enters
+// Per-user Bob API key (POST /deckhand/bob). It is stored sealed and never enters
 // the workspace: the image sets BOB_API_KEY=placeholder, and atenet-egress replaces Bob's `Authorization: apikey …`
 // on api.us-east.bob.ibm.com with the real key from github-credential-provider (ate-secret://…/bob/api-key).
 // The store is apikeys.go (bobAPIKey).

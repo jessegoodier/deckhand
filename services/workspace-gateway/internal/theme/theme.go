@@ -1,8 +1,11 @@
 // Package theme shares the gateway page shell with the host-side kind startup screen.
 package theme
 
-const DashboardPath = "/quark8s/dashboard"
-const SettingsPath = "/quark8s/settings"
+// PlatformPath is the prefix of every page and form the gateway serves itself. Build paths from it, never spell it out:
+// this is the only place in the gateway that names it. To move it again, see AGENTS.md.
+const PlatformPath = "/deckhand"
+const DashboardPath = PlatformPath + "/dashboard"
+const SettingsPath = PlatformPath + "/settings"
 
 const Logo = `<svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#79c0ff"/><stop offset="1" stop-color="#d2a8ff"/></linearGradient></defs><rect width="32" height="32" rx="7" fill="#161b22"/><g transform="translate(16 16)" stroke="url(#lg)" stroke-linecap="round"><circle r="9.75" stroke-width="2"/><circle r="2.75" stroke-width="1.75"/><path stroke-width="1.75" d="M0-2.75V-14M0 2.75V14M-2.75 0H-14M2.75 0H14M-1.95-1.95-9.9-9.9M1.95 1.95 9.9 9.9M1.95-1.95 9.9-9.9M-1.95 1.95-9.9 9.9"/></g></svg>`
 
@@ -82,5 +85,5 @@ const Bar = `</head><body>
 <nav class="topnav" aria-label="quark8s"><a href="` + DashboardPath + `">Dashboard</a><a href="` + SettingsPath + `">Settings</a></nav></header>
 <main class="wrap">`
 
-const End = `</main><footer><a href="/quark8s/dashboard">quark8s</a></footer></body></html>
+const End = `</main><footer><a href="` + DashboardPath + `">quark8s</a></footer></body></html>
 `

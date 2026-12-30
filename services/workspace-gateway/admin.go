@@ -1,7 +1,7 @@
 package main
 
-// Admin dashboard under /quark8s/admin: workspaces, GitHub links, Bedrock spend and the request log, read straight
-// from the database. Without Bedrock (BEDROCK_ENABLED unset) it shows everything but spend. GET /quark8s/admin is the page, GET /quark8s/admin/stats.json the same data as
+// Admin dashboard under /deckhand/admin: workspaces, GitHub links, Bedrock spend and the request log, read straight
+// from the database. Without Bedrock (BEDROCK_ENABLED unset) it shows everything but spend. GET /deckhand/admin is the page, GET /deckhand/admin/stats.json the same data as
 // JSON. The old /admin paths redirect here (gateway.go).
 // Only admins (ADMIN_GROUPS, persona.go) may open it.
 // It never selects a ciphertext column (the sealed tokens and API keys).

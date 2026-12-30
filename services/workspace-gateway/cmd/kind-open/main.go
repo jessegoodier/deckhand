@@ -20,6 +20,8 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	"workspace-gateway/internal/theme"
 )
 
 type bridge struct {
@@ -70,7 +72,8 @@ func browserPage(r *http.Request) bool {
 		return false
 	}
 	switch r.URL.Path {
-	case "/", "/quark8s", "/quark8s/", "/quark8s/dashboard", "/quark8s/setup", "/quark8s/settings", "/quark8s/settings/advanced", "/quark8s/admin", "/quark8s/admin/groups", "/quark8s/admin/resources":
+	case "/", theme.PlatformPath, theme.PlatformPath + "/", theme.DashboardPath, theme.PlatformPath + "/setup", theme.SettingsPath,
+		theme.SettingsPath + "/advanced", theme.PlatformPath + "/admin", theme.PlatformPath + "/admin/groups", theme.PlatformPath + "/admin/resources":
 	default:
 		return false
 	}

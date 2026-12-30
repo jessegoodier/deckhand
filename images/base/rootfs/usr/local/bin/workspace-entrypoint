@@ -18,7 +18,7 @@ if [ ! -e "$marker" ] && command -v claude >/dev/null; then
   mv "$tmp" "$cfg"
   touch "$marker"
 fi
-# Seed Bob's settings where installed. Never its license: users accept that on /quark8s/settings (workspace-pairing
+# Seed Bob's settings where installed. Never its license: users accept that on /deckhand/settings (workspace-pairing
 # /bob-license) or when Bob asks.
 marker="$HOME/.local/state/workspace/seeded-bob-settings"
 if [ ! -e "$marker" ] && [ -f "$seed/bob-settings.json" ]; then
@@ -171,7 +171,7 @@ elif [ "$ui" = quark ]; then
   # --hosted-trust-gateway: without it quarkd asks every browser for a `quarkd pair` code. workspace-gateway has already
   # checked the caller (idtoken.go), and NetworkPolicy and the router's mTLS allowlist keep others off :8080.
   quarkd serve --hosted-listen 127.0.0.1:8082 --hosted-trust-gateway --web-dir /opt/quark/web \
-    --github-connect-url '/quark8s/settings#github' \
+    --github-connect-url '/deckhand/settings#github' \
     --editor-url '/code/?folder={path}' "$@" &
   main_pid=$!
 else

@@ -100,7 +100,7 @@ func TestResourcesAdminsOnly(t *testing.T) {
 	if csp := rec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "default-src 'none'") || !strings.Contains(csp, "script-src 'self';") {
 		t.Errorf("csp %q", csp)
 	}
-	if b := rec.Body.String(); !strings.Contains(b, `href="`+resourcesPath+`" aria-current="page"`) || !strings.Contains(b, `src="/quark8s/admin/resources.js"`) {
+	if b := rec.Body.String(); !strings.Contains(b, `href="`+resourcesPath+`" aria-current="page"`) || !strings.Contains(b, `src="/deckhand/admin/resources.js"`) {
 		t.Error("page lacks its nav link or script")
 	}
 }

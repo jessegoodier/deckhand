@@ -81,7 +81,7 @@ func TestT3Pairing(t *testing.T) {
 	g := newGateway("X-Forwarded-Email", reg, prov, 8080, &routerDialer{})
 	g.personas = ps
 
-	rec := onboardReq(g, http.MethodPost, "/quark8s/pair", email, "https://t4.example")
+	rec := onboardReq(g, http.MethodPost, "/deckhand/pair", email, "https://t4.example")
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("pairBrowser status = %d, want 303", rec.Code)
 	}
@@ -93,7 +93,7 @@ func TestT3Pairing(t *testing.T) {
 	}
 
 	prov.t3Err = fmt.Errorf("workspace endpoint /t3-pair: HTTP 404: %w", errT3PairUnsupported)
-	rec = onboardReq(g, http.MethodPost, "/quark8s/pair", email, "https://t4.example")
+	rec = onboardReq(g, http.MethodPost, "/deckhand/pair", email, "https://t4.example")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("pairBrowser 404 status = %d, want 200", rec.Code)
 	}

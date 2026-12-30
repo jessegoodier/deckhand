@@ -66,7 +66,7 @@ func TestWorkspacesTable(t *testing.T) {
 
 	t.Run("one workspace", func(t *testing.T) {
 		b := settingsGet(g, settingsPath, "joe@example.org", testUsers).Body.String()
-		for _, want := range []string{"Your workspace<", "<b class=\"nw\">Main</b>", "acme-u-joe/workspace", `<span class="mono">v25</span><br><a class="small" href="/quark8s/dashboard/update">update available</a>`,
+		for _, want := range []string{"Your workspace<", "<b class=\"nw\">Main</b>", "acme-u-joe/workspace", `<span class="mono">v25</span><br><a class="small" href="/deckhand/dashboard/update">update available</a>`,
 			`href="/" target="_blank" rel="noopener"`} {
 			if !strings.Contains(b, want) {
 				t.Errorf("lacks %q: %s", want, b)
@@ -94,7 +94,7 @@ func TestWorkspacesTable(t *testing.T) {
 			`<span class="mono">v3</span></td>`, `<span class="pill creating">Creating</span>`,
 			`<input type="hidden" name="name" value="kc-eng">`, `<input type="hidden" name="name" value="wip">`, // Delete, extras only
 			`http-equiv="refresh"`, // wip is being created
-			`href="/quark8s/settings/advanced#new-workspace">New workspace`,
+			`href="/deckhand/settings/advanced#new-workspace">New workspace`,
 		} {
 			if !strings.Contains(b, want) {
 				t.Errorf("lacks %q: %s", want, b)
@@ -136,13 +136,13 @@ func TestSwitchPage(t *testing.T) {
 	atKC := &http.Cookie{Name: extraCookie, Value: "kc-eng"}
 	w := settingsGet(g, switchPath, "jane@example.org", testAdmins, atKC)
 	noSideEffects(t, w)
-	if b := w.Body.String(); w.Code != http.StatusOK || !strings.Contains(b, `<form method="post" action="/quark8s/pair">`) ||
+	if b := w.Body.String(); w.Code != http.StatusOK || !strings.Contains(b, `<form method="post" action="/deckhand/pair">`) ||
 		!strings.Contains(b, "switches every quark8s tab") || w.Header().Get("Cache-Control") != "no-store" {
 		t.Errorf("main: %d %s", w.Code, b)
 	}
 	w = settingsGet(g, switchPath+"?name=kc-eng", "jane@example.org", testAdmins)
 	noSideEffects(t, w)
-	if b := w.Body.String(); w.Code != http.StatusOK || !strings.Contains(b, `action="/quark8s/workspaces/open"><input type="hidden" name="name" value="kc-eng">`) {
+	if b := w.Body.String(); w.Code != http.StatusOK || !strings.Contains(b, `action="/deckhand/workspaces/open"><input type="hidden" name="name" value="kc-eng">`) {
 		t.Errorf("kc-eng: %d %s", w.Code, b)
 	}
 	// A single-workspace user is always on their main workspace: nothing to switch.
@@ -174,7 +174,7 @@ func TestSwitchPage(t *testing.T) {
 		}(),
 	} {
 		b := w.Body.String()
-		if !strings.Contains(b, `class="flash err"`) || strings.Contains(b, `action="/quark8s/workspaces/open"><input`) || strings.Contains(b, `<form method="post" action="/quark8s/pair">`) {
+		if !strings.Contains(b, `class="flash err"`) || strings.Contains(b, `action="/deckhand/workspaces/open"><input`) || strings.Contains(b, `<form method="post" action="/deckhand/pair">`) {
 			t.Errorf("%s: %d %s", name, w.Code, b)
 		}
 		noSideEffects(t, w)
@@ -223,7 +223,7 @@ func TestSwitchPageWakesFirst(t *testing.T) {
 	}
 	// The switch page must start a resume; awake() runs it in a goroutine, so wait for it.
 	waitFor(t, func() bool { _, resumes := f.counts(); return resumes > 0 })
-	for path, name := range map[string]string{"/quark8s/pair": "", "/quark8s/workspaces/open": "kc-eng"} {
+	for path, name := range map[string]string{"/deckhand/pair": "", "/deckhand/workspaces/open": "kc-eng"} {
 		w := post(path, name)
 		if want := openLink(name, "-"); w.Code != http.StatusSeeOther || w.Header().Get("Location") != want {
 			t.Errorf("POST %s while suspended: %d %v, want a redirect to %s", path, w.Code, w.Header(), want)
@@ -238,7 +238,7 @@ func TestSwitchPageWakesFirst(t *testing.T) {
 	if w := page(switchPath + "?name=kc-eng"); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `<button class="btn primary">Open Quark · kc-eng</button>`) {
 		t.Errorf("after the resume: %d %s", w.Code, w.Body)
 	}
-	if w := post("/quark8s/workspaces/open", "kc-eng"); w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/" {
+	if w := post("/deckhand/workspaces/open", "kc-eng"); w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/" {
 		t.Errorf("open after the resume: %d %v", w.Code, w.Header())
 	}
 }

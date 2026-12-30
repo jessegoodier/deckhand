@@ -67,12 +67,12 @@ func TestExtraWorkspaceRoutes(t *testing.T) {
 		path, groups string
 		forbidden    bool
 	}{
-		{"/quark8s/workspaces/open", testUsers, true},
-		{"/quark8s/workspaces/delete", testUsers, true},
-		{"/quark8s/workspaces/open", testMulti, false},
-		{"/quark8s/workspaces/delete", testMulti, false},
-		{"/quark8s/workspaces", testMulti, true}, // create: advanced settings, admins only
-		{"/quark8s/workspaces/open", testAdmins, false},
+		{"/deckhand/workspaces/open", testUsers, true},
+		{"/deckhand/workspaces/delete", testUsers, true},
+		{"/deckhand/workspaces/open", testMulti, false},
+		{"/deckhand/workspaces/delete", testMulti, false},
+		{"/deckhand/workspaces", testMulti, true}, // create: advanced settings, admins only
+		{"/deckhand/workspaces/open", testAdmins, false},
 	} {
 		if got := post(c.path, c.groups) == http.StatusForbidden; got != c.forbidden {
 			t.Errorf("%s as %s: forbidden %v, want %v", c.path, c.groups, got, c.forbidden)
@@ -268,7 +268,7 @@ func TestDashboard(t *testing.T) {
 		b := settingsGet(g, dashboardPath, "jane@example.org", testUsers).Body.String()
 		for _, want := range []string{"Update available", `<span class="mono">v31000001 → v40400001</span>`, `role="tooltip">This is the backend settings version.`,
 			"2 releases of changes: Kiro everywhere, and more",
-			`href="/quark8s/dashboard/update">Review update`, `<span class="pill update">New for you</span>`, "· image 0.3.10"} {
+			`href="/deckhand/dashboard/update">Review update`, `<span class="pill update">New for you</span>`, "· image 0.3.10"} {
 			if !strings.Contains(b, want) {
 				t.Errorf("lacks %q: %s", want, b)
 			}

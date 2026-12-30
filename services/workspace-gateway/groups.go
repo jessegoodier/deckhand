@@ -1,6 +1,6 @@
 package main
 
-// Admin Groups page under /quark8s/admin/groups: every SSO group seen and the people in it, and every person seen
+// Admin Groups page under /deckhand/admin/groups: every SSO group seen and the people in it, and every person seen
 // (workspace users, and visitors without a workspace) with the groups they were in at
 // their last visit, and the SSH switches per group and per person (ssh_policy.go). The data is the admin dashboard's (admin.go, same cache and ADMIN_GROUPS check).
 

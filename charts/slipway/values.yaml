@@ -55,7 +55,7 @@ gateway:
   idleTimeout: 30m # suspend a workspace this long after its last activity; "0" never does
   idleTimeoutMax: 4h # the most a user can choose
   ssoStaleAfter: 24h # suspend a workspace whose user has not signed in for this long
-  # /quark8s/admin/resources. Empty: the page is off. Its pods must be in network.prometheus.
+  # /deckhand/admin/resources. Empty: the page is off. Its pods must be in network.prometheus.
   prometheusUrl: ""
   nodeUsdPerHour: {} # instance type: price, for the cost column
   # Name and organization filled in when an admin creates the GitHub App.
@@ -64,7 +64,7 @@ gateway:
 credentialProvider:
   replicas: 2
 
-# Optional GitHub App: slug, client-id and client-secret. Without it an admin creates one at /quark8s/admin/github.
+# Optional GitHub App: slug, client-id and client-secret. Without it an admin creates one at /deckhand/admin/github.
 githubApp:
   existingSecret: slipway-github-app
 
@@ -165,7 +165,7 @@ bedrock:
   region: us-east-1
   defaultDailyLimitUsd: 10
 
-# AWS profiles in workspaces, which users set up at /quark8s/settings/aws. The slipway-aws add-on (its own chart) must be
+# AWS profiles in workspaces, which users set up at /deckhand/settings/aws. The slipway-aws add-on (its own chart) must be
 # installed too, with the same groups. The database needs the login postgres.users.aws first (docs/install.md "AWS").
 aws:
   enabled: false

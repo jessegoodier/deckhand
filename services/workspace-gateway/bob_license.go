@@ -1,6 +1,6 @@
 package main
 
-// IBM's license for Bob, accepted on /quark8s/settings (POST /quark8s/bob/license) instead of in the workspace. The page
+// IBM's license for Bob, accepted on /deckhand/settings (POST /deckhand/bob/license) instead of in the workspace. The page
 // links the files Bob's own prompt names, copied from the @ibm/bob package the images install (scripts/bob-license.py).
 //
 // Only the user's own ticked box counts: saving a key, an image default or an admin never accepts for them. The acceptance is
@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	bobLicensePath = "/quark8s/bob/license"
-	bobLicenseDir  = "static/vendor/bob-license/" // in productAssets, so also under /quark8s/
+	bobLicensePath = platformPath + "/bob/license"
+	bobLicenseDir  = "static/vendor/bob-license/" // in productAssets, so also under /deckhand/
 	// How long a replica waits before it passes an acceptance to the same workspace again.
 	bobLicenseResend = 24 * time.Hour
 	bobLicenseRetry  = 10 * time.Minute // after a failure: an older image has no endpoint for it until it is updated

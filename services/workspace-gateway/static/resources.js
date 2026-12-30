@@ -1,9 +1,9 @@
-// /quark8s/admin/resources (resources.go): charts (uPlot), the workspaces table and storage. Everything comes from the
+// /deckhand/admin/resources (resources.go): charts (uPlot), the workspaces table and storage. Everything comes from the
 // three JSON endpoints next to the page. Names in the data are put on the page with textContent only.
 (() => {
   const $ = id => document.getElementById(id);
   if (!$('window')) return; // Prometheus isn't set up
-  const base = '/quark8s/admin/resources/';
+  const base = document.currentScript.src.replace(/\.js$/, '/'); // <page>.js -> <page>/, wherever the gateway serves it
   const el = (tag, props, ...kids) => {
     const e = Object.assign(document.createElement(tag), props);
     e.append(...kids);

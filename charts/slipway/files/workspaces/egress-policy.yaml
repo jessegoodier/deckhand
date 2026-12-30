@@ -9,11 +9,11 @@
 #     headers (git extraHeader in /etc/gitconfig, gh's GH_TOKEN=placeholder) are replaced with the user's GitHub App
 #     user token from github-credential-provider (services/github-credential-provider). The URI names no user: the
 #     provider derives the user from the actor's SPIFFE ID. A user who has not connected GitHub at
-#     /quark8s/github/connect gets 403 from the egress gateway on github.com.
+#     /deckhand/github/connect gets 403 from the egress gateway on github.com.
 #     Clients must trust the egress CA (trust bundle in template.yaml); Chrome (NSS) and Java do not import it yet.
 #   * https (MITM) api.us-east.bob.ibm.com: Bob's `Authorization: apikey placeholder` (BOB_API_KEY=placeholder in the
 #     image; /etc/bob/policy.json pins this gateway URL) is replaced with the user's Bob API key, saved at
-#     /quark8s/settings (services/workspace-gateway/bob.go) and served by github-credential-provider. No key saved: 403.
+#     /deckhand/settings (services/workspace-gateway/bob.go) and served by github-credential-provider. No key saved: 403.
 #   * NOT Kiro / OpenRouter / Anthropic / OpenAI: egress-rules-{kiro-api-key,openrouter,anthropic,openai}.yaml are
 #     added by workspace-gateway only for users who saved each key; those files say why.
 #   * NOT bedrock-proxy: Only an explicit grant (egress-rules-bedrock.yaml) adds its rules to these,

@@ -397,7 +397,7 @@ func onboardReq(g http.Handler, method, path, email, origin string) *httptest.Re
 
 func onboardReqGroups(g http.Handler, method, path, email, origin, groups string) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(method, path, nil)
-	if path == "/quark8s/create" {
+	if path == "/deckhand/create" {
 		r = httptest.NewRequest(method, path, strings.NewReader("orchestrator=quark"))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
@@ -419,14 +419,14 @@ func TestOnboardCreateAndPair(t *testing.T) {
 	g := newGateway("X-Forwarded-Email", reg, prov, 8080, &routerDialer{})
 	const email = "jane.doe@example.org"
 
-	if w := onboardReq(g, http.MethodGet, "/", email, ""); w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/quark8s/settings" {
+	if w := onboardReq(g, http.MethodGet, "/", email, ""); w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/deckhand/settings" {
 		t.Fatalf("no workspace: %d %s", w.Code, w.Header().Get("Location"))
 	}
-	if w := onboardReq(g, http.MethodGet, "/quark8s/settings", email, ""); !strings.Contains(w.Body.String(), "Create my workspace") {
+	if w := onboardReq(g, http.MethodGet, "/deckhand/settings", email, ""); !strings.Contains(w.Body.String(), "Create my workspace") {
 		t.Fatalf("onboarding page: %s", w.Body)
 	}
 	for _, origin := range []string{"", "https://evil.example", "null"} {
-		if w := onboardReq(g, http.MethodPost, "/quark8s/create", email, origin); w.Code != http.StatusForbidden {
+		if w := onboardReq(g, http.MethodPost, "/deckhand/create", email, origin); w.Code != http.StatusForbidden {
 			t.Fatalf("origin %q: %d", origin, w.Code)
 		}
 	}
@@ -434,15 +434,15 @@ func TestOnboardCreateAndPair(t *testing.T) {
 		t.Fatal("cross-origin POST claimed a workspace")
 	}
 
-	if w := onboardReq(g, http.MethodPost, "/quark8s/create", email, "https://t4.example"); w.Code != http.StatusSeeOther {
+	if w := onboardReq(g, http.MethodPost, "/deckhand/create", email, "https://t4.example"); w.Code != http.StatusSeeOther {
 		t.Fatalf("create: %d", w.Code)
 	}
-	if w := onboardReq(g, http.MethodGet, "/quark8s/settings", email, ""); !strings.Contains(w.Body.String(), "acme-u-jane-doe/workspace") {
+	if w := onboardReq(g, http.MethodGet, "/deckhand/settings", email, ""); !strings.Contains(w.Body.String(), "acme-u-jane-doe/workspace") {
 		t.Fatalf("creating page: %s", w.Body)
 	}
 	<-prov.provDone
 	// A second click while it runs (or after) does not provision again.
-	onboardReq(g, http.MethodPost, "/quark8s/create", email, "https://t4.example")
+	onboardReq(g, http.MethodPost, "/deckhand/create", email, "https://t4.example")
 	waitFor(t, func() bool { ws, _ := reg.Lookup(context.Background(), email); return ws.Status == statusReady })
 	if len(prov.provision) != 1 || prov.provision[0] != (actorRef{"acme-u-jane-doe", "workspace"}) {
 		t.Fatalf("provisioned %v", prov.provision)
@@ -452,7 +452,7 @@ func TestOnboardCreateAndPair(t *testing.T) {
 	if w := onboardReq(g, http.MethodGet, "/", email, ""); w.Code != http.StatusBadGateway {
 		t.Fatalf("/: %d", w.Code)
 	}
-	w := onboardReq(g, http.MethodPost, "/quark8s/pair", email, "https://t4.example")
+	w := onboardReq(g, http.MethodPost, "/deckhand/pair", email, "https://t4.example")
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/" || w.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("pair: %d %v", w.Code, w.Header())
 	}
@@ -464,14 +464,14 @@ func TestOnboardCreateAndPair(t *testing.T) {
 		}
 	}
 	// The desktop pairing button and endpoint are off until APP_WORKSPACE_HOST gives the apps a private path.
-	if w := onboardReq(g, http.MethodPost, "/quark8s/pair-desktop", email, "https://t4.example"); w.Code != http.StatusForbidden {
+	if w := onboardReq(g, http.MethodPost, "/deckhand/pair-desktop", email, "https://t4.example"); w.Code != http.StatusForbidden {
 		t.Fatalf("pair-desktop without an app host: %d", w.Code)
 	}
 	g.appHost = "ws.t4-stage.quark8s.example.com"
 	if w := onboardReq(g, http.MethodGet, advancedPath, email, ""); !strings.Contains(w.Body.String(), "Get a pairing code") {
 		t.Fatalf("no desktop button: %s", w.Body)
 	}
-	w = onboardReq(g, http.MethodPost, "/quark8s/pair-desktop", email, "https://t4.example")
+	w = onboardReq(g, http.MethodPost, "/deckhand/pair-desktop", email, "https://t4.example")
 	if b := w.Body.String(); !strings.Contains(b, "not available with Quark yet") || strings.Contains(b, "token") || strings.Contains(b, `aria-label="Pairing QR code"`) {
 		t.Fatalf("pair-desktop: %d %s", w.Code, b)
 	}
@@ -480,7 +480,7 @@ func TestOnboardCreateAndPair(t *testing.T) {
 			t.Fatalf("%s: %d %s", old, w.Code, w.Header().Get("Location"))
 		}
 	}
-	if w := onboardReq(g, http.MethodPost, "/quark8s/pair", "other@example.org", "https://t4.example"); w.Code != http.StatusOK ||
+	if w := onboardReq(g, http.MethodPost, "/deckhand/pair", "other@example.org", "https://t4.example"); w.Code != http.StatusOK ||
 		strings.Contains(w.Header().Get("Location"), "token") {
 		t.Fatalf("pair without a workspace: %d %v", w.Code, w.Header())
 	}
@@ -491,27 +491,27 @@ func TestOnboardFailureRetryAndCap(t *testing.T) {
 	reg.limit = 2
 	prov := &fakeProv{provErr: errors.New("boom"), provDone: make(chan struct{}, 1)}
 	g := newGateway("X-Forwarded-Email", reg, prov, 8080, &routerDialer{})
-	onboardReq(g, http.MethodPost, "/quark8s/create", "a@example.org", "https://t4.example")
+	onboardReq(g, http.MethodPost, "/deckhand/create", "a@example.org", "https://t4.example")
 	<-prov.provDone
 	waitFor(t, func() bool {
 		ws, _ := reg.Lookup(context.Background(), "a@example.org")
 		return ws.Status == statusFailed
 	})
-	if w := onboardReq(g, http.MethodGet, "/quark8s/settings", "a@example.org", ""); !strings.Contains(w.Body.String(), "Try again") ||
+	if w := onboardReq(g, http.MethodGet, "/deckhand/settings", "a@example.org", ""); !strings.Contains(w.Body.String(), "Try again") ||
 		strings.Contains(w.Body.String(), "boom") {
 		t.Fatalf("failed page: %s", w.Body)
 	}
 	prov.mu.Lock()
 	prov.provErr = nil
 	prov.mu.Unlock()
-	onboardReq(g, http.MethodPost, "/quark8s/create", "a@example.org", "https://t4.example")
+	onboardReq(g, http.MethodPost, "/deckhand/create", "a@example.org", "https://t4.example")
 	<-prov.provDone
 	waitFor(t, func() bool {
 		ws, _ := reg.Lookup(context.Background(), "a@example.org")
 		return ws.Status == statusReady
 	})
 
-	w := onboardReq(g, http.MethodPost, "/quark8s/create", "b@example.org", "https://t4.example")
+	w := onboardReq(g, http.MethodPost, "/deckhand/create", "b@example.org", "https://t4.example")
 	if !strings.Contains(w.Body.String(), "This cluster is full") {
 		t.Fatalf("cap: %d %s", w.Code, w.Body)
 	}
@@ -864,7 +864,7 @@ func TestNoteGroups(t *testing.T) {
 func TestPersonaChoice(t *testing.T) {
 	const email, origin = "jane.doe@example.org", "https://t4.example"
 	post := func(g http.Handler, email, persona string) *httptest.ResponseRecorder {
-		r := httptest.NewRequest(http.MethodPost, "/quark8s/create", strings.NewReader(url.Values{"orchestrator": {"quark"}, "persona": {persona}}.Encode()))
+		r := httptest.NewRequest(http.MethodPost, "/deckhand/create", strings.NewReader(url.Values{"orchestrator": {"quark"}, "persona": {persona}}.Encode()))
 		r.Host = "t4.example"
 		r.Header.Set("X-Forwarded-Email", email)
 		r.Header.Set("X-Forwarded-Groups", "everyone,quark8s_admins")
@@ -930,7 +930,7 @@ func TestPersonaChoice(t *testing.T) {
 	for _, form := range []string{"", "backend-dev"} {
 		g, reg, prov = newG("other_admins")
 		g.teams = teams{{"be_team", "backend-dev"}}
-		r := httptest.NewRequest(http.MethodPost, "/quark8s/create", strings.NewReader(url.Values{"orchestrator": {"quark"}, "persona": {form}}.Encode()))
+		r := httptest.NewRequest(http.MethodPost, "/deckhand/create", strings.NewReader(url.Values{"orchestrator": {"quark"}, "persona": {form}}.Encode()))
 		r.Host = "t4.example"
 		r.Header.Set("X-Forwarded-Email", email)
 		r.Header.Set("X-Forwarded-Groups", "everyone,be_team")
@@ -979,7 +979,7 @@ func TestGitIdentityDefaults(t *testing.T) {
 }
 
 func gitForm(g http.Handler, email, origin, name, mail string) *httptest.ResponseRecorder {
-	r := httptest.NewRequest(http.MethodPost, "/quark8s/git", strings.NewReader(url.Values{"name": {name}, "email": {mail}}.Encode()))
+	r := httptest.NewRequest(http.MethodPost, "/deckhand/git", strings.NewReader(url.Values{"name": {name}, "email": {mail}}.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	r.Host = "t4.example"
 	r.Header.Set("X-Forwarded-Email", email)
@@ -997,7 +997,7 @@ func TestGitIdentitySave(t *testing.T) {
 	prov := &fakeProv{}
 	g := newGateway("X-Forwarded-Email", reg, prov, 8080, &routerDialer{})
 
-	if w := onboardReq(g, http.MethodGet, "/quark8s/settings", email, ""); !strings.Contains(w.Body.String(), `value="42&#43;octo@users.noreply.github.com"`) ||
+	if w := onboardReq(g, http.MethodGet, "/deckhand/settings", email, ""); !strings.Contains(w.Body.String(), `value="42&#43;octo@users.noreply.github.com"`) ||
 		!strings.Contains(w.Body.String(), "Not saved yet") {
 		t.Fatalf("prefill: %s", w.Body)
 	}
@@ -1027,7 +1027,7 @@ func TestProvisionSetsDefaultGitIdentity(t *testing.T) {
 	reg := newMemRegistry(nil)
 	prov := &fakeProv{provDone: make(chan struct{}, 1)}
 	g := newGateway("X-Forwarded-Email", reg, prov, 8080, &routerDialer{})
-	onboardReq(g, http.MethodPost, "/quark8s/create", "jane.doe@example.org", "https://t4.example")
+	onboardReq(g, http.MethodPost, "/deckhand/create", "jane.doe@example.org", "https://t4.example")
 	<-prov.provDone
 	waitFor(t, func() bool { prov.mu.Lock(); defer prov.mu.Unlock(); return len(prov.git) == 1 })
 	if prov.git[0] != "acme-u-jane-doe jane.doe <jane.doe@example.org>" {
@@ -1119,7 +1119,7 @@ func TestAdvancedSettingsGate(t *testing.T) {
 	if b := asUser(http.MethodGet, settingsPath).Body.String(); strings.Contains(b, advancedPath) || strings.Contains(b, "Advanced settings") {
 		t.Errorf("non-admin settings page links the advanced page: %s", b)
 	}
-	if b := onboardReq(g, http.MethodGet, settingsPath, email, "").Body.String(); !strings.Contains(b, `href="/quark8s/settings/advanced#apps">Pair mobile app`) {
+	if b := onboardReq(g, http.MethodGet, settingsPath, email, "").Body.String(); !strings.Contains(b, `href="/deckhand/settings/advanced#apps">Pair mobile app`) {
 		t.Errorf("admin settings page has no advanced nav: %s", b)
 	}
 	b := onboardReq(g, http.MethodGet, advancedPath, email, "").Body.String()
@@ -1163,7 +1163,7 @@ func TestSettingsSteps(t *testing.T) {
 	if strings.Contains(b, installLink) || strings.Contains(b, "Install GitHub App") {
 		t.Error("settings page for a connected user still shows the GitHub App install link")
 	}
-	if !strings.Contains(b, `href="/quark8s/settings/advanced#repo-access">Repository access</a>`) {
+	if !strings.Contains(b, `href="/deckhand/settings/advanced#repo-access">Repository access</a>`) {
 		t.Error("admin settings nav lacks the Repository access link")
 	}
 	adv := onboardReq(g, http.MethodGet, advancedPath, email, "").Body.String()
@@ -1276,16 +1276,16 @@ func TestExtraWorkspaces(t *testing.T) {
 		return w
 	}
 	create := url.Values{"orchestrator": {"quark"}, "name": {"kc-eng"}, "persona": {"engineering"}}
-	if w := post(email, "/quark8s/workspaces", "quark8s_users", create); w.Code != http.StatusForbidden {
+	if w := post(email, "/deckhand/workspaces", "quark8s_users", create); w.Code != http.StatusForbidden {
 		t.Fatalf("non-admin create: %d", w.Code)
 	}
 	for _, bad := range []url.Values{{"name": {"ws"}, "persona": {"base"}}, {"name": {"Bad_Name"}, "persona": {"base"}},
 		{"name": {"ok-name"}, "persona": {"../etc"}}} {
-		if w := post(email, "/quark8s/workspaces", "quark8s_admins", bad); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `class="flash err"`) {
+		if w := post(email, "/deckhand/workspaces", "quark8s_admins", bad); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `class="flash err"`) {
 			t.Errorf("bad create %v: %d", bad, w.Code)
 		}
 	}
-	if w := post(email, "/quark8s/workspaces", "quark8s_admins", create); w.Code != http.StatusSeeOther {
+	if w := post(email, "/deckhand/workspaces", "quark8s_admins", create); w.Code != http.StatusSeeOther {
 		t.Fatalf("create: %d %s", w.Code, w.Body)
 	}
 	<-prov.provDone
@@ -1301,7 +1301,7 @@ func TestExtraWorkspaces(t *testing.T) {
 		t.Errorf("provisioned %v %v, git %v", prov.provision, prov.personas, prov.git)
 	}
 	prov.mu.Unlock()
-	if w := post("joe@example.org", "/quark8s/workspaces", "quark8s_admins", create); !strings.Contains(w.Body.String(), "is taken") {
+	if w := post("joe@example.org", "/deckhand/workspaces", "quark8s_admins", create); !strings.Contains(w.Body.String(), "is taken") {
 		t.Errorf("another user took the name: %s", w.Body)
 	}
 	b := onboardReq(g, http.MethodGet, settingsPath, email, "").Body.String()
@@ -1317,17 +1317,17 @@ func TestExtraWorkspaces(t *testing.T) {
 	}
 	testSwitchToExtra(t, g, post)
 	// Only the owner can delete it: joe's request looks up WS#joe#kc-eng, which doesn't exist.
-	if w := post("joe@example.org", "/quark8s/workspaces/delete", "quark8s_admins", url.Values{"name": {"kc-eng"}}); !strings.Contains(w.Body.String(), "No such workspace") {
+	if w := post("joe@example.org", "/deckhand/workspaces/delete", "quark8s_admins", url.Values{"name": {"kc-eng"}}); !strings.Contains(w.Body.String(), "No such workspace") {
 		t.Errorf("other user's delete: %s", w.Body)
 	}
-	if w := post(email, "/quark8s/workspaces/delete", "quark8s_admins", url.Values{"name": {"kc-eng"}}); !strings.Contains(w.Body.String(), "Deleted kc-eng") ||
+	if w := post(email, "/deckhand/workspaces/delete", "quark8s_admins", url.Values{"name": {"kc-eng"}}); !strings.Contains(w.Body.String(), "Deleted kc-eng") ||
 		!strings.Contains(w.Body.String(), "<h1>Settings</h1>") || strings.Contains(w.Body.String(), "<b class=\"nw\">kc-eng</b>") {
 		t.Fatalf("delete (renders the settings table without it): %s", w.Body)
 	}
 	if len(prov.deleted) != 1 || prov.deleted[0] != ref {
 		t.Errorf("deleted %v", prov.deleted)
 	}
-	if w := post("joe@example.org", "/quark8s/workspaces", "quark8s_admins", create); w.Code != http.StatusSeeOther {
+	if w := post("joe@example.org", "/deckhand/workspaces", "quark8s_admins", create); w.Code != http.StatusSeeOther {
 		t.Errorf("name not freed: %d %s", w.Code, w.Body)
 	}
 	<-prov.provDone
@@ -1368,7 +1368,7 @@ func testSwitchToExtra(t *testing.T, g *gateway, post func(email, path, groups s
 		return false
 	}
 
-	w := post(email, "/quark8s/workspaces/open", "quark8s_admins", url.Values{"name": {"kc-eng"}})
+	w := post(email, "/deckhand/workspaces/open", "quark8s_admins", url.Values{"name": {"kc-eng"}})
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/" ||
 		!strings.Contains(w.Header().Get("Set-Cookie"), extraCookie+"=kc-eng") {
 		t.Fatalf("open: %d %v", w.Code, w.Header())
@@ -1390,10 +1390,10 @@ func testSwitchToExtra(t *testing.T, g *gateway, post func(email, path, groups s
 			t.Errorf("%s: %d %v proxied to %v", name, w.Code, w.Header(), got)
 		}
 	}
-	if w := post(email, "/quark8s/workspaces/open", "quark8s_admins", url.Values{"name": {""}}); w.Code != http.StatusSeeOther || !cleared(w) {
+	if w := post(email, "/deckhand/workspaces/open", "quark8s_admins", url.Values{"name": {""}}); w.Code != http.StatusSeeOther || !cleared(w) {
 		t.Errorf("back to main: %d %v", w.Code, w.Header())
 	}
-	if w := post(email, "/quark8s/workspaces/open", "quark8s_users", url.Values{"name": {"kc-eng"}}); w.Code != http.StatusForbidden {
+	if w := post(email, "/deckhand/workspaces/open", "quark8s_users", url.Values{"name": {"kc-eng"}}); w.Code != http.StatusForbidden {
 		t.Errorf("non-admin open: %d", w.Code)
 	}
 }

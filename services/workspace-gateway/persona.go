@@ -83,7 +83,7 @@ func loadPersonas(dir, def string) (*personaSet, error) {
 const defaultAdminGroups = "quark8s_admins"
 
 // adminGroups is the set of SSO groups (ADMIN_GROUPS, a comma list) whose members are quark8s admins: they open the
-// admin pages (/quark8s/admin and its Groups page) and the advanced settings (Quark app pairing,
+// admin pages (/deckhand/admin and its Groups page) and the advanced settings (Quark app pairing,
 // extra workspaces) and may choose a primary persona. NetworkPolicy restricts ingress to oauth2-proxy, which strips client copies
 // of X-Forwarded-Groups before forwarding the authenticated user's groups.
 type adminGroups map[string]bool

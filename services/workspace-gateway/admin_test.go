@@ -60,10 +60,10 @@ func TestAdminDashboard(t *testing.T) {
 		}}
 
 	// Logged in without a workspace still reaches the page; no identity does not.
-	if rec := onboardReq(g, http.MethodGet, "/quark8s/admin", "", ""); rec.Code != http.StatusUnauthorized {
+	if rec := onboardReq(g, http.MethodGet, "/deckhand/admin", "", ""); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("no identity: %d", rec.Code)
 	}
-	rec := onboardReq(g, http.MethodGet, "/quark8s/admin", "someone@example.org", "")
+	rec := onboardReq(g, http.MethodGet, "/deckhand/admin", "someone@example.org", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("admin: %d %s", rec.Code, rec.Body)
 	}
@@ -93,7 +93,7 @@ func TestAdminDashboard(t *testing.T) {
 	body = rec.Body.String()
 	for _, want := range []string{"<h1>Groups</h1>", "new@example.org", `<span class="grp">quark8s_users</span>`,
 		`<b>quark8s_users</b>`, "admin@example.com, jane@example.org", "groups not seen yet", `<span class="muted">none</span>`,
-		`<th data-col="login">Last login</th>`, "<td>kc-eng</td>", `<script src="/quark8s/admin/groups.js" defer></script>`} {
+		`<th data-col="login">Last login</th>`, "<td>kc-eng</td>", `<script src="/deckhand/admin/groups.js" defer></script>`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("groups page lacks %q", want)
 		}
@@ -110,7 +110,7 @@ func TestAdminDashboard(t *testing.T) {
 	}
 	// Cached: a second view inside the TTL reads nothing.
 	exec(`DELETE FROM users WHERE id = 'nogroups'`)
-	rec = onboardReq(g, http.MethodGet, "/quark8s/admin/stats.json", "someone@example.org", "")
+	rec = onboardReq(g, http.MethodGet, "/deckhand/admin/stats.json", "someone@example.org", "")
 	var st adminStats
 	if err := json.Unmarshal(rec.Body.Bytes(), &st); err != nil || len(st.Users) != 3 {
 		t.Fatalf("json %v, %d users: not from the cache", err, len(st.Users))
@@ -124,19 +124,19 @@ func TestAdminDashboard(t *testing.T) {
 	}
 
 	g.admins = parseAdminGroups("boss_group") // onboardReq sends quark8s_admins
-	for _, p := range []string{"/quark8s/admin", "/quark8s/admin/stats.json", groupsPath, groupsPath + ".js"} {
+	for _, p := range []string{"/deckhand/admin", "/deckhand/admin/stats.json", groupsPath, groupsPath + ".js"} {
 		if rec := onboardReq(g, http.MethodGet, p, "someone@example.org", ""); rec.Code != http.StatusForbidden {
 			t.Errorf("non-admin %s: %d", p, rec.Code)
 		}
 	}
 	g.admins = parseAdminGroups(defaultAdminGroups)
-	if rec := onboardReq(g, http.MethodGet, "/quark8s/admin", "boss@example.com", ""); rec.Code != http.StatusOK {
+	if rec := onboardReq(g, http.MethodGet, "/deckhand/admin", "boss@example.com", ""); rec.Code != http.StatusOK {
 		t.Errorf("admin: %d", rec.Code)
 	}
-	if rec := onboardReq(g, http.MethodPost, "/quark8s/admin", "someone@example.org", "http://example.com"); rec.Code != http.StatusMethodNotAllowed {
+	if rec := onboardReq(g, http.MethodPost, "/deckhand/admin", "someone@example.org", "http://example.com"); rec.Code != http.StatusMethodNotAllowed {
 		t.Errorf("post: %d", rec.Code)
 	}
-	if rec := onboardReq(g, http.MethodGet, "/quark8s/admin/nope", "someone@example.org", ""); rec.Code != http.StatusNotFound {
+	if rec := onboardReq(g, http.MethodGet, "/deckhand/admin/nope", "someone@example.org", ""); rec.Code != http.StatusNotFound {
 		t.Errorf("unknown: %d", rec.Code)
 	}
 }

@@ -938,7 +938,7 @@ def open_browser_port(team: Team, port: int) -> None:
     listen = os.environ.get("QUARK8S_LISTEN") or "localhost"
     addresses = listen_addresses(listen)
     console.print(
-        f"[green]quark8s: http://localhost:{port}/quark8s/dashboard[/] (Chrome or Firefox; Ctrl-C stops)"
+        f"[green]quark8s: http://localhost:{port}/deckhand/dashboard[/] (Chrome or Firefox; Ctrl-C stops)"
     )
     if listen == "all":
         console.print(

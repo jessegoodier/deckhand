@@ -59,7 +59,7 @@ flowchart LR
     API --> State & S3
 ```
 
-Also in the cluster: Prometheus/Grafana (`k8s/platform/monitoring`, `just monitoring`). Admins see usage on `/quark8s/admin/resources`. The landing page (`website/`) is served behind the same edge.
+Also in the cluster: Prometheus/Grafana (`k8s/platform/monitoring`, `just monitoring`). Admins see usage on `/deckhand/admin/resources`. The landing page (`website/`) is served behind the same edge.
 
 | Component                  | Role                                                                                        | Docs                                                       |
 | -------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -96,7 +96,7 @@ sequenceDiagram
     O->>G: request + X-Forwarded-Email / Groups
     G->>D: email → workspace (cached 10 s)
     alt no ready workspace
-        G-->>B: redirect /quark8s/settings
+        G-->>B: redirect /deckhand/settings
     else ws_status = updating
         G-->>B: 503 status page, Retry-After 5
     else ready
@@ -162,8 +162,8 @@ sequenceDiagram
     E->>H: request with the user's token
 ```
 
-Users connect GitHub at `/quark8s/github/connect` (callback `/github/callback`, the URL registered on the GitHub
-App) and save a Bob key on `/quark8s/settings`.
+Users connect GitHub at `/deckhand/github/connect` (callback `/github/callback`, the URL registered on the GitHub
+App) and save a Bob key on `/deckhand/settings`.
 
 Kiro API keys, saved on the same page, work the same way with one difference: the egress gateway replaces a header
 whatever it holds, and many users sign in with `kiro-cli login` instead. So the Kiro rule
@@ -220,7 +220,7 @@ anything (no encryption key) or write to the database.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> creating: claim on /quark8s/setup
+    [*] --> creating: claim on /deckhand/setup
     creating --> ready: actor + egress policy created
     creating --> failed
     ready --> suspended: idle / eviction / stale SSO / just sleep

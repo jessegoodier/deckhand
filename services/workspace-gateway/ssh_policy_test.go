@@ -187,7 +187,7 @@ func TestSSHSettingsSection(t *testing.T) {
 	if b := get(); !strings.Contains(b, "ProxyJump jane@ssh.example:2222") || !strings.Contains(b, "Save SSH keys") {
 		t.Error("not shown to an admin")
 	}
-	for _, path := range []string{"/quark8s/ssh-keys", "/quark8s/ssh-keys/sync"} {
+	for _, path := range []string{"/deckhand/ssh-keys", "/deckhand/ssh-keys/sync"} {
 		if w := onboardReqGroups(g, http.MethodPost, path, email, "https://t4.example", "quark8s_users"); w.Code != http.StatusForbidden {
 			t.Errorf("non-admin POST %s: %d", path, w.Code)
 		}
@@ -199,7 +199,7 @@ func TestSSHSettingsSection(t *testing.T) {
 	if b := get(); strings.Contains(b, "Save SSH keys") || !strings.Contains(b, "turned off for your group "+defaultAdminGroups) {
 		t.Error("shown to a group that is off")
 	}
-	if b := onboardReqGroups(g, http.MethodPost, "/quark8s/ssh-keys", email, "https://t4.example", defaultAdminGroups).Body.String(); !strings.Contains(b, "turned off for your group") {
+	if b := onboardReqGroups(g, http.MethodPost, "/deckhand/ssh-keys", email, "https://t4.example", defaultAdminGroups).Body.String(); !strings.Contains(b, "turned off for your group") {
 		t.Error("keys saved for a group that is off")
 	}
 	pol.off, pol.err = nil, errors.New("down")

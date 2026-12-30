@@ -226,7 +226,7 @@ def install(tmp: Path) -> str:
 
 
 def use(b: Browser) -> None:
-    home = f"https://{HOST}/quark8s/settings"
+    home = f"https://{HOST}/deckhand/settings"
     code, body, url = b.send(home)
     need(
         "signing in at the issuer leads back to the team's address",
@@ -234,13 +234,13 @@ def use(b: Browser) -> None:
         f"{code} {url} {body[:500]}",
     )
     check("the first page is the notice", "I understand, continue" in body, body)
-    b.send(f"https://{HOST}/quark8s/notice", {})
+    b.send(f"https://{HOST}/deckhand/notice", {})
     code, body, _ = b.send(home)
     check("the gateway knows who signed in", code == 200 and USER_EMAIL in body, f"{code} {body}")
-    code = b.send(f"https://{HOST}/quark8s/admin")[0]
+    code = b.send(f"https://{HOST}/deckhand/admin")[0]
     check("someone outside adminGroups is not an admin", code == 403, str(code))
 
-    b.send(f"https://{HOST}/quark8s/create", {"orchestrator": "quark"})
+    b.send(f"https://{HOST}/deckhand/create", {"orchestrator": "quark"})
     pill = 'class="pill ready">Ready'
 
     def created() -> str:
@@ -249,7 +249,7 @@ def use(b: Browser) -> None:
 
     page = until(created, 900)  # the image is several GB
     need("a workspace starts from the image on ghcr.io", pill in page, page or b.send(home)[1])
-    b.send(f"https://{HOST}/quark8s/pair", {})
+    b.send(f"https://{HOST}/deckhand/pair", {})
     page = until(lambda: 'name="quark-hosted"' in b.send(f"https://{HOST}/")[1], 60)
     check("Quark answers", bool(page))
     ate("suspend", "actor", "workspace", "-a", "acme-u-kilgore")
@@ -264,7 +264,7 @@ def forged_headers() -> None:
     gateway = Forward(TEAM.namespace, "svc/workspace-gateway", 8080)
     gateway.up()
     req = urllib.request.Request(
-        f"http://127.0.0.1:{gateway.port}/quark8s/settings",
+        f"http://127.0.0.1:{gateway.port}/deckhand/settings",
         headers={
             "Host": HOST,
             "X-Forwarded-Email": USER_EMAIL,

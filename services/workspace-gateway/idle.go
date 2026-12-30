@@ -57,7 +57,7 @@ const (
 	evictBedrockWait = 10 * time.Minute
 )
 
-// idleChoices are what /quark8s/settings offers, up to IDLE_TIMEOUT_MAX.
+// idleChoices are what /deckhand/settings offers, up to IDLE_TIMEOUT_MAX.
 var idleChoices = []time.Duration{15 * time.Minute, 30 * time.Minute, time.Hour, 2 * time.Hour, 4 * time.Hour}
 
 type idleConfig struct {

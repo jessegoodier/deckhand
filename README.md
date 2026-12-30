@@ -10,7 +10,7 @@ run Substrate, on-prem included, and on a laptop with kind. AWS is optional.
 
 ## Choose your orchestrator
 
-At `/quark8s/setup`, pick one app for your workspace. Only the selected app starts.
+At `/deckhand/setup`, pick one app for your workspace. Only the selected app starts.
 
 | ◯ **Quark** | ◯ **T3 Code** | ◯ **Paperclip** |
 | :---: | :---: | :---: |
@@ -36,10 +36,10 @@ Your current Docker and kubectl contexts are restored afterwards. Use `kubectl -
 just install                    # asks for your settings, saves them in .env, and offers to run kind-up
 just kind-up                    # creates the cluster, builds the services from this checkout and pulls the workspace images
 just kind-up-all                # kind-up with the published chart and images + Prometheus/Grafana usage dashboards + kind-open until Ctrl-C
-just kind-open                  # http://localhost:8080/quark8s/dashboard (Chrome or Firefox), until Ctrl-C
+just kind-open                  # http://localhost:8080/deckhand/dashboard (Chrome or Firefox), until Ctrl-C
 just kind-as jane@example.com quark8s_users   # until the next kind-up, sign every browser in as someone else (here: not an admin)
 just kind-ssh                   # optional: SSH to workspaces, once QUARK8S_SSH is set (`just install`) and kind-up has run
-just kind-monitoring            # optional: Prometheus + Grafana usage dashboards (/quark8s/admin/resources, kind-grafana)
+just kind-monitoring            # optional: Prometheus + Grafana usage dashboards (/deckhand/admin/resources, kind-grafana)
 just kind-grafana               # forward Grafana usage dashboards to http://localhost:3000 and print the admin password
 just kind-migrate               # after an image change and kind-up: move existing workspaces to the new image
 just kind-down                  # delete the cluster (macOS: stop the VM); `just kind-down all` deletes the cached images too
@@ -62,7 +62,7 @@ Open the dashboard URL, accept the first-visit notice, then select Quark, T3 Cod
 - **Images.** Workspace images come from `ghcr.io/jessegoodier/slipway`. Set `QUARK8S_IMAGES` to another registry, or to `local` to
   build them from this checkout, which takes about an hour the first time.
 - **Not here.** The Bedrock add-on, oauth2-proxy and a Gateway or Ingress.
-- **GitHub (optional).** Open `/quark8s/admin/github` to create or connect a GitHub App in the browser
+- **GitHub (optional).** Open `/deckhand/admin/github` to create or connect a GitHub App in the browser
   ([docs/github-app.md](docs/github-app.md)), or set `QUARK8S_GITHUB_APP_SLUG`, `QUARK8S_GITHUB_APP_CLIENT_ID`, and
   `QUARK8S_GITHUB_APP_CLIENT_SECRET` in `.env`.
 - `just kind-demo` checks Substrate alone: upstream's counter actor is incremented, sync-suspended to rustfs and resumed with its memory intact. `just kind-up-substrate` installs only Substrate.
@@ -81,7 +81,7 @@ flowchart LR
     Egress --> Internet["Internet"]
 ```
 
-1. Sign in through your team's SSO. `workspace-gateway` maps your identity to your workspace and serves the setup pages under `/quark8s/` (workspace creation, GitHub connection, git identity, Bob and Kiro keys).
+1. Sign in through your team's SSO. `workspace-gateway` maps your identity to your workspace and serves the setup pages under `/deckhand/` (workspace creation, GitHub connection, git identity, Bob and Kiro keys).
 2. Substrate's router connects to that workspace, resuming it if suspended. HTTP and WebSocket traffic reach the selected orchestrator through `workspace-web` on port 8080; agents and tools run in the container. SSH goes through its own gateway ([docs/architecture.md](docs/architecture.md#ssh)) and is off until set up.
 3. With the Bedrock add-on, for workspaces granted access, the egress gateway swaps the placeholder token for an actor JWT. The FinOps proxy checks quotas, records usage, and calls Bedrock through tagged application inference profiles.
 4. GitHub and Bob requests get the user's token injected at the egress layer by `github-credential-provider`. The sandbox only holds placeholders; tokens and AWS credentials stay outside it.

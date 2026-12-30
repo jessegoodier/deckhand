@@ -1,6 +1,6 @@
 package main
 
-// /quark8s/dashboard: the signed-in user's home page (/quark8s redirects here). One card per workspace (the main one,
+// /deckhand/dashboard: the signed-in user's home page (/deckhand redirects here). One card per workspace (the main one,
 // then the extra ones for those who may use them, mayUseExtraWorkspaces) with its persona, the version it runs and the
 // latest one, and the changelog as drawers (changelog.go).
 //
@@ -126,7 +126,7 @@ var dashboardPage = template.Must(template.New("d").Funcs(adminFuncs).Parse(chan
 <div class="user"><div class="avatar" aria-hidden="true">{{.Initial}}</div><div><b>{{.Email}}</b><span>Your workspaces</span></div></div>
 {{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 {{if .Notice}}<div class="flash ok" role="status">{{.Notice}}</div>{{end}}
-<h1 class="row">Dashboard{{if and .Admin .Status}}<a style="margin-left:auto" class="btn" href="/quark8s/settings/advanced#new-workspace">+ New workspace</a>{{end}}</h1>
+<h1 class="row">Dashboard{{if and .Admin .Status}}<a style="margin-left:auto" class="btn" href="` + advancedPath + `#new-workspace">+ New workspace</a>{{end}}</h1>
 {{if not .Status}}
 <div class="box"><p>You don't have a workspace yet. It's a persistent Linux environment with your choice of orchestrator.</p>
 <a class="btn primary" href="` + setupPath + `">Set up your workspace</a></div>
@@ -135,7 +135,7 @@ var dashboardPage = template.Must(template.New("d").Funcs(adminFuncs).Parse(chan
 {{range .Cards}}
 <article class="box ws-card" aria-labelledby="ws-{{.Label}}">
 <div class="ws-head">
-<img width="34" height="34" alt="" src="{{if eq .Orchestrator "t3"}}/quark8s/static/t3.png{{else if eq .Orchestrator "paperclip"}}/quark8s/static/paperclip.svg{{else}}/quark8s/static/quark.svg{{end}}"><div class="who"><h2 id="ws-{{.Label}}">{{.Label}}{{if .Current}}<span class="tag">this browser</span>{{end}}</h2><span class="mono muted">{{.Ref}}</span></div>
+<img width="34" height="34" alt="" src="{{if eq .Orchestrator "t3"}}` + platformPath + `/static/t3.png{{else if eq .Orchestrator "paperclip"}}` + platformPath + `/static/paperclip.svg{{else}}` + platformPath + `/static/quark.svg{{end}}"><div class="who"><h2 id="ws-{{.Label}}">{{.Label}}{{if .Current}}<span class="tag">this browser</span>{{end}}</h2><span class="mono muted">{{.Ref}}</span></div>
 <span class="pill {{.Status}}">{{.StatusLabel}}</span>
 {{if eq .Status "ready"}}<a class="btn primary" href="{{.Open}}" target="_blank" rel="noopener" aria-label="Open {{.Label}} (opens in a new tab)">Open {{.UIName}} <span aria-hidden="true">↗</span></a>{{if .Current}}<a class="btn" target="_blank" rel="noopener" href="/code/">VSCodium ↗</a>{{end}}{{end}}
 </div>
@@ -154,7 +154,7 @@ var dashboardPage = template.Must(template.New("d").Funcs(adminFuncs).Parse(chan
 {{else if eq .State "unknown"}}<div class="state unknown"><div class="what">Its version can't be read right now. Reload in a minute.</div></div>{{end}}
 {{if and (eq .Status "ready") .Detail}}<div class="state unknown"><div class="what">{{.Detail}}</div></div>
 {{else if eq .Status "updating"}}<div class="state update"><div class="what"><b>Updating</b> <span class="muted">{{or .Detail "Preparing the update"}}. Your files are kept; this page refreshes by itself.</span></div></div>
-{{else if eq .Status "creating"}}<div class="state unknown"><div class="what">Creating your workspace. This takes about a minute. <a href="/quark8s/settings#github">Connect GitHub while you wait</a>.</div></div>
+{{else if eq .Status "creating"}}<div class="state unknown"><div class="what">Creating your workspace. This takes about a minute. <a href="` + settingsPath + `#github">Connect GitHub while you wait</a>.</div></div>
 {{else if eq .Status "failed"}}<div class="state unknown"><div class="what">Creating it failed. <a href="` + settingsPath + `#workspace">Try again in Settings</a>.</div></div>{{end}}
 </article>
 {{end}}

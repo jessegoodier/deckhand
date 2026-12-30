@@ -1,5 +1,5 @@
 # Anthropic API key rules: added to egress-policy.yaml (same protojson form; only `rules` is used) for a user who
-# saved an Anthropic API key on /quark8s/settings (services/workspace-gateway/anthropic.go), and only for them.
+# saved an Anthropic API key on /deckhand/settings (services/workspace-gateway/anthropic.go), and only for them.
 # The gateway adds them to every workspace of that user when it creates one and when the key is saved, and removes
 # them when it is removed.
 #

@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-const setupPath = "/quark8s/setup"
-const orchestratorPath = "/quark8s/settings/orchestrator"
+const setupPath = platformPath + "/setup"
+const orchestratorPath = settingsPath + "/orchestrator"
 
 //go:embed static/quark.svg static/paperclip.svg static/t3.png static/*-preview.png static/vendor/bob-license/*.txt
 var productAssets embed.FS
@@ -20,7 +20,7 @@ var productFiles = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request)
 		http.NotFound(w, r)
 		return
 	}
-	http.StripPrefix("/quark8s/", http.FileServerFS(productAssets)).ServeHTTP(w, r)
+	http.StripPrefix(platformPath+"/", http.FileServerFS(productAssets)).ServeHTTP(w, r)
 })
 
 const choiceCSS = `
@@ -51,15 +51,15 @@ const choiceCSS = `
 
 const choices = `<fieldset class="choices"><legend>Choose your orchestrator</legend>
 <div class="options">
-<label class="option"><span class="row"><img src="/quark8s/static/quark.svg" width="28" height="28" alt="">Quark<input type="radio" name="orchestrator" value="quark" required></span>
+<label class="option"><span class="row"><img src="` + platformPath + `/static/quark.svg" width="28" height="28" alt="">Quark<input type="radio" name="orchestrator" value="quark" required></span>
 <span class="muted">Organize work by project and coordinate agents across tasks.</span>
-<img class="preview" src="/quark8s/static/quark-preview.png" alt="Quark project list with a sidebar for projects and the library"></label>
-<label class="option"><span class="row"><img src="/quark8s/static/t3.png" width="28" height="28" alt="">T3 Code<input type="radio" name="orchestrator" value="t3" required></span>
+<img class="preview" src="` + platformPath + `/static/quark-preview.png" alt="Quark project list with a sidebar for projects and the library"></label>
+<label class="option"><span class="row"><img src="` + platformPath + `/static/t3.png" width="28" height="28" alt="">T3 Code<input type="radio" name="orchestrator" value="t3" required></span>
 <span class="muted">Start a conversation with a coding agent, with or without a project.</span>
-<img class="preview" src="/quark8s/static/t3-preview.png" alt="T3 Code start screen with project and conversation options"></label>
-<label class="option"><span class="row"><img src="/quark8s/static/paperclip.svg" width="28" height="28" alt="">Paperclip<input type="radio" name="orchestrator" value="paperclip" required></span>
+<img class="preview" src="` + platformPath + `/static/t3-preview.png" alt="T3 Code start screen with project and conversation options"></label>
+<label class="option"><span class="row"><img src="` + platformPath + `/static/paperclip.svg" width="28" height="28" alt="">Paperclip<input type="radio" name="orchestrator" value="paperclip" required></span>
 <span class="muted">Build a team of agents, assign issues and schedule recurring work.</span>
-<img class="preview" src="/quark8s/static/paperclip-preview.png" alt="Paperclip organization setup"></label>
+<img class="preview" src="` + platformPath + `/static/paperclip-preview.png" alt="Paperclip organization setup"></label>
 </div></fieldset>`
 
 const toolList = `<div class="tools"><span>Claude Code</span><span>Codex</span><span>Kiro</span><span>Bob</span><span>VSCodium</span><span>AWS CLI</span>
@@ -82,7 +82,7 @@ var setupPage = template.Must(template.New("setup").Parse(pageHead + `<title>Cre
 <h1>Create your workspace</h1>
 <p class="desc">Your orchestrator opens when you launch your workspace. You can switch later and keep your files.</p>
 {{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
-<form action="/quark8s/create" method="post">` + choices + `
+<form action="` + platformPath + `/create" method="post">` + choices + `
 <div class="kit"><div class="row"><b>Persona</b>
 {{if .Selectable}}<select aria-label="Persona" name="persona">{{range .Selectable}}<option value="{{.}}" {{if eq . $.Persona}}selected{{end}}>{{.}}</option>{{end}}</select>
 {{else}}<span>{{.Persona}}</span><span class="muted small">Assigned by your organization</span>{{end}}</div>` + toolList + `

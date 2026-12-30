@@ -6,7 +6,7 @@
 """Sync optional GitHub App OAuth credentials from .env to Secret slipway-github-app in a team's namespace.
 
 workspace-gateway and github-credential-provider mount it if it exists (charts/slipway, githubApp.existingSecret: keys slug,
-client-id, client-secret). An app set up at /quark8s/admin/github, kept encrypted in the database, comes before it.
+client-id, client-secret). An app set up at /deckhand/admin/github, kept encrypted in the database, comes before it.
 """
 
 from __future__ import annotations

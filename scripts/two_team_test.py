@@ -192,23 +192,23 @@ class Client:
 
 def workspace_ready(c: Client) -> None:
     def status() -> str:
-        page = c.http("/quark8s/settings")[1]
+        page = c.http("/deckhand/settings")[1]
         if 'class="pill ready">Ready' in page:
             return "ready"
         return "failed" if "Creating your workspace failed" in page else ""
 
     if status() != "ready":
-        c.http("/quark8s/create", {"orchestrator": "quark"})
+        c.http("/deckhand/create", {"orchestrator": "quark"})
     need(
         f"{c.team.id}: workspace is ready",
         (got := until(status, 400)) == "ready",
-        got or c.http("/quark8s/settings")[1],
+        got or c.http("/deckhand/settings")[1],
     )
 
     def pair() -> tuple[int, str, dict[str, str]] | None:
-        code, body, headers = c.http("/quark8s/pair", {})
+        code, body, headers = c.http("/deckhand/pair", {})
         location = headers.get("Location", "")
-        if location.startswith("/quark8s/workspaces/switch"):  # suspended: opening the switch page wakes it
+        if location.startswith("/deckhand/workspaces/switch"):  # suspended: opening the switch page wakes it
             c.http(location)
             return None
         return code, body, headers
@@ -230,7 +230,7 @@ def actors(c: Client) -> list[dict]:
 
 def save_ssh_key(c: Client) -> None:
     public = c.key.with_suffix(".pub").read_text()
-    code, body, _ = c.http("/quark8s/ssh-keys", {"keys": public})
+    code, body, _ = c.http("/deckhand/ssh-keys", {"keys": public})
     need(f"{c.team.id}: SSH key saved", code == 200 and "Invalid SSH" not in body, f"{code} {body}")
     write = f"echo {c.team.id} > ~/team-test && cat ~/team-test"
     until(lambda: c.ssh(write)[0] == 0, 90)
@@ -271,7 +271,7 @@ def set_rules(c: Client, rules: list[dict]) -> None:
 def credentials(clients: list[Client]) -> None:
     """The egress gateway is shared, so only the provider keeps one team's keys from another team's workspace."""
     for c in clients:
-        code, body, _ = c.http("/quark8s/bob", {"key": f"slipway-test-{c.team.id}-0123456789abcdef"})
+        code, body, _ = c.http("/deckhand/bob", {"key": f"slipway-test-{c.team.id}-0123456789abcdef"})
         need(
             f"{c.team.id}: API key saved",
             code == 200 and "Saved. bob in your workspace" in body,
@@ -310,7 +310,7 @@ def credentials(clients: list[Client]) -> None:
 
 def admin_pages(clients: list[Client]) -> None:
     for c, other in (clients, clients[::-1]):
-        code, body, _ = c.http("/quark8s/admin")
+        code, body, _ = c.http("/deckhand/admin")
         check(
             f"{c.team.id}: admin page lists only its own workspaces",
             code == 200 and other.atespace not in body and other.team.namespace not in body,
@@ -320,10 +320,10 @@ def admin_pages(clients: list[Client]) -> None:
     kind("as", f"{USER}@example.org", "quark8s_users", "--team", a.team.id)
     a.web.down()
     try:
-        for path in ("/quark8s/admin", "/quark8s/settings/advanced"):
+        for path in ("/deckhand/admin", "/deckhand/settings/advanced"):
             code = c_code(a, path)
             check(f"{a.team.id}: non-admin is refused {path}", code == 403, str(code))
-        code = a.http("/quark8s/create", {"orchestrator": "quark"}, origin="https://evil.example")[0]
+        code = a.http("/deckhand/create", {"orchestrator": "quark"}, origin="https://evil.example")[0]
         check(f"{a.team.id}: cross-origin POST is refused", code == 403, str(code))
     finally:
         kind("as", f"{USER}@example.org", ADMIN, "--team", a.team.id)
@@ -347,7 +347,7 @@ def restarts(c: Client) -> None:
     ns = c.team.namespace
     kc("-n", ns, "delete", "pod", "postgres-0", "--wait=true")
     kc("-n", ns, "wait", "pod/postgres-0", "--for=condition=Ready", "--timeout=180s")
-    page = until(lambda: 'class="pill ready">Ready' in c.http("/quark8s/settings")[1], 60)
+    page = until(lambda: 'class="pill ready">Ready' in c.http("/deckhand/settings")[1], 60)
     check(f"{c.team.id}: registry survives a database restart", bool(page))
     actor = actors(c)[0]["metadata"]["name"]
     ate("suspend", "actor", actor, "-a", c.atespace)
@@ -407,7 +407,7 @@ def independent_releases(a: Client, b: Client) -> None:
     kc("-n", b.team.namespace, "rollout", "restart", "deployment/dev-sso")
     kc("-n", b.team.namespace, "rollout", "status", "deployment/dev-sso", "--timeout=120s")
     b.down()
-    page = until(lambda: 'class="pill ready">Ready' in b.http("/quark8s/settings")[1], 90)
+    page = until(lambda: 'class="pill ready">Ready' in b.http("/deckhand/settings")[1], 90)
     check(f"{b.team.id}: its data is back after a reinstall", bool(page))
     code, text = b.ssh("cat ~/team-test")
     check(f"{b.team.id}: its workspace is back too", (code, text) == (0, b.team.id), text)
@@ -430,7 +430,7 @@ def rebuilt_namespace(b: Client, teams: list[Team], state: Path) -> None:
         [*tool, "restore-db", str(state), b.team.id], capture_output=True, text=True, check=False
     )
     check(f"{b.team.id}: a database with users isn't replaced", r.returncode != 0 and "--replace" in r.stdout + r.stderr, r.stdout + r.stderr)  # fmt: skip
-    page = until(lambda: 'class="pill ready">Ready' in b.http("/quark8s/settings")[1], 90)
+    page = until(lambda: 'class="pill ready">Ready' in b.http("/deckhand/settings")[1], 90)
     check(f"{b.team.id}: its registry is back in a new namespace", bool(page))
     code, text = b.ssh("cat ~/team-test")
     check(f"{b.team.id}: its workspace is back in a new namespace", (code, text) == (0, b.team.id), text)
@@ -495,7 +495,7 @@ def bedrock(a: Client, b: Client, keys: Path) -> None:
         sql = "select user_id, count(*) > 0, sum(cost_usd) > 0 from bedrock_ledger group by 1"
         got = kc("-n", ns, "exec", "postgres-0", "--", "psql", "-U", "postgres", "-d", "slipway", "-Atc", sql)
         check(f"{a.team.id}: the spend is recorded for that user", got == "kim|t|t", got)
-        page = kim.http("/quark8s/dashboard")[1]
+        page = kim.http("/deckhand/dashboard")[1]
         check(f"{a.team.id}: the dashboard shows Bedrock spend", "Bedrock" in page)
         other = kc("-n", b.team.namespace, "exec", "postgres-0", "--", "psql", "-U", "postgres", "-d", "slipway", "-Atc",
                    "select count(*) from bedrock_ledger")  # fmt: skip
@@ -549,7 +549,7 @@ def aws_stub(team: Team, *, on: bool) -> None:
 
 def aws_page(c: Client, path: str, data: dict | None = None) -> str:
     """The page after a request, following its redirect, without tags."""
-    code, body, headers = c.http(f"/quark8s/settings/aws{path}", data)
+    code, body, headers = c.http(f"/deckhand/settings/aws{path}", data)
     if code == 303:
         code, body, headers = c.http(headers["Location"])
     return f"{code} " + " ".join(re.sub(r"<style>.*?</style>|<[^>]+>", " ", body, flags=re.DOTALL).split())
@@ -557,7 +557,7 @@ def aws_page(c: Client, path: str, data: dict | None = None) -> str:
 
 def aws_connection(c: Client, label: str) -> str:
     """The id of a sign-in on the page."""
-    page = c.http("/quark8s/settings/aws")[1]
+    page = c.http("/deckhand/settings/aws")[1]
     row = next((r for r in page.split("<tr>") if f"<b>{label}</b>" in r), "")
     found = re.search(r"connection=([^\"&]+)", row)
     return found[1] if found else ""
@@ -617,7 +617,7 @@ def aws_access(c: Client) -> None:
 
     page = aws_page(c, "/connect", {"kind": "sso", "label": "SSO", "region": "us-east-1", "start_url": "https://example.awsapps.com/start"})  # fmt: skip
     check(f"{who}: Identity Center shows its code", "ABCD-EFGH" in page, page)
-    pending = re.search(r'name="connection" value="([^"]+)"', c.http("/quark8s/settings/aws/connect", {"kind": "sso", "label": "SSO", "region": "us-east-1", "start_url": "https://example.awsapps.com/start"})[1])  # fmt: skip
+    pending = re.search(r'name="connection" value="([^"]+)"', c.http("/deckhand/settings/aws/connect", {"kind": "sso", "label": "SSO", "region": "us-east-1", "start_url": "https://example.awsapps.com/start"})[1])  # fmt: skip
     time.sleep(2)
     page = aws_page(c, "/approve", {"connection": pending[1] if pending else ""})
     check(f"{who}: Identity Center lists accounts", "111122223333" in page, page)
@@ -640,7 +640,7 @@ def aws_access(c: Client) -> None:
 
 def aws(a: Client, keys: Path) -> None:
     """charts/slipway-aws in team a, against k8s/kind/aws-stub.yaml."""
-    page = a.http("/quark8s/settings/aws")
+    page = a.http("/deckhand/settings/aws")
     check(f"{a.team.id}: an admin outside the group is refused AWS", page[0] == 403, str(page[:2]))
     ate("suspend", "actor", "workspace", "-a", a.atespace)  # room for another workspace on the one worker
     kim = Client(a.team, keys, "kim")
@@ -687,7 +687,7 @@ def add_team(clients: list[Client], third: Client) -> None:
     labels = json.loads(kc("get", "namespace", third.team.namespace, "-o", "json"))["metadata"]["labels"]
     level = labels.get("pod-security.kubernetes.io/enforce")
     check(f"{third.team.id}: namespace is restricted", level == "restricted", str(level))
-    page = third.http("/quark8s/setup")
+    page = third.http("/deckhand/setup")
     check(
         f"{third.team.id}: a new user is asked for an orchestrator",
         page[0] == 200 and 'name="orchestrator"' in page[1],

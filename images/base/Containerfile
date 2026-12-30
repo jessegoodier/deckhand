@@ -364,7 +364,7 @@ RUN without-trust-env npm install -g --no-fund --no-audit --registry=https://reg
 # Kiro CLI (`kiro-cli`): the release zip holds one self-contained binary. The host publishes per-version sha256s only
 # in https://prod.download.cli.kiro.dev/stable/index.json, so the checksums are pinned here (x86_64 and aarch64 zips);
 # scripts/image-bump-versions.py bumps all three together. Users sign in themselves (`kiro-cli login`) or save a Kiro
-# API key on /quark8s/settings; either way it is billed to their Kiro subscription, not Bedrock. The binary goes in
+# API key on /deckhand/settings; either way it is billed to their Kiro subscription, not Bedrock. The binary goes in
 # /usr/local/libexec/kiro-cli: /usr/local/bin/kiro-cli (rootfs) is a wrapper that sets
 # KIRO_API_KEY=ksk_placeholder when egress puts the saved key in (charts/slipway/files/workspaces/egress-rules-kiro-api-key.yaml).
 ARG KIRO_VERSION=3.14.0

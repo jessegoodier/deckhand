@@ -38,31 +38,34 @@ Create a missing one with `scripts/aws-create-inference-profiles.py` (one `--mod
 Then add the family to `bedrock_families` (infra/terraform/envs/eks-quark8s-1/bedrock_models.tf) and its price to
 `services/bedrock-finops-proxy/meter.go`. The proxy rejects any model without both, and IAM only allows the profiles.
 
-## quark8s pages: under /quark8s/, in the settings theme
+## quark8s pages: under /deckhand/, in the settings theme
 
 Every page quark8s serves itself (settings, admin, notices, errors, anything new) follows these rules:
 
-- **Path:** under `/quark8s/` (`/quark8s/settings`, `/quark8s/admin`, ...). The rest of the host
+- **Path:** under `/deckhand/` (`/deckhand/settings`, `/deckhand/admin`, ...). The rest of the host
   belongs to the selected orchestrator, which owns `/settings/*` and other top-level paths. When a page moves, add its old path to
   `legacyRedirect` (services/workspace-gateway/gateway.go). The one exception is a URL registered with an outside
   service, like the GitHub App's `/github/callback`; leave it where it is and note why next to the route.
-- **Theme:** the one `/quark8s/settings` uses, from services/workspace-gateway/ui.go: `pageHead` + `pageBar` (or
+  In the gateway, build paths from `platformPath` (`PlatformPath` in internal/theme/theme.go) and the constants in ui.go;
+  don't spell the prefix out. It was `/quark8s/` before, which `legacyRedirect` still sends on. The probes `/quark8s/healthz`
+  (gateway) and `/quark8s/ready` (workspace image) aren't pages and keep that name.
+- **Theme:** the one `/deckhand/settings` uses, from services/workspace-gateway/ui.go: `pageHead` + `pageBar` (or
   `adminBar(<path>)` for admin pages) + content + `pageEnd`, with `pageCSS` classes (`.box`, `.btn`, `.flash`, `.pill`,
   `.desc`, ...) and the Primer dark palette variables, not a page-local palette. Page-specific CSS may add layout but uses
   those variables.
 - **Admin pages** check `isAdmin` in the gateway: membership in an `ADMIN_GROUPS` SSO group (`adminGroups` in the
   chart; oauth2-proxy's `allowedGroups` let others in too, so being signed in is not enough).
   They get a link in the Admin section of the settings nav and in `adminBar`.
-- **Advanced settings** (`/quark8s/settings/advanced`: Quark app pairing, creating extra workspaces, SSH keys) are admins
+- **Advanced settings** (`/deckhand/settings/advanced`: Quark app pairing, creating extra workspaces, SSH keys) are admins
   only, the same `isAdmin` check (`adminGroups`, services/workspace-gateway/persona.go). Whether to open app pairing to all
   users (`quark8s_users`) is TBD; don't widen or drop that gate until it is decided.
 - **Extra workspaces** that already exist (listing, opening, updating, deleting) follow `mayUseExtraWorkspaces`
   (`extraWorkspaceAccess`, persona.go): admins, plus `MULTI_WORKSPACE_GROUPS` (`multiWorkspaceGroups` in the chart). Code that lists or acts on a user's workspaces must handle more than one for any user, not only admins.
-- **AWS** (`/quark8s/settings/aws`, services/workspace-gateway/aws.go) is for `aws.groups` only; being an admin is not enough.
+- **AWS** (`/deckhand/settings/aws`, services/workspace-gateway/aws.go) is for `aws.groups` only; being an admin is not enough.
   A profile is off in every workspace until its user turns it on, and one that can write needs their agreement for each
   workspace. The rules are in services/aws-credential-broker/policy.go, which decides again on every request. Long-term AWS
   secrets never enter a workspace.
-- **Dashboard** (`/quark8s/dashboard`, where `/quark8s` lands): each workspace's orchestrator, tools, persona and version, and a self-service
+- **Dashboard** (`/deckhand/dashboard`, where `/deckhand` lands): each workspace's orchestrator, tools, persona and version, and a self-service
   update to the version its persona pins (services/workspace-gateway/dashboard.go). Its notes come from
   `charts/slipway/files/workspaces/changelog.yaml` (drafted by `scripts/image-changelog.py` in each image bump; edit it for users)
   and the chart's `workspaces.version` (written by `scripts/image-pin.py`).
@@ -71,7 +74,7 @@ Every page quark8s serves itself (settings, admin, notices, errors, anything new
 
 ## Provisioning rules
 
-- New users land on `/quark8s/setup`. Require an explicit `quark`, `t3` or `paperclip` orchestrator for **every** new
+- New users land on `/deckhand/setup`. Require an explicit `quark`, `t3` or `paperclip` orchestrator for **every** new
   workspace, including admin-created extras. Store it per workspace. Start only the selected orchestrator.
   Switch from Dashboard or Settings with a same-origin POST, the existing update lock and a durable home.
   Preserve the choice on retries, image updates and persona changes. Only T3 needs browser pairing.

@@ -20,10 +20,10 @@ func TestBuildGitHubAppManifest(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &m); err != nil {
 		t.Fatal(err)
 	}
-	if m["redirect_url"] != "http://localhost:8080/quark8s/admin/github/callback" {
+	if m["redirect_url"] != "http://localhost:8080/deckhand/admin/github/callback" {
 		t.Errorf("redirect_url = %v", m["redirect_url"])
 	}
-	if m["setup_url"] != "http://localhost:8080/quark8s/settings" {
+	if m["setup_url"] != "http://localhost:8080/deckhand/settings" {
 		t.Errorf("setup_url = %v", m["setup_url"])
 	}
 	cbs, _ := m["callback_urls"].([]any)
@@ -115,7 +115,7 @@ func TestGitHubAdminSetupFlowAndHotReload(t *testing.T) {
 		t.Fatalf("admin GET: Public app checkbox should start unchecked: %s", w.Body.String())
 	}
 
-	// Before setup, /quark8s/github/connect returns 503 cleanly.
+	// Before setup, /deckhand/github/connect returns 503 cleanly.
 	if w := req(http.MethodGet, githubPath, "user@x.com", "quark8s_users", nil); w.Code != http.StatusServiceUnavailable {
 		t.Fatalf("unconfigured connect = %d, want 503", w.Code)
 	}
@@ -141,7 +141,7 @@ func TestGitHubAdminSetupFlowAndHotReload(t *testing.T) {
 		t.Fatalf("saved app = %+v", appStore.cfg)
 	}
 
-	// Hot reload: user /quark8s/github/connect immediately redirects with the new client_id.
+	// Hot reload: user /deckhand/github/connect immediately redirects with the new client_id.
 	w = req(http.MethodGet, githubPath, "user@x.com", "quark8s_users", nil)
 	if w.Code != http.StatusFound || !strings.Contains(w.Header().Get("Location"), "client_id=Iv23liABC") {
 		t.Fatalf("post-setup connect: %d %s", w.Code, w.Header().Get("Location"))

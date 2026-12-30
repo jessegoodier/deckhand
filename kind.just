@@ -26,10 +26,10 @@ kind-up email="" groups="" chart="local":
     echo "kind may be slow to start and load items, please be patient"
 
 # kind-up with the published chart and service images (the newest publish.yml build of this branch, else the release; for this
-# checkout's: just kind-up-all "" "" local), plus the optional add-ons: Prometheus and Grafana usage dashboards for /quark8s/admin/resources and
+# checkout's: just kind-up-all "" "" local), plus the optional add-ons: Prometheus and Grafana usage dashboards for /deckhand/admin/resources and
 # `just kind-grafana` (kind-monitoring, needs helm), then starts `kind-open` in the foreground until Ctrl-C. Whatever
 # else is using QUARK8S_PORT is stopped first; a systemd user service is started again afterwards. GitHub App setup is at
-# /quark8s/admin/github (or via QUARK8S_GITHUB_APP_* in .env). Safe to re-run. Example: just kind-up-all jane@example.com
+# /deckhand/admin/github (or via QUARK8S_GITHUB_APP_* in .env). Safe to re-run. Example: just kind-up-all jane@example.com
 [doc("kind-up with the published chart, plus Prometheus/Grafana usage dashboards, then serve quark8s (kind-open) until Ctrl-C.")]
 kind-up-all email="" groups="" chart="published": (kind-up email groups chart) kind-monitoring
     scripts/kind.py open --take-port
@@ -66,7 +66,7 @@ kind-migrate team="":
 kind-demo:
     scripts/kind.py demo
 
-# Prometheus + Grafana usage dashboards for /quark8s/admin/resources and `just kind-grafana`: kube-prometheus-stack
+# Prometheus + Grafana usage dashboards for /deckhand/admin/resources and `just kind-grafana`: kube-prometheus-stack
 # sized for kind, about 850 MiB. Needs helm. History starts when this first runs and lasts until the cluster is
 # deleted. Undo: helm --kube-context kind-<cluster> -n monitoring uninstall kube-prometheus-stack
 [doc("Install Prometheus and Grafana usage dashboards on the local cluster.")]

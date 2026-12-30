@@ -328,7 +328,7 @@ def next_steps(values: dict[str, str]) -> None:
     port, url = values["QUARK8S_PORT"], values["QUARK8S_URL"]
     steps = [
         ("just kind-up", "create or update the cluster and build any missing images"),
-        ("just kind-open", f"serve it at http://localhost:{port}/quark8s/dashboard"),
+        ("just kind-open", f"serve it at http://localhost:{port}/deckhand/dashboard"),
     ]
     if url and urlsplit(url).hostname.endswith(".ts.net"):
         tailscale_port = urlsplit(url).port or 443
@@ -340,7 +340,7 @@ def next_steps(values: dict[str, str]) -> None:
         )
     if not values.get("QUARK8S_GITHUB_APP_CLIENT_ID"):
         base = url or f"http://localhost:{port}"
-        steps.append((f"open {base}/quark8s/admin/github", "optional: create or connect a GitHub App"))
+        steps.append((f"open {base}/deckhand/admin/github", "optional: create or connect a GitHub App"))
     console.print()
     for command, why in steps:
         console.print(f"[cyan]{escape(command)}[/]  [dim]# {escape(why)}[/]", soft_wrap=True)
