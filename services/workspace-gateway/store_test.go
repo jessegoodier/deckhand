@@ -164,6 +164,7 @@ func TestRegistryReadsEverything(t *testing.T) {
 		d.SetIdleTimeout(ctx, "jane", time.Hour), d.SetSSOSeen(ctx, "jane", now), d.SetSSHUser(ctx, "jane", sshUserOff),
 		(&pgTokenStore{db: d.db, box: box}).SaveGitHub(ctx, "jane", ghUser{"octo", 42}, tokenSet{AccessExp: now, RefreshExp: now}),
 		(&pgAPIKeys{kind: sealed.KiroKey, db: d.db, box: box}).SaveKey(ctx, "jane", "k"),
+		d.AcceptBobLicense(ctx, "jane", "an older text", now.Add(-time.Hour)),
 	} {
 		if err != nil {
 			t.Fatal(err)
@@ -174,6 +175,22 @@ func TestRegistryReadsEverything(t *testing.T) {
 		!ws.SSOSeen.Equal(now) || ws.SSHAccess != sshUserOff || ws.GitHubLogin != "octo" || ws.GitHubID != 42 || !slices.Equal(ws.Extras, []string{"eng", "lab"}) ||
 		ws.KiroKeySaved.IsZero() || !ws.BobKeySaved.IsZero() {
 		t.Fatalf("%+v %v", ws, err)
+	}
+	// The Bob license counts only for its current text, for every workspace, from when it was first accepted.
+	if x, err := d.Extra(ctx, ws, "lab"); err != nil || !ws.BobLicenseAccepted.IsZero() || !x.BobLicenseAccepted.IsZero() {
+		t.Errorf("an older license counts: %v %+v %v", ws.BobLicenseAccepted, x, err)
+	}
+	for _, at := range []time.Time{now, now.Add(time.Hour)} {
+		if err := d.AcceptBobLicense(ctx, "jane", bobLicense, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ws, err = d.LookupUser(ctx, "jane")
+	if err != nil || !ws.BobLicenseAccepted.Equal(now) {
+		t.Errorf("accepted %v %v", ws, err)
+	}
+	if x, err := d.Extra(ctx, ws, "lab"); err != nil || !x.BobLicenseAccepted.Equal(now) {
+		t.Errorf("extra: accepted %+v %v", x, err)
 	}
 	if err := d.SetGitIdentity(ctx, "nobody", "", ""); !errors.Is(err, errNoWorkspace) {
 		t.Errorf("unknown user: %v", err)

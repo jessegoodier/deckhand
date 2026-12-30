@@ -15,6 +15,7 @@ checks out QUARK_REF (a branch or tag) as it is at build time.
 
 Every real run also raises the patch of IMAGE_VERSION (the published semver tag), even if no agent changed: ECR tags
 are immutable, so each build to push needs a new one. Skipped versions are fine; minor/major bumps are done by hand.
+A new Bob also updates the license files the settings page links (scripts/bob-license.py).
 Prints the new tag, which scripts/image-build-test.py builds. --check changes nothing.
 
 Examples:
@@ -26,6 +27,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.request
 from pathlib import Path
@@ -131,6 +133,7 @@ def main() -> None:
     text = re.sub(r"^ARG IMAGE_VERSION=\S+$", f"ARG IMAGE_VERSION={tag}", text, flags=re.MULTILINE)
     CONTAINERFILE.write_text(text)
     console.print("updated images/base/Containerfile")
+    subprocess.run([CONTAINERFILE.parents[2] / "scripts/bob-license.py"], check=True)
     console.print(f"image tag: [bold]{tag}[/]")
 
 

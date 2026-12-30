@@ -81,6 +81,9 @@ browser ─▶ Gateway or Ingress ─▶ oauth2-proxy (SSO) ─▶ workspace-gat
   * `POST /quark8s/bob` saves or removes the user's Bob API key, sealed with the team's key (`ENCRYPTION_KEYS`) in `api_keys`.
     The page only shows when it was saved. github-credential-provider hands it to atenet-egress for
     `api.us-east.bob.ibm.com` (`Authorization: apikey …`); the workspace only has `BOB_API_KEY=placeholder`.
+  * `POST /quark8s/bob/license` (`bob_license.go`) records that the user accepted IBM's license for Bob: a ticked box beside links to
+    the license files, which `scripts/bob-license.py` copies from the `@ibm/bob` package the images install. The acceptance is kept per
+    license text in `bob_licenses` and passed to all of the user's workspaces (`POST /bob-license` on `:8081`), so Bob doesn't ask there.
   * `POST /quark8s/kiro` (`kiro.go`) saves or removes the user's Kiro API key (`ksk_…`) the same way. Unlike Bob's, its egress rule
     (`charts/slipway/files/workspaces/egress-rules-kiro-api-key.yaml`, `Authorization: Bearer …` on Kiro's hosts) is only in the
     policies of users who saved a key: egress overwrites the header whatever it holds, which would break `kiro-cli

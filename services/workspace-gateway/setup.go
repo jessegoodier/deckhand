@@ -12,7 +12,7 @@ import (
 const setupPath = "/quark8s/setup"
 const orchestratorPath = "/quark8s/settings/orchestrator"
 
-//go:embed static/quark.svg static/paperclip.svg static/t3.png static/*-preview.png
+//go:embed static/quark.svg static/paperclip.svg static/t3.png static/*-preview.png static/vendor/bob-license/*.txt
 var productAssets embed.FS
 
 var productFiles = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
