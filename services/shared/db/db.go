@@ -73,6 +73,7 @@ var (
 		{"SELECT", "", "users"},
 		{"SELECT", "", "workspaces"},
 		{"SELECT", "", "ssh_groups_off"},
+		{"SELECT", "", "bob_licenses"}, // the user lookup it shares with workspace-gateway reads it
 		{"SELECT", "subject, manual_fingerprints, github_pull, github_fingerprints, total, updated, synced, pending", "ssh_keys"},
 		{"SELECT", "user_id, kind, saved", "api_keys"},
 		{"SELECT", "user_id, login, github_id", "github_tokens"},
