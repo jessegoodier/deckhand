@@ -16,7 +16,7 @@ A persona selects the installed tools. Your SSO groups determine your team defau
 | --- | --- | --- |
 | `base` | Everyone else | Claude Code, Codex, Kiro, Bob, VSCodium |
 | `engineering` | `quark8s_profile_engineering` | Same tools as `base` |
-| `sre` | Admin-created extras only | Base plus Pi, AWS CLI, Google Cloud CLI and Azure CLI. Bring your own credentials. |
+| `sre` | Admin-created extras only | Base plus Pi, Google Cloud CLI and Azure CLI. Bring your own credentials. |
 
 Sign in from the workspace with `claude auth login`, `codex login --device-auth` and `kiro-cli login`. SRE
 workspaces also support `/login` inside `pi`. Run `bob` to review its terms, and save its API key on the settings page.

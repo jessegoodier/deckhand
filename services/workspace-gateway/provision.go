@@ -47,6 +47,9 @@ type provisioner interface {
 	AuthorizedKeys(ctx context.Context, ref actorRef, keys []string) error
 	// T3Pair issues a short-lived one-time T3 Code browser pairing token via workspace-pairing.
 	T3Pair(ctx context.Context, ref actorRef) (string, error)
+	// AWSProfiles writes the workspace's AWS profiles into ~/.aws/config (aws.go). skipped are names the user's own
+	// configuration has already.
+	AWSProfiles(ctx context.Context, ref actorRef, broker string, profiles []awsProfile) (skipped []string, err error)
 	Assignment(ctx context.Context, ref actorRef) (pod, node string)
 	// Delete removes the actor and its egress policy (an extra workspace, extra.go); gone already is fine.
 	Delete(ctx context.Context, ref actorRef) error
@@ -154,9 +157,13 @@ const anthropicRulesFile = "egress-rules-anthropic.yaml"
 // openaiRulesFile holds the OpenAI API key rules, beside egress-policy.yaml.
 const openaiRulesFile = "egress-rules-openai.yaml"
 
-// egressPolicy is an actor's egress policy, built from three rule sets, in this order:
+// awsRulesFile holds the rule for aws-credential-broker, beside egress-policy.yaml.
+const awsRulesFile = "egress-rules-aws.yaml"
+
+// egressPolicy is an actor's egress policy, built from these rule sets, in this order:
 //   - egress-policy.yaml, everyone's: open passthrough, plus GitHub and Bob credentials.
 //   - egress-rules-bedrock.yaml only for an explicit Bedrock grant.
+//   - egress-rules-aws.yaml only while an AWS profile is on for this workspace (aws.go).
 //   - egress-rules-kiro-api-key.yaml, only with opts.KiroAPIKey. Without a saved key these rules would overwrite a
 //     `kiro-cli login` token and answer 403 to everyone else, so no saved key means no rules (the file says more).
 //
@@ -178,6 +185,13 @@ func (p *ateProvisioner) egressPolicy(ref actorRef, persona string, opts egressO
 			return nil, err
 		}
 		pol.Rules = append(pol.Rules, extra.Rules...)
+	}
+	if opts.AWS {
+		aws, err := loadProto[ateapi.EgressPolicy](filepath.Join(filepath.Dir(p.egressFile), awsRulesFile))
+		if err != nil {
+			return nil, err
+		}
+		pol.Rules = append(pol.Rules, aws.Rules...)
 	}
 	if opts.KiroAPIKey {
 		kiro, err := loadProto[ateapi.EgressPolicy](filepath.Join(filepath.Dir(p.egressFile), kiroRulesFile))
@@ -587,6 +601,48 @@ func (p *ateProvisioner) AuthorizedKeys(ctx context.Context, ref actorRef, keys 
 // errT3PairUnsupported means the workspace's pairing server returned 404 for /t3-pair (an image built before T3
 // pairing was added). Retrying won't help; the workspace needs an updated image.
 var errT3PairUnsupported = errors.New("workspace image does not support /t3-pair")
+
+// errAWSUnsupported: the workspace's image is from before AWS profiles.
+var errAWSUnsupported = errors.New("the workspace image does not support AWS profiles")
+
+func (p *ateProvisioner) AWSProfiles(ctx context.Context, ref actorRef, broker string, profiles []awsProfile) ([]string, error) {
+	type entry struct {
+		Name   string `json:"name"`
+		Region string `json:"region"`
+	}
+	in := struct {
+		Broker   string  `json:"broker"`
+		Profiles []entry `json:"profiles"`
+	}{broker, []entry{}}
+	for _, x := range profiles {
+		in.Profiles = append(in.Profiles, entry{x.Name, x.Region})
+	}
+	body, err := json.Marshal(in)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://"+upstreamHost(ref.atespace, ref.name, p.pairPort)+"/aws-profiles", bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := p.pair.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, errAWSUnsupported
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("workspace endpoint /aws-profiles: HTTP %d", resp.StatusCode)
+	}
+	var out struct {
+		Skipped []string `json:"skipped"`
+	}
+	err = json.NewDecoder(io.LimitReader(resp.Body, 16<<10)).Decode(&out)
+	return out.Skipped, err
+}
 
 func (p *ateProvisioner) T3Pair(ctx context.Context, ref actorRef) (string, error) {
 	var err error

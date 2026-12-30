@@ -96,10 +96,12 @@ flowchart LR
 | [docs/](docs/README.md) | Installation, architecture, GitHub App, personas |
 | [charts/slipway/](charts/slipway/values.yaml) | One team: the services, database, network rules, workspace templates and egress policies |
 | [charts/slipway-bedrock/](charts/slipway-bedrock/values.yaml) | Optional Bedrock add-on for a team |
+| [charts/slipway-aws/](charts/slipway-aws/values.yaml) | Optional add-on for users' own AWS access in workspaces |
 | [images/](images/README.md) | Workspace images, installed tools, and smoke checks |
 | [services/workspace-gateway/](services/workspace-gateway/README.md) | User routing, onboarding, pairing, GitHub OAuth, admin pages, idle suspend |
 | [services/github-credential-provider/](services/github-credential-provider/README.md) | GitHub token and API key retrieval for egress injection |
 | [services/bedrock-finops-proxy/](services/bedrock-finops-proxy/README.md) | Bedrock authentication, quotas, metering, and logging |
+| [services/aws-credential-broker/](services/aws-credential-broker/README.md) | Users' AWS sign-ins, and temporary credentials for workspaces |
 | [k8s/](k8s/) | Cluster-wide manifests: network policies, edge, monitoring, and kind's extras |
 | [k8s/substrate/](k8s/substrate/README.md) | Substrate release and installation |
 | [scripts/slipway_platform.py](scripts/slipway_platform.py) | `just preflight`, `just platform`: what a cluster needs before its teams |
@@ -134,7 +136,7 @@ A team gets the new images when its release is upgraded:
 On kind, run `just kind-up` and `just kind-migrate`. To check a release by hand before that, use `just images-update` (bump,
 build and test) with `QUARK8S_IMAGES=local`.
 
-The `base` image ships Quark, T3 Code, Paperclip, Claude Code, Codex, Kiro and Bob. The `base` and `engineering` personas use it. The Bedrock add-on grants access separately, by group. The opt-in `sre` persona adds Pi and the AWS, Google Cloud and Azure CLIs. An admin can create an extra SRE workspace under Advanced settings. See [personas](docs/personas.md).
+The `base` image ships Quark, T3 Code, Paperclip, Claude Code, Codex, Kiro, Bob and the AWS CLI. The `base` and `engineering` personas use it. The Bedrock add-on grants access separately, by group. The AWS add-on does the same for the AWS CLI's credentials. The opt-in `sre` persona adds Pi and the Google Cloud and Azure CLIs. An admin can create an extra SRE workspace under Advanced settings. See [personas](docs/personas.md).
 
 ## Pre-release check
 

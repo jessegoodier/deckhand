@@ -31,6 +31,7 @@ SERVICE_CHART = {
     "workspace-gateway": "slipway",
     "github-credential-provider": "slipway",
     "bedrock-finops-proxy": "slipway-bedrock",
+    "aws-credential-broker": "slipway-aws",
 }
 CHARTS = sorted(set(SERVICE_CHART.values()))
 
@@ -42,6 +43,8 @@ NOT_SHIPPED = (
     "*.md",
     "services/shared/db/dbtest/*",  # a helper for the tests
     "services/workspace-gateway/cmd/*",  # kind-open: runs on the laptop, not in the image
+    "services/aws-credential-broker/cmd/*",  # fake-aws: for tests
+    "services/aws-credential-broker/internal/fakeaws/*",
 )
 
 
@@ -114,12 +117,14 @@ def selftest() -> None:
     assert required(["services/shared/db/db.go"]) == {
         "slipway": {"version", "appVersion"},
         "slipway-bedrock": {"version", "appVersion"},
+        "slipway-aws": {"version", "appVersion"},
     }
     assert required(["charts/slipway/values.yaml"]) == {"slipway": {"version"}}
     for quiet in (
         "services/workspace-gateway/waking_test.go",
         "services/workspace-gateway/cmd/kind-open/main.go",
         "services/shared/db/dbtest/dbtest.go",
+        "services/aws-credential-broker/internal/fakeaws/fakeaws.go",
         "services/bedrock-finops-proxy/testdata/x.json",
         "services/README.md",
         "docs/install.md",

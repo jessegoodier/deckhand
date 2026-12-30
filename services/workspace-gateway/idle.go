@@ -288,9 +288,6 @@ func (c *idleController) check(ctx context.Context, w idleWorkspace, b bedrockAc
 			c.suspendSSOStale(ctx, w, b, now)
 			return
 		}
-		if c.cfg.def <= 0 { // idle suspend off: the controller runs for evictions and SSO staleness only
-			return
-		}
 		if w.AwakeSince.IsZero() { // first look since it (re)started
 			if err := c.store.MarkAwake(ctx, w, now); err != nil {
 				slog.Warn("idle mark awake", "user", w.User, "err", err)
@@ -298,6 +295,9 @@ func (c *idleController) check(ctx context.Context, w idleWorkspace, b bedrockAc
 			if c.onAwake != nil {
 				c.onAwake(ctx, w.User)
 			}
+			return
+		}
+		if c.cfg.def <= 0 { // idle suspend off: the controller runs for evictions and SSO staleness only
 			return
 		}
 		c.checkRunning(ctx, w, b, now)

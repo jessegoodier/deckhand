@@ -152,6 +152,9 @@ capabilities:
 {{- if and $v.ssh.enabled (not $v.ssh.host) -}}
 {{- fail "ssh.enabled: set ssh.host" -}}
 {{- end -}}
+{{- if and $v.aws.enabled (not $v.aws.groups) -}}
+{{- fail "aws.enabled: set aws.groups" -}}
+{{- end -}}
 {{- $personas := $v.workspaces.personas -}}
 {{- if not (hasKey $personas $v.workspaces.defaultPersona) -}}
 {{- fail "workspaces.defaultPersona is not in workspaces.personas" -}}

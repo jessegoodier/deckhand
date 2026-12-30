@@ -1,6 +1,7 @@
 """Unit tests for workspace-pairing SSH key validation and atomic authorized_keys writes."""
 
 import base64
+import configparser
 import http.server
 import json
 import os
@@ -41,6 +42,166 @@ def _make_openssh_key(key_type: str, payload_len: int = 32, comment: str = "") -
     blob = struct.pack(">I", len(type_bytes)) + type_bytes + (b"\x42" * payload_len)
     b64 = base64.b64encode(blob).decode("ascii")
     return f"{key_type} {b64} {comment}".strip()
+
+
+class AWSProfilesTests(unittest.TestCase):
+    BROKER = "http://aws-credential-broker.slipway-acme.svc.cluster.local:8080"
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name) / ".aws"
+        self.config = self.dir / "config"
+
+    def write(self, *names: str) -> list[str]:
+        return wp.write_aws_profiles(self.BROKER, [(n, "us-east-1") for n in names], str(self.dir))
+
+    def parsed(self) -> configparser.RawConfigParser:
+        c = configparser.RawConfigParser(
+            default_section="none"
+        )  # strict: a repeated section is an error, as in botocore
+        c.read_string(self.config.read_text())
+        return c
+
+    def test_writes_replaces_and_removes(self) -> None:
+        self.assertEqual(self.write("default", "prod-read"), [])
+        c = self.parsed()
+        self.assertEqual(c.sections(), ["default", "profile prod-read"])
+        self.assertEqual(
+            c["profile prod-read"]["credential_process"],
+            f"/usr/local/bin/workspace-aws-credentials {self.BROKER} prod-read",
+        )
+        self.assertEqual(stat.S_IMODE(self.config.stat().st_mode), 0o600)
+        self.write("dev")
+        self.assertEqual(self.parsed().sections(), ["profile dev"])
+        self.write()
+        self.assertEqual(self.config.read_text(), "")
+
+    def test_nothing_to_write_makes_no_file(self) -> None:
+        self.write()
+        self.assertFalse(self.dir.exists())
+
+    def test_keeps_the_users_own(self) -> None:
+        self.dir.mkdir()
+        mine = "# mine\n[default]\nregion = eu-west-1\n\n[profile 'work']\noutput = json\n\n[sso-session corp]\nsso_region = us-east-1\n"
+        self.config.write_text(mine)
+        (self.dir / "credentials").write_text("[old]\naws_access_key_id = x\n")
+        self.assertEqual(self.write("default", "work", "old", "new"), ["default", "work", "old"])
+        self.assertEqual(
+            self.parsed().sections(), ["default", "profile 'work'", "sso-session corp", "profile new"]
+        )
+        with self.config.open("a") as f:
+            f.write("[profile later]\nregion = us-west-2\n")
+        self.write("new")
+        self.assertIn("profile later", self.parsed().sections())
+        self.write()
+        self.assertEqual(
+            self.config.read_text().replace("\n\n", "\n"),
+            (mine + "[profile later]\nregion = us-west-2\n").replace("\n\n", "\n"),
+        )
+
+    def test_a_block_without_its_end(self) -> None:
+        self.write("a", "b")
+        text = self.config.read_text().replace(
+            wp.AWS_BLOCK_END + "\n", "# my own\n[profile c]\nregion = us-west-2\n"
+        )
+        self.config.write_text(text)
+        self.write("a")
+        self.assertEqual(sorted(self.parsed().sections()), ["profile a", "profile c"])
+        self.assertIn("# my own", self.config.read_text())
+
+    def test_follows_a_link(self) -> None:
+        self.dir.mkdir()
+        real = self.dir.parent / "dotfiles-config"
+        real.write_text("[profile x]\n")
+        self.config.symlink_to(real)
+        self.write("a")
+        self.assertTrue(self.config.is_symlink())
+        self.assertIn("[profile a]", real.read_text())
+
+    def test_refuses_what_could_become_another_line_or_command(self) -> None:
+        for broker, name, region in (
+            ("http://x:80; rm -rf /", "a", "us-east-1"),
+            ("https://x\n[default]:80", "a", "us-east-1"),
+            (self.BROKER, "a]\n[b", "us-east-1"),
+            (self.BROKER, "a b", "us-east-1"),
+            (self.BROKER, "a", "us-east-1\ncredential_process = sh"),
+            (self.BROKER, "", "us-east-1"),
+        ):
+            with self.subTest(broker=broker, name=name, region=region), self.assertRaises(ValueError):
+                wp.write_aws_profiles(broker, [(name, region)], str(self.dir))
+        self.assertFalse(self.dir.exists())
+
+    def test_endpoint(self) -> None:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), wp.Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        def post(body: bytes) -> tuple[int, bytes]:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{server.server_port}/aws-profiles", body, method="POST"
+            )
+            try:
+                with urllib.request.urlopen(req) as r:
+                    return r.status, r.read()
+            except urllib.error.HTTPError as e:
+                with e:
+                    return e.code, b""
+
+        with mock.patch.dict(os.environ, {"HOME": str(self.dir.parent)}):
+            ok = json.dumps(
+                {"broker": self.BROKER, "profiles": [{"name": "a", "region": "us-east-1"}]}
+            ).encode()
+            self.assertEqual(post(ok), (200, b'{"skipped": []}'))
+            self.assertIn("[profile a]", self.config.read_text())
+            for bad in (
+                b"",
+                b"{}",
+                b"[]",
+                b'{"broker": 1, "profiles": []}',
+                b'{"broker": "http://b:1", "profiles": [{"name": 1, "region": 2}]}',
+            ):
+                with self.subTest(bad=bad):
+                    self.assertEqual(post(bad)[0], 400)
+
+
+class AWSCredentialsHelperTests(unittest.TestCase):
+    HELPER = PAIRING_PATH.with_name("workspace-aws-credentials")
+
+    def test_helper(self) -> None:
+        class Broker(http.server.BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                ok = (
+                    self.path == "/credentials/good" and self.headers["Authorization"] == "Bearer placeholder"
+                )
+                body = b'{"Version": 1}\n' if ok else b"the profile is not on\n"
+                self.send_response(200 if ok else 403)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_: object) -> None:
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Broker)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        url = f"http://127.0.0.1:{server.server_port}"
+
+        def run(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run([str(self.HELPER), *args], capture_output=True, text=True, check=False)
+
+        good = run(url, "good")
+        self.assertEqual((good.returncode, json.loads(good.stdout)), (0, {"Version": 1}))
+        off = run(url, "off")
+        self.assertEqual((off.returncode, off.stdout), (1, ""))
+        self.assertIn("the profile is not on", off.stderr)
+        down = run("http://127.0.0.1:1", "good")
+        self.assertEqual((down.returncode, down.stdout), (1, ""))
+        self.assertIn("/quark8s/settings/aws", down.stderr)
+        self.assertEqual(run("x").returncode, 2)
 
 
 class ValidateSshPublicKeyTests(unittest.TestCase):

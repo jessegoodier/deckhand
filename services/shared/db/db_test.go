@@ -38,8 +38,8 @@ func TestGrants(t *testing.T) {
 	pool := dbtest.New(t)
 	ctx := context.Background()
 	suffix := strings.ToLower(rand.Text()[:10]) // roles are shared by the whole server
-	roles := db.Roles{Credentials: "cred_" + suffix, SSH: "ssh_" + suffix, Bedrock: "bedrock_" + suffix}
-	for _, r := range []string{roles.Credentials, roles.SSH, roles.Bedrock} {
+	roles := db.Roles{Credentials: "cred_" + suffix, SSH: "ssh_" + suffix, Bedrock: "bedrock_" + suffix, AWS: "aws_" + suffix}
+	for _, r := range []string{roles.Credentials, roles.SSH, roles.Bedrock, roles.AWS} {
 		dbtest.Exec(t, pool, "CREATE ROLE "+r)
 		t.Cleanup(func() {
 			dbtest.Exec(t, pool, "DROP OWNED BY "+r)
@@ -81,6 +81,26 @@ func TestGrants(t *testing.T) {
 		{roles.Bedrock, "SELECT * FROM bedrock_ledger", false},
 		{roles.Bedrock, "UPDATE users SET daily_limit_usd = 1000", false},
 		{roles.Bedrock, "SELECT * FROM api_keys", false},
+		{roles.Bedrock, "SELECT * FROM aws_connections", false},
+
+		{roles.AWS, "SELECT sso_seen, sso_groups FROM users", true},
+		{roles.AWS, "SELECT actor FROM workspaces", true},
+		{roles.AWS, "SELECT ciphertext FROM aws_connections", true},
+		{roles.AWS, "UPDATE aws_connections SET ciphertext = '', version = version + 1, lease_until = NULL", true},
+		{roles.AWS, "UPDATE aws_connections SET user_id = 'x'", false},
+		{roles.AWS, "UPDATE aws_connections SET disconnect_at = NULL", true},
+		{roles.AWS, "UPDATE aws_connections SET created = now()", false},
+		{roles.AWS, "SELECT * FROM aws_workspace_profiles", true},
+		{roles.AWS, "INSERT INTO aws_workspace_profiles VALUES ('jane', '', 'prod')", false},
+		{roles.AWS, "UPDATE aws_profiles SET access = 'read'", false},
+		{roles.AWS, "UPDATE users SET sso_seen = now()", false},
+		{roles.AWS, "SELECT * FROM requests", false},
+		{roles.AWS, "SELECT * FROM api_keys", false},
+		{roles.AWS, "SELECT * FROM github_tokens", false},
+		{roles.SSH, "SELECT * FROM aws_connections", false},
+		{roles.SSH, "SELECT user_id, workspace FROM aws_workspace_profiles", true},
+		{roles.SSH, "SELECT profile FROM aws_workspace_profiles", false},
+		{roles.Credentials, "SELECT * FROM aws_connections", false},
 	} {
 		err := as(ctx, pool, c.role, c.sql)
 		var pg *pgconn.PgError

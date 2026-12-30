@@ -62,8 +62,8 @@ const choices = `<fieldset class="choices"><legend>Choose your orchestrator</leg
 <img class="preview" src="/quark8s/static/paperclip-preview.png" alt="Paperclip organization setup"></label>
 </div></fieldset>`
 
-const toolList = `<div class="tools"><span>Claude Code</span><span>Codex</span><span>Kiro</span><span>Bob</span><span>VSCodium</span>
-{{if or (eq .Persona "sre") .Selectable}}<span class="cloud">Pi</span><span class="cloud">AWS CLI</span><span class="cloud">Google Cloud CLI</span><span class="cloud">Azure CLI</span>{{end}}</div>`
+const toolList = `<div class="tools"><span>Claude Code</span><span>Codex</span><span>Kiro</span><span>Bob</span><span>VSCodium</span><span>AWS CLI</span>
+{{if or (eq .Persona "sre") .Selectable}}<span class="cloud">Pi</span><span class="cloud">Google Cloud CLI</span><span class="cloud">Azure CLI</span>{{end}}</div>`
 
 const createButton = `<button class="btn primary" data-create>Create workspace</button>
 <script>const createButton=document.querySelector('[data-create]');

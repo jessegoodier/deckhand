@@ -442,6 +442,10 @@
             "bedrock": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            },
+            "aws": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
             }
           }
         }
@@ -649,6 +653,22 @@
         "defaultDailyLimitUsd": {
           "type": "number",
           "exclusiveMinimum": 0
+        }
+      }
+    },
+    "aws": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:/@ -]+$"
+          }
         }
       }
     },

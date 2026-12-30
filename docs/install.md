@@ -290,8 +290,8 @@ ssh:
 
 ## Bedrock
 
-[charts/slipway-bedrock](../charts/slipway-bedrock/values.yaml) is the only part of quark8s that talks to AWS, and it works on
-any cluster. Every call goes through a tagged application inference profile ([AGENTS.md](../AGENTS.md)).
+[charts/slipway-bedrock](../charts/slipway-bedrock/values.yaml) calls Amazon Bedrock with an AWS identity of the team's, on any
+cluster. Every call goes through a tagged application inference profile ([AGENTS.md](../AGENTS.md)).
 
 1. In AWS, create the inference profiles (`scripts/aws-create-inference-profiles.py`) and two roles: one that may invoke
    them, and one for the proxy that may assume the first with a `user-id` session tag.
@@ -316,6 +316,34 @@ any cluster. Every call goes through a tagged application inference profile ([AG
    ```
 
 5. `just team-deploy acme` installs both releases.
+
+## AWS in workspaces
+
+[charts/slipway-aws](../charts/slipway-aws/values.yaml) lets users sign in to AWS at `/quark8s/settings/aws` and use profiles in
+the workspaces they choose, on any cluster. It needs no AWS setup of yours. Read
+[what to know first](../services/aws-credential-broker/README.md#know-this-before-turning-it-on).
+
+1. In `teams/<team>.yaml`:
+
+   ```yaml
+   aws:
+     enabled: true
+     groups: [acme_aws] # SSO groups that see the page. Being an admin is not enough.
+   ```
+
+2. In `teams/<team>-aws.yaml`:
+
+   ```yaml
+   groups: [acme_aws]
+   allowedAccounts: ["111122223333"] # "*" allows any account, also someone's private one
+   readOnlyRoles: [ReadOnlyAccess, ViewOnlyAccess] # Identity Center permission sets that only read
+   ```
+
+3. `just team-secrets acme`. For a team from before this add-on, it adds the password `aws-password` and makes the login in the
+   bundled database. In your own database, make the login `aws` with that password and `GRANT CONNECT` first.
+4. Run `just netpol`, as the egress gateway needs a rule for the broker, then `just team-deploy acme`.
+
+Workspaces need an image with the AWS CLI, which is in `base` from the first version after 0.4.25. Older ones say so on the page.
 
 ## Monitoring
 

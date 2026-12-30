@@ -32,7 +32,13 @@ from slipway_platform import Cluster, Team
 
 console = Console()
 # Everything that connects to the database. Stopped while it is replaced.
-CLIENTS = ("workspace-gateway", "github-credential-provider", "ssh-gateway", "bedrock-finops-proxy")
+CLIENTS = (
+    "workspace-gateway",
+    "github-credential-provider",
+    "ssh-gateway",
+    "bedrock-finops-proxy",
+    "aws-credential-broker",
+)
 SECRET_TYPES = {"Opaque", "kubernetes.io/tls", "kubernetes.io/dockerconfigjson"}
 
 

@@ -1,6 +1,7 @@
 # slipway on any Kubernetes cluster that meets `just preflight` (docs/install.md). Imported by the root justfile.
 # platform.yaml describes the cluster and lists the teams; teams/<team>.yaml has a team's values for charts/slipway, and
-# teams/<team>-bedrock.yaml, if there is one, for charts/slipway-bedrock. Git ignores all of them. On EKS from
+# teams/<team>-bedrock.yaml and teams/<team>-aws.yaml, if there are any, for charts/slipway-bedrock and charts/slipway-aws.
+# Git ignores all of them. On EKS from
 # infra/terraform, `just aws-config` writes platform.yaml and the *.aws.yaml files next to yours.
 
 # Another file: PLATFORM=other.yaml just ...
@@ -40,7 +41,7 @@ netpol:
 team-secrets team *args:
     {{_platform}} secrets {{args}} {{quote(team)}}
 
-# Install or upgrade a team's release, and its Bedrock proxy if it has values for one. Extra arguments go to helm.
+# Install or upgrade a team's release, and the add-ons (Bedrock, AWS) it has values for. Extra arguments go to helm.
 team-deploy team *args:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -55,6 +56,9 @@ team-deploy team *args:
     deploy slipway charts/slipway {{team}} {{args}}
     if [ -f teams/{{team}}-bedrock.yaml ] || [ -f teams/{{team}}-bedrock.aws.yaml ]; then
         deploy slipway-bedrock charts/slipway-bedrock {{team}}-bedrock
+    fi
+    if [ -f teams/{{team}}-aws.yaml ]; then
+        deploy slipway-aws charts/slipway-aws {{team}}-aws
     fi
 
 # Install or upgrade every team that has values and an OIDC client, and say what the others need.
@@ -112,11 +116,11 @@ services-test:
     db=$(scripts/test-db.sh start)
     trap 'scripts/test-db.sh stop "$db"' EXIT
     export TEST_DATABASE_URL=$(scripts/test-db.sh url "$db")
-    for s in shared workspace-gateway github-credential-provider bedrock-finops-proxy; do
+    for s in shared workspace-gateway github-credential-provider bedrock-finops-proxy aws-credential-broker; do
         (cd services/$s && go vet ./... && go test -race -count=1 ./...)
     done
 
-# Lint and render both charts offline.
+# Lint and render the charts offline.
 charts-test:
     scripts/chart_test.py
 

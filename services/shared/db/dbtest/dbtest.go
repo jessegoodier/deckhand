@@ -58,6 +58,31 @@ func New(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
+// As is a second pool on pool's database with only the rights that a service's login gets. roles says which login it is.
+func As(t *testing.T, pool *pgxpool.Pool, roles func(login string) db.Roles) *pgxpool.Pool {
+	t.Helper()
+	login := "r_" + strings.ToLower(rand.Text()[:16])
+	Exec(t, pool, "CREATE ROLE "+login)
+	t.Cleanup(func() { // runs before New's
+		Exec(t, pool, "DROP OWNED BY "+login)
+		Exec(t, pool, "DROP ROLE "+login)
+	})
+	if err := db.Migrate(context.Background(), pool, roles(login)); err != nil {
+		t.Fatal(err)
+	}
+	cfg := pool.Config()
+	cfg.AfterConnect = func(ctx context.Context, c *pgx.Conn) error {
+		_, err := c.Exec(ctx, "SET ROLE "+login)
+		return err
+	}
+	limited, err := pgxpool.NewWithConfig(context.Background(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(limited.Close)
+	return limited
+}
+
 // Exec runs setup SQL.
 func Exec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
 	t.Helper()

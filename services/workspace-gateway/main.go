@@ -57,7 +57,8 @@ func registryFromEnv(ctx context.Context) (*pgRegistry, team.ID, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	return &pgRegistry{db: pool, team: id, limit: limit, now: time.Now, bedrock: os.Getenv("BEDROCK_ENABLED") == "true"}, id, nil
+	return &pgRegistry{db: pool, team: id, limit: limit, now: time.Now, bedrock: os.Getenv("BEDROCK_ENABLED") == "true",
+		aws: os.Getenv("WORKSPACE_AWS_ENABLED") == "true"}, id, nil
 }
 
 // provisionerFromEnv is the ate-api client. d's CA is also ate-api's: the same servicedns signer.
@@ -173,7 +174,7 @@ func main() {
 	pool := reg.db
 	defer pool.Close()
 	if err := db.Migrate(context.Background(), pool, db.Roles{Credentials: os.Getenv("DB_CREDENTIALS_ROLE"),
-		SSH: os.Getenv("DB_SSH_ROLE"), Bedrock: os.Getenv("DB_BEDROCK_ROLE")}); err != nil {
+		SSH: os.Getenv("DB_SSH_ROLE"), Bedrock: os.Getenv("DB_BEDROCK_ROLE"), AWS: os.Getenv("DB_CLOUD_ROLE")}); err != nil {
 		slog.Error("database migration", "err", err)
 		os.Exit(1)
 	}
@@ -195,6 +196,12 @@ func main() {
 		os.Exit(2)
 	}
 	g.bedrockGroups = parseAdminGroups(os.Getenv("BEDROCK_GROUPS"))
+	if reg.aws {
+		if g.aws, g.awsGroups, err = awsFromEnv(pool, d); err != nil {
+			slog.Error("aws", "err", err)
+			os.Exit(2)
+		}
+	}
 	if g.teams, err = parseTeams(os.Getenv("PERSONA_GROUPS"), g.personas); err != nil {
 		slog.Error("personas", "err", err)
 		os.Exit(2)
@@ -284,8 +291,13 @@ func main() {
 	host, _ := os.Hostname()
 	ctl := &idleController{cfg: idle, actors: prov, log: g.log, holder: host, now: time.Now,
 		store: &pgIdleStore{db: pool, team: id, now: time.Now}}
-	if g.sshMode != sshDisabled {
-		ctl.onAwake = g.pushSSHKeysOnWake
+	ctl.onAwake = func(ctx context.Context, user string) {
+		if g.sshMode != sshDisabled {
+			g.pushSSHKeysOnWake(ctx, user)
+		}
+		if g.aws != nil {
+			g.pushAWSOnWake(ctx, user)
+		}
 	}
 	ctlDone := make(chan struct{})
 	go func() { defer close(ctlDone); ctl.run(ctx) }()

@@ -5,7 +5,7 @@
 #     "pyyaml>=6.0.4",
 # ]
 # ///
-"""Offline checks of charts/slipway and charts/slipway-bedrock: they lint, render valid manifests for each way to install
+"""Offline checks of charts/slipway and its add-ons, slipway-bedrock and slipway-aws: they lint, render valid manifests for each way to install
 them, refuse values that would break or open up an install, and keep to the rules below. Needs helm; with kubeconform
 (KUBECONFORM, or on PATH) the manifests are checked against the Kubernetes schemas too."""
 
@@ -20,7 +20,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-SLIPWAY, BEDROCK = ROOT / "charts/slipway", ROOT / "charts/slipway-bedrock"
+SLIPWAY, BEDROCK, BROKER = (ROOT / "charts" / c for c in ("slipway", "slipway-bedrock", "slipway-aws"))
 KUBE = "1.37.0"
 PROFILE = "arn:aws:bedrock:us-east-1:111122223333:application-inference-profile/abc"
 
@@ -34,6 +34,7 @@ PROXY = {
     "invokerRoleArn": "arn:aws:iam::111122223333:role/x",
     "modelProfiles": {"claude-sonnet-5-5": PROFILE},
 }
+BASE = {SLIPWAY: TEAM, BEDROCK: PROXY, BROKER: {"groups": ["acme_aws"], "allowedAccounts": ["111122223333"]}}
 EXTERNAL_DB = {"bundled": False, "external": {"host": "db.example.com", "cidrs": ["10.0.0.5/32"]}}
 CIDR = [{"ipBlock": {"cidr": "10.8.0.0/16"}}]
 
@@ -49,6 +50,9 @@ GOOD = [
         "gateway": {"prometheusUrl": "http://prometheus.monitoring.svc:9090"},
     }),
     (SLIPWAY, "another registry", {"image": {"registry": "registry.example.com/slipway", "pullSecrets": ["pull"]}}),
+    (SLIPWAY, "AWS in workspaces", {"aws": {"enabled": True, "groups": ["acme_aws"]}}),
+    (BROKER, "defaults", {}),
+    (BROKER, "any account, external database", {"allowedAccounts": ["*"], "postgres": EXTERNAL_DB}),
     (BEDROCK, "access key", {}),
     (BEDROCK, "web identity", {"credentials": {"type": "webIdentity"}, "serviceAccount": {"annotations": {"eks.amazonaws.com/role-arn": "x"}}}),
     (BEDROCK, "pod identity, external database", {"credentials": {"type": "podIdentity"}, "postgres": EXTERNAL_DB}),
@@ -69,6 +73,10 @@ BAD = [
     (SLIPWAY, {"personaGroups": [{"group": "g", "persona": "nobody"}]}, "no persona nobody"),
     (SLIPWAY, {"gateway": {"replica": 3}}, "replica"),  # a typo, not silence
     (SLIPWAY, {"network": {"prometheus": [{}]}}, "prometheus"),  # an empty peer admits everyone
+    (SLIPWAY, {"aws": {"enabled": True}}, "aws.groups"),
+    (BROKER, {"groups": []}, "SSO groups"),
+    (BROKER, {"allowedAccounts": []}, "allowedAccounts"),  # nobody opens it to every account by forgetting this
+    (BROKER, {"allowedAccounts": ["1234"]}, "allowedAccounts"),
     (BEDROCK, {"modelProfiles": None}, "modelProfiles"),
     (BEDROCK, {"modelProfiles": {"claude-sonnet-5-5": "us.anthropic.claude-sonnet-5-5"}}, "not an application inference profile"),
     (BEDROCK, {"invokerRoleArn": ""}, "invokerRoleArn"),
@@ -101,9 +109,8 @@ def merge(a: dict, b: dict) -> dict:
 
 
 def helm(command: str, chart: Path, values: dict, namespace: str = "slipway-acme") -> tuple[int, str]:
-    base = TEAM if chart == SLIPWAY else PROXY
     with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
-        yaml.safe_dump(merge(base, values), f)
+        yaml.safe_dump(merge(BASE[chart], values), f)
         f.flush()
         name = [] if command == "lint" else ["test"]
         args = ["helm", command, *name, str(chart), "-n", namespace, "--kube-version", KUBE, "-f", f.name]
@@ -144,7 +151,7 @@ def rules(name: str, chart: Path, docs: list[dict]) -> None:
 
 
 def shared_helpers() -> None:
-    """The Bedrock chart's copy of the main chart's helpers."""
+    """The add-ons' copies of the main chart's helpers."""
 
     def blocks(*files: Path) -> dict[str, str]:
         text = "\n".join(f.read_text() for f in files)
@@ -153,10 +160,10 @@ def shared_helpers() -> None:
             m[1]: p.split("{{/*")[0].strip() for p in parts if (m := re.match(r'\{\{- define "([^"]+)"', p))
         }
 
-    ours = blocks(BEDROCK / "templates/_shared.tpl")
     theirs = blocks(*(SLIPWAY / "templates").glob("_*.tpl"))
-    for name, text in ours.items():
-        check(f"_shared.tpl: {name} agrees with charts/slipway", text == theirs.get(name))
+    for chart in (BEDROCK, BROKER):
+        for name, text in blocks(chart / "templates/_shared.tpl").items():
+            check(f"{chart.name}/_shared.tpl: {name} agrees with charts/slipway", text == theirs.get(name))
 
 
 def main() -> None:
@@ -182,14 +189,14 @@ def main() -> None:
     for chart, values, message in BAD:
         code, text = helm("template", chart, values)
         check(f"{chart.name} refuses {values}", code != 0 and message in text, text)
-    for chart in (SLIPWAY, BEDROCK):
+    for chart in BASE:
         code, text = helm("template", chart, {}, namespace="default")
         check(f"{chart.name} refuses namespace default", code != 0 and "slipway-" in text, text)
     shared_helpers()
     if failures:
         sys.exit(f"{len(failures)} failed")
     print(
-        f"charts ok: {len(GOOD)} installs, {len(BAD) + 2} refusals{'' if kubeconform else ' (no kubeconform)'}"
+        f"charts ok: {len(GOOD)} installs, {len(BAD) + len(BASE)} refusals{'' if kubeconform else ' (no kubeconform)'}"
     )
 
 

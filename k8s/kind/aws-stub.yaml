@@ -1,0 +1,49 @@
+# Kind only: services/aws-credential-broker/cmd/fake-aws, so scripts/two_team_test.py can test charts/slipway-aws without AWS.
+# It accepts every sign-in and hands out made-up credentials. AWS_STUB_IMAGE is filled in by the test.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aws-stub
+spec:
+  selector:
+    matchLabels: { app: aws-stub }
+  template:
+    metadata:
+      labels: { app: aws-stub }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: fake-aws
+          image: AWS_STUB_IMAGE
+          ports: [{ name: http, containerPort: 8080 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aws-stub
+spec:
+  selector: { app: aws-stub }
+  ports: [{ port: 8080, targetPort: http }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aws-stub
+spec:
+  podSelector:
+    matchLabels: { app: aws-stub }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: aws-credential-broker }
+      ports:
+        - { port: 8080, protocol: TCP }

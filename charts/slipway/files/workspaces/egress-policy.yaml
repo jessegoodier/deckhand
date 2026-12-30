@@ -19,6 +19,8 @@
 #   * NOT bedrock-proxy: Only an explicit grant (egress-rules-bedrock.yaml) adds its rules to these,
 #     in workspace-gateway (provision.go). Without the rule the proxy receives the placeholder
 #     bearer instead of an actor JWT and refuses the call.
+#   * NOT aws-credential-broker, for the same reason: egress-rules-aws.yaml is added while the user has an AWS profile on
+#     for the workspace.
 rules:
 - tlsPassthrough:
     hostnames: ["*"]

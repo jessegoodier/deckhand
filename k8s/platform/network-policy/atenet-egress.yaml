@@ -32,15 +32,16 @@ spec:
               app: ate-api-server
       ports:
         - { port: 443, protocol: TCP }
-    # A team's bedrock-finops-proxy (charts/slipway-bedrock), reached through an `http` rule. Any workspace's traffic
-    # can get here, so the proxy itself checks the actor's JWT and team.
+    # A team's bedrock-finops-proxy (charts/slipway-bedrock) and aws-credential-broker (charts/slipway-aws), reached
+    # through an `http` rule. Any workspace's traffic
+    # can get here, so each of them checks the actor's JWT and team.
     - to:
         - namespaceSelector:
             matchExpressions:
               - { key: slipway.dev/team, operator: Exists }
           podSelector:
-            matchLabels:
-              app: bedrock-finops-proxy
+            matchExpressions:
+              - { key: app, operator: In, values: [bedrock-finops-proxy, aws-credential-broker] }
       ports:
         - { port: 8080, protocol: TCP }
     # ext-proc -> each team's github-credential-provider (FetchSecret, mTLS), which answers for its own team only.

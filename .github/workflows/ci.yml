@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [shared, workspace-gateway, bedrock-finops-proxy, github-credential-provider]
+        service: [shared, workspace-gateway, bedrock-finops-proxy, github-credential-provider, aws-credential-broker]
     defaults:
       run:
         working-directory: services/${{ matrix.service }}
@@ -195,7 +195,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [workspace-gateway, bedrock-finops-proxy, github-credential-provider]
+        service: [workspace-gateway, bedrock-finops-proxy, github-credential-provider, aws-credential-broker]
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

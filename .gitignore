@@ -12,6 +12,7 @@ crash.log
 __pycache__/
 .DS_Store
 # go build outputs
+services/aws-credential-broker/aws-credential-broker
 services/bedrock-finops-proxy/bedrock-finops-proxy
 services/github-credential-provider/github-credential-provider
 services/workspace-gateway/workspace-gateway

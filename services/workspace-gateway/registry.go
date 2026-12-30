@@ -141,6 +141,8 @@ type pgRegistry struct {
 	// bedrock: the team has Bedrock (BEDROCK_ENABLED). Without it every workspace reads as not granted, so the next update
 	// takes Bedrock out of one that was. Its record keeps the grant, for when the team has Bedrock again.
 	bedrock bool
+	// aws: the team has the slipway-aws add-on (WORKSPACE_AWS_ENABLED). Without it no workspace may reach the broker.
+	aws bool
 }
 
 var errNoWorkspace = errors.New("registry: no such workspace")
@@ -186,7 +188,8 @@ func (d *pgRegistry) user(ctx context.Context, where, arg string) (*workspace, e
 	var saved []time.Time
 	err := d.db.QueryRow(ctx, `SELECT u.id, u.email, u.sso_groups, u.sso_seen, u.git_name, u.git_email, u.idle_timeout_min,
 			u.daily_limit_usd, u.ssh_access,
-			w.atespace, w.actor, w.status, w.status_changed, w.detail, w.persona, w.orchestrator, w.bedrock, w.idle_suspended,
+			w.atespace, w.actor, w.status, w.status_changed, w.detail, w.persona, w.orchestrator, w.bedrock,
+			EXISTS (SELECT FROM aws_workspace_profiles p WHERE p.user_id = w.user_id AND p.workspace = w.name), w.idle_suspended,
 			coalesce(g.login, ''), coalesce(g.github_id, 0),
 			coalesce(k.github_pull, false), coalesce(k.manual_fingerprints, '{}'), coalesce(k.github_fingerprints, '{}'),
 			coalesce(k.total, 0), k.updated, k.synced, coalesce(k.pending, false),
@@ -197,7 +200,7 @@ func (d *pgRegistry) user(ctx context.Context, where, arg string) (*workspace, e
 			LEFT JOIN github_tokens g ON g.user_id = u.id LEFT JOIN ssh_keys k ON k.subject = u.id
 		WHERE `+where, arg).Scan(&ws.User, &ws.Email, &ws.Groups, &ssoSeen, &ws.GitName, &ws.GitEmail, &idleMin,
 		&ws.DailyLimitUSD, &ws.SSHAccess,
-		&ws.Ref.atespace, &ws.Ref.name, &ws.Status, &ws.Updated, &ws.Detail, &ws.Persona, &ws.Orchestrator, &ws.Bedrock, &idleSuspended,
+		&ws.Ref.atespace, &ws.Ref.name, &ws.Status, &ws.Updated, &ws.Detail, &ws.Persona, &ws.Orchestrator, &ws.Bedrock, &ws.AWS, &idleSuspended,
 		&ws.GitHubLogin, &ws.GitHubID,
 		&ws.SSHGitHubPull, &ws.SSHManualFPs, &ws.SSHGitHubFPs, &ws.SSHKeysCount, &sshUpdated, &sshSynced, &ws.SSHKeysPending,
 		&ws.Extras, &kinds, &saved)
@@ -207,7 +210,7 @@ func (d *pgRegistry) user(ctx context.Context, where, arg string) (*workspace, e
 	if err != nil {
 		return nil, err
 	}
-	ws.Bedrock = ws.Bedrock && d.bedrock
+	ws.Bedrock, ws.AWS = ws.Bedrock && d.bedrock, ws.AWS && d.aws
 	ws.IdleTimeout = time.Duration(idleMin) * time.Minute
 	ws.SSOSeen, ws.IdleSuspended, ws.SSHKeysUpdated, ws.SSHKeysSyncAt = ssoSeen.Time, idleSuspended.Time, sshUpdated.Time, sshSynced.Time
 	for i, kind := range kinds {
@@ -387,16 +390,17 @@ func (d *pgRegistry) Extra(ctx context.Context, owner *workspace, name string) (
 	}
 	ws := &workspace{User: owner.User, Email: owner.Email, Name: name}
 	var idleSuspended db.Time
-	err := d.db.QueryRow(ctx, `SELECT atespace, actor, status, status_changed, detail, persona, orchestrator, bedrock, idle_suspended
+	err := d.db.QueryRow(ctx, `SELECT atespace, actor, status, status_changed, detail, persona, orchestrator, bedrock,
+			EXISTS (SELECT FROM aws_workspace_profiles p WHERE p.user_id = $1 AND p.workspace = $2), idle_suspended
 		FROM workspaces WHERE user_id = $1 AND name = $2`, owner.User, name).Scan(&ws.Ref.atespace, &ws.Ref.name, &ws.Status, &ws.Updated,
-		&ws.Detail, &ws.Persona, &ws.Orchestrator, &ws.Bedrock, &idleSuspended)
+		&ws.Detail, &ws.Persona, &ws.Orchestrator, &ws.Bedrock, &ws.AWS, &idleSuspended)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	ws.Bedrock = ws.Bedrock && d.bedrock
+	ws.Bedrock, ws.AWS = ws.Bedrock && d.bedrock, ws.AWS && d.aws
 	ws.IdleSuspended = idleSuspended.Time
 	d.recoverStale(ws)
 	if err := d.checkRef(ws.User, ws.Ref); err != nil {

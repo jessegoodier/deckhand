@@ -103,8 +103,11 @@ LISTEN_ADDRESSES = {
     "all": "0.0.0.0,::",  # IPv4 and IPv6
 }
 SERVICES = ("workspace-gateway", "github-credential-provider")
+AWS_BROKER = "aws-credential-broker"
+AWS_GROUPS = ["quark8s_aws"]  # not in DEFAULT_GROUPS: dev-sso has no login, so AWS is something you ask for
 DEFAULT_IMAGES = "ghcr.io/jessegoodier/slipway"  # QUARK8S_IMAGES; "local" builds from this checkout
 CHART = ROOT / "charts/slipway"
+AWS_CHART = ROOT / "charts/slipway-aws"
 PUBLISHED_CHART = f"{DEFAULT_IMAGES}/charts/slipway"  # .github/workflows/publish.yml
 DEFAULT_TEAMS = "dev"  # QUARK8S_TEAMS
 DEFAULT_GROUPS = "quark8s_users,quark8s_admins"
@@ -542,10 +545,10 @@ def registry_digest(repo: str, tag: str) -> str | None:
 
 
 def source_tag(*dirs: str) -> str:
-    """Content hash for a build context (12 hex chars, Go tests excluded)."""
+    """Content hash for a build context (12 hex chars, without Go tests and Python caches)."""
     h = hashlib.sha256()
     for f in sorted(f for d in dirs for f in (ROOT / d).rglob("*")):
-        if f.is_file() and not f.name.endswith("_test.go"):
+        if f.is_file() and not f.name.endswith("_test.go") and "__pycache__" not in f.parts:
             h.update(f.relative_to(ROOT).as_posix().encode() + b"\0" + f.read_bytes())
     return h.hexdigest()[:12]
 
@@ -788,9 +791,24 @@ def kind_values(chart: Path, images: dict[str, dict], workspaces: dict, ssh: tup
             "githubAppOrg": os.environ.get("QUARK8S_GITHUB_ORG") or "",
         },
     }
+    if chart == CHART:  # a published chart may be older than this setting
+        values["aws"] = {"enabled": True, "groups": AWS_GROUPS}
     if ssh:
         values["ssh"] = {"enabled": True, "mode": ssh[0], "host": ssh[1], "port": SSH_PORT}
     return values
+
+
+def helm_install(team: Team, release: str, chart: Path, values: dict, *args: str) -> None:
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
+        yaml.safe_dump(values, f)
+        f.flush()
+        run(["helm", "--kube-context", CONTEXT, "upgrade", "--install", release, str(chart), "-n", team.namespace,
+             *args, "-f", f.name, "--wait", "--timeout", "10m"], capture=True)  # fmt: skip
+
+
+def aws_values(image: dict) -> dict:
+    """charts/slipway-aws. Any account: here everyone is one person, who signs in to AWS as themselves."""
+    return {"images": {AWS_BROKER: image}, "replicas": 1, "groups": AWS_GROUPS, "allowedAccounts": ["*"]}
 
 
 def deploy_team(team: Team, chart: Path, values: dict, email: str | None, groups: str | None) -> None:
@@ -805,12 +823,7 @@ def deploy_team(team: Team, chart: Path, values: dict, email: str | None, groups
         email or (have[0] if have else default_email()),
         groups if groups is not None else (have[1] if have else DEFAULT_GROUPS),
     )
-    with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
-        yaml.safe_dump(values, f)
-        f.flush()
-        run(["helm", "--kube-context", CONTEXT, "upgrade", "--install", "slipway", str(chart), "-n", ns,
-             "-f", str(ROOT / "k8s/kind/values.yaml"), "-f", f.name, "--set-string", f"team={team.id}",
-             "--wait", "--timeout", "10m"], capture=True)  # fmt: skip
+    helm_install(team, "slipway", chart, values, "-f", str(ROOT / "k8s/kind/values.yaml"), "--set-string", f"team={team.id}")  # fmt: skip
     run(kc("-n", ns, "apply", "-f", str(ROOT / "k8s/kind/dev-sso.yaml")), capture=True)
     restart_sso(team)
 
@@ -837,6 +850,10 @@ def deploy_quark8s(
     slipway_platform.apply_teams(Cluster(CONTEXT), platform(found))
     for team in found:
         deploy_team(team, chart, values, email, groups)
+    if chart == CHART:
+        broker = aws_values(push_service(env, AWS_BROKER))
+        for team in found:  # after the gateway has made its tables
+            helm_install(team, "slipway-aws", AWS_CHART, broker)
     if ssh:
         console.print(f"SSH is {ssh[0]}: `just kind-ssh` serves it at {ssh[1]}:{SSH_PORT}")
     console.print(

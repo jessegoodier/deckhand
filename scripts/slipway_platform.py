@@ -485,7 +485,8 @@ def ssh_host_key() -> str:
 GENERATED = {  # charts/slipway's default Secret names
     "slipway-encryption": lambda: {"keys": f"k1:{base64.b64encode(secrets.token_bytes(32)).decode()}\n"},
     "slipway-postgres": lambda: {
-        f"{login}-password": password() for login in ("superuser", "gateway", "credentials", "ssh", "bedrock")
+        f"{login}-password": password()
+        for login in ("superuser", "gateway", "credentials", "ssh", "bedrock", "aws")
     },
     "ssh-gateway-host-key": lambda: {"host-key": ssh_host_key()},
 }
@@ -503,10 +504,65 @@ def create_secret(c: Cluster, namespace: str, name: str, data: dict[str, str]) -
     console.print(f"created Secret {namespace}/{name}")
 
 
+# Logins added to charts/slipway since its first release: a database made before one lacks it, and its password.
+ADDED_LOGINS = ("aws",)
+
+
+def missing_passwords(secret: dict) -> dict[str, str]:
+    """What to add to an existing slipway-postgres Secret. Never a key it has: the database knows those passwords."""
+    return {
+        f"{n}-password": password() for n in ADDED_LOGINS if f"{n}-password" not in secret.get("data", {})
+    }
+
+
+def login_sql(name: str, password_: str) -> str:
+    """psql input that makes a login unless it exists, and lets it into the team's database, whatever that is called."""
+    assert re.fullmatch(r"[a-z]+", name)
+    quoted = password_.replace("'", "''")
+    return (
+        f"SELECT format('CREATE ROLE {name} LOGIN PASSWORD %L', '{quoted}') "
+        f"WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{name}') \\gexec\n"
+        f"SELECT format('GRANT CONNECT ON DATABASE %I TO {name}', datname) FROM pg_database "
+        "WHERE NOT datistemplate AND datname <> 'postgres' \\gexec\n"
+    )
+
+
+def ensure_logins(c: Cluster, team: Team) -> None:
+    """Brings the bundled database's logins up to date. The chart's logins.sh runs only on an empty volume."""
+    ns = team.namespace
+    secret = c.json("-n", ns, "get", "secret", "slipway-postgres")
+    if new := missing_passwords(secret):
+        # With resourceVersion, a change by someone else in between is a conflict, not overwritten.
+        patch = {"metadata": {"resourceVersion": secret["metadata"]["resourceVersion"]}, "stringData": new}
+        c.run(
+            "-n",
+            ns,
+            "patch",
+            "secret",
+            "slipway-postgres",
+            "--patch-file=/dev/stdin",
+            stdin=json.dumps(patch),
+        )
+        console.print(f"added {', '.join(new)} to Secret {ns}/slipway-postgres")
+        secret = c.json("-n", ns, "get", "secret", "slipway-postgres")
+    if not c.exists("statefulset", "postgres", ns):
+        return  # not installed yet, or the team's own database
+    if c.out("-n", ns, "rollout", "status", "statefulset/postgres", "--timeout=120s")[0]:
+        console.print(
+            f"[yellow]{ns}: the database is not ready, so its logins were not checked. Run this again.[/]"
+        )
+        return
+    for name in ADDED_LOGINS:
+        value = base64.b64decode(secret["data"][f"{name}-password"]).decode()
+        c.run("-n", ns, "exec", "-i", "statefulset/postgres", "--", "psql", "-q", "-v", "ON_ERROR_STOP=1",
+              "-U", "postgres", "-d", "postgres", stdin=login_sql(name, value))  # fmt: skip
+
+
 def ensure_secrets(c: Cluster, team: Team, oidc: tuple[str, str] | None = None, *, sso: bool = True) -> None:
     for name, make in GENERATED.items():
         if not c.exists("secret", name, team.namespace):
             create_secret(c, team.namespace, name, make())
+    ensure_logins(c, team)
     if not sso or c.exists("secret", "slipway-oidc", team.namespace):
         return
     if not oidc:
@@ -697,6 +753,14 @@ def selftest() -> None:
         True,
     ]
     assert len(base64.b64decode(GENERATED["slipway-encryption"]()["keys"].split(":")[1])) == 32
+    # An older Secret gets only the passwords it lacks.
+    generated = GENERATED["slipway-postgres"]()
+    assert (
+        all(f"{n}-password" in generated for n in ADDED_LOGINS)
+        and missing_passwords({"data": generated}) == {}
+    )
+    assert set(missing_passwords({"data": {"gateway-password": "x"}})) == {"aws-password"}
+    assert "PASSWORD %L', 'it''s')" in login_sql("aws", "it's")
     parse(yaml.safe_load((ROOT / "platform.example.yaml").read_text()))
     console.print("[green]selftest passed[/]")
 

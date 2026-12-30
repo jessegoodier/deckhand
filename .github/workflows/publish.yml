@@ -41,6 +41,7 @@ jobs:
           - { service: workspace-gateway, chart: slipway }
           - { service: github-credential-provider, chart: slipway }
           - { service: bedrock-finops-proxy, chart: slipway-bedrock }
+          - { service: aws-credential-broker, chart: slipway-aws }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -126,7 +127,7 @@ jobs:
           echo "$GHCR_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           suffix=""
           [ "$GITHUB_REF" = refs/heads/main ] || suffix="-sha-${GITHUB_SHA:0:12}"
-          for name in slipway slipway-bedrock; do
+          for name in slipway slipway-bedrock slipway-aws; do
             version=$(sed -nE 's/^version: ([0-9.]+)$/\1/p' "charts/$name/Chart.yaml")$suffix
             app_version=$(sed -nE 's/^appVersion: "?([0-9.]+)"?.*/\1/p' "charts/$name/Chart.yaml")$suffix
             if .github/scripts/image-exists.sh "$REGISTRY/charts/$name:$version"; then

@@ -4,6 +4,7 @@
 **/README.md
 **/Containerfile
 # go build outputs
+aws-credential-broker/aws-credential-broker
 bedrock-finops-proxy/bedrock-finops-proxy
 github-credential-provider/github-credential-provider
 workspace-gateway/workspace-gateway

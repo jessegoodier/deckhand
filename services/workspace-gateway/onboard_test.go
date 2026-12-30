@@ -277,6 +277,20 @@ type fakeProv struct {
 	t3Refs     []actorRef // T3Pair targets, in order
 	deleted    []actorRef
 	deleteErr  error
+	aws        []string // AWSProfiles calls: "atespace/name broker: profile ..."
+	awsSkipped []string
+	awsErr     error
+}
+
+func (f *fakeProv) AWSProfiles(_ context.Context, ref actorRef, broker string, profiles []awsProfile) ([]string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	s := ref.atespace + "/" + ref.name + " " + broker + ":"
+	for _, p := range profiles {
+		s += " " + p.Name
+	}
+	f.aws = append(f.aws, s)
+	return f.awsSkipped, f.awsErr
 }
 
 func (f *fakeProv) Delete(_ context.Context, ref actorRef) error {

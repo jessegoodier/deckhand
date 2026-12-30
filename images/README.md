@@ -11,7 +11,7 @@ ubuntu:24.04@sha256:…            (pinned by digest)
     │                            hadolint, trivy, crane, sops, vault) and workspace tools (Go,
     │                            golangci-lint, goreleaser, Python 3.14, Java 21, Maven, protoc, buf, pnpm,
     │                            bun, zig, cargo-zigbuild), Rust (rustup)       (persona base)
-    ├── sre                      + Pi, AWS CLI, Google Cloud CLI, Azure CLI         (opt-in SRE persona)
+    ├── sre                      + Pi, Google Cloud CLI, Azure CLI                  (opt-in SRE persona)
     ├── frontend-dev             + yarn (mise), Playwright + Chromium/Firefox/WebKit
     ├── backend-dev              + Gradle, grpcurl (mise),
     │                              local PostgreSQL + Redis, psql/mysql/redis-cli
