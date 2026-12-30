@@ -67,7 +67,8 @@ jobs:
           ../../images/base/scripts/fetch-verified.sh \
             "https://github.com/golangci/golangci-lint/releases/download/v$v/golangci-lint-$v-linux-amd64.tar.gz" "$RUNNER_TEMP/golangci-lint.tgz"
           tar -xzf "$RUNNER_TEMP/golangci-lint.tgz" -C "$RUNNER_TEMP" --strip-components=1 "golangci-lint-$v-linux-amd64/golangci-lint"
-          "$RUNNER_TEMP/golangci-lint" run --config ../../.golangci.yml ./...
+          # The runners share the VM's /tmp, so without this a concurrent job's lock file fails the run.
+          "$RUNNER_TEMP/golangci-lint" run --allow-parallel-runners --config ../../.golangci.yml ./...
       # The tests that need PostgreSQL skip without TEST_DATABASE_URL. Each job has its own container, on a free port.
       - name: Start PostgreSQL
         id: db
