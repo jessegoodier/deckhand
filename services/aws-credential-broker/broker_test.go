@@ -138,13 +138,6 @@ func (r *rig) login() string {
 	return r.must("/v1/connect/login/finish", call{Connection: out.Connection, Code: fakeaws.Pasted(u.Query().Get("state"), fakeaws.Code)}).Connection
 }
 
-func (r *rig) sso() string {
-	r.t.Helper()
-	out := r.must("/v1/connect/sso/start", call{Label: "work", Region: "us-east-1", StartURL: "https://d-1234567890.awsapps.com/start/#/"})
-	r.aws.With(func(a *fakeaws.AWS) { a.Approved = true })
-	return r.must("/v1/connect/sso/poll", call{Connection: out.Connection}).Connection
-}
-
 const main_, lab = "acme-u-jane/workspace", "acme-u-jane/lab"
 
 func TestKey(t *testing.T) {

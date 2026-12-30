@@ -559,7 +559,7 @@ func (a awsRequest) connectedPath(id string) string {
 func (a awsRequest) connected(id string) {
 	c, _ := a.connection(id)
 	a.log("aws-sign-in", "ok", c.Kind+" "+c.Identity)
-	http.Redirect(a.w, a.r, a.connectedPath(id), http.StatusSeeOther) //nolint:gosec // a fixed path and an escaped id
+	http.Redirect(a.w, a.r, a.connectedPath(id), http.StatusSeeOther)
 }
 
 func (a awsRequest) profileForm(id, account, problem string) {

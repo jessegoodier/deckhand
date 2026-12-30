@@ -136,7 +136,8 @@ class Client:
     def __init__(self, team: Team, keys: Path, user: str = USER):
         self.team, self.user = team, user
         self.key = keys / f"{team.id}-{user}"
-        sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(self.key))
+        if not self.key.exists():  # a second Client for the same user keeps the first one's key
+            sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(self.key))
         self.web = Forward(team.namespace, "svc/dev-sso", 8080)
         self.ssh_port = Forward(team.namespace, "deployment/ssh-gateway", 2222)
         self.cookies = {"t4_notice": "3"}  # the first-visit notice (notice.go), read

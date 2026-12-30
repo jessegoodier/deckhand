@@ -21,10 +21,10 @@ import (
 // What the fake knows.
 const (
 	Account = "111122223333"
-	Other   = "444455556666" // Identity Center reaches it too
-	KeyID   = "AKIAIOSFODNN7EXAMPLE"
+	Other   = "444455556666"                             // Identity Center reaches it too
+	KeyID   = "AKIAIOSFODNN7EXAMPLE"                     //nolint:gosec // AWS's documented example
 	Secret  = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" //nolint:gosec // AWS's documented example
-	RootKey = "AKIAROOTODNN7EXAMPLE"
+	RootKey = "AKIAROOTODNN7EXAMPLE"                     //nolint:gosec // made up
 	Role    = "arn:aws:iam::" + Account + ":role/deploy" // sessions of at most 4 hours
 	Code    = "good-code"
 )

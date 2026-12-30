@@ -150,7 +150,7 @@ func (s *store) connection(ctx context.Context, user, id string) (connection, er
 }
 
 func (s *store) seal(c connection) ([]byte, error) {
-	b, err := json.Marshal(c.secret)
+	b, err := json.Marshal(c.secret) //nolint:gosec // sealed below, never stored or sent as it is
 	if err != nil {
 		return nil, err
 	}
