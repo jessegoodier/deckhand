@@ -86,6 +86,24 @@ func TestAcceptBobLicense(t *testing.T) {
 	}
 }
 
+// The page reloads itself while a workspace is created or updated: that must not untick the box, nor reload a POST's URL,
+// which has no page.
+func TestBobLicenseWhilePageRefreshes(t *testing.T) {
+	const email = "jane.doe@example.org"
+	reg := newMemRegistry(map[string]string{email: "jane-doe"})
+	g := newGateway("X-Forwarded-Email", reg, &fakeProv{}, 8080, &routerDialer{})
+	g.bob = &memAPIKeys{keys: map[string]string{}}
+	reg.ws[email].Status = statusCreating
+	page := onboardReq(g, http.MethodGet, settingsPath, email, "").Body.String()
+	if !strings.Contains(page, `http-equiv="refresh" content="3">`) || strings.Contains(page, `name="accept"`) || !strings.Contains(page, "once your workspace is ready") {
+		t.Errorf("creating: %s", page)
+	}
+	page = onboardReq(g, http.MethodPost, bobLicensePath, email, "https://t4.example").Body.String()
+	if !strings.Contains(page, `content="3;url=/quark8s/settings"`) {
+		t.Errorf("reloads the form's URL: %s", page)
+	}
+}
+
 // Workspaces that missed the push get it on their next traffic, once; nobody else's Bob is touched.
 func TestRefreshBobLicense(t *testing.T) {
 	prov := &fakeProv{}

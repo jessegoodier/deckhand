@@ -67,7 +67,7 @@ table.ws .act{text-align:right}table.ws .nw{white-space:nowrap}table.ws .btn{pad
 
 // onboardPage is /quark8s/settings: the setup steps in the order a new user follows them.
 var onboardPage = template.Must(template.New("p").Parse(pageHead + `<title>Settings · quark8s</title>
-{{if .Refresh}}<meta http-equiv="refresh" content="3">{{end}}
+{{if .Refresh}}{{if or .Notice .Error}}<meta http-equiv="refresh" content="3;url=/quark8s/settings">{{else}}<meta http-equiv="refresh" content="3">{{end}}{{end}}
 <style>` + wsTableCSS + `
 .pill.updating{color:var(--attention)}.pill.updating::before{animation:pulse 1.2s ease-in-out infinite}
 </style>{{.Nav}}` + settingsSide + `
@@ -145,10 +145,11 @@ GitHub account (connect GitHub for its noreply address).{{end}}</p>
 <li><a href="/quark8s/static/vendor/bob-license/non_ibm_license.txt" target="_blank" rel="noopener noreferrer" aria-label="non_ibm_license.txt (opens in a new tab)">non_ibm_license.txt&nbsp;↗</a></li>
 <li><a href="/quark8s/static/vendor/bob-license/notices.txt" target="_blank" rel="noopener noreferrer" aria-label="notices.txt (opens in a new tab)">notices.txt&nbsp;↗</a></li>
 </ul>
-{{if .BobLicenseAccepted.IsZero}}<form method="post" action="/quark8s/bob/license#bob"><input type="hidden" name="license" value="{{.BobLicense}}">
+{{if not .BobLicenseAccepted.IsZero}}<p class="row"><span class="pill ready">Accepted</span> <span class="muted">{{.BobLicenseAccepted.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>
+{{else if eq .Status "ready"}}<form method="post" action="/quark8s/bob/license#bob"><input type="hidden" name="license" value="{{.BobLicense}}">
 <label class="check"><input type="checkbox" name="accept" value="yes" required> I accept the IBM license agreement</label>
 <button class="btn primary">Accept</button></form>
-{{else}}<p class="row"><span class="pill ready">Accepted</span> <span class="muted">{{.BobLicenseAccepted.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
+{{else}}<p class="muted">You can accept it once your workspace is ready.</p>{{end}}
 </div>
 {{end}}
 <h3>Bob API key</h3>
