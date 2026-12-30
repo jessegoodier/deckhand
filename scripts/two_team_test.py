@@ -204,7 +204,16 @@ def workspace_ready(c: Client) -> None:
         (got := until(status, 400)) == "ready",
         got or c.http("/quark8s/settings")[1],
     )
-    code, body, headers = c.http("/quark8s/pair", {})
+
+    def pair() -> tuple[int, str, dict[str, str]] | None:
+        code, body, headers = c.http("/quark8s/pair", {})
+        location = headers.get("Location", "")
+        if location.startswith("/quark8s/workspaces/switch"):  # suspended: opening the switch page wakes it
+            c.http(location)
+            return None
+        return code, body, headers
+
+    code, body, headers = until(pair, 200) or (0, "still waking", {})
     need(
         f"{c.team.id}: pairing signs the browser in",
         code in (302, 303) and headers.get("Location") == "/",
