@@ -136,7 +136,8 @@ class Client:
     def __init__(self, team: Team, keys: Path, user: str = USER):
         self.team, self.user = team, user
         self.key = keys / f"{team.id}-{user}"
-        sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(self.key))
+        if not self.key.exists():  # a second Client for the same user keeps the first one's key
+            sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(self.key))
         self.web = Forward(team.namespace, "svc/dev-sso", 8080)
         self.ssh_port = Forward(team.namespace, "deployment/ssh-gateway", 2222)
         self.cookies = {"t4_notice": "3"}  # the first-visit notice (notice.go), read
@@ -505,6 +506,149 @@ def bedrock(a: Client, b: Client, keys: Path) -> None:
     )
 
 
+AWS_KEY = {
+    "key_id": "AKIAIOSFODNN7EXAMPLE",
+    "key_secret": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+}  # AWS's documented example; gitleaks:allow
+AWS_READ = (
+    "aws configure export-credentials --profile reader --format env-no-export | grep ^AWS_ACCESS_KEY_ID"
+)
+
+
+def aws_stub(team: Team, *, on: bool) -> None:
+    """The team's broker asks services/aws-credential-broker's fake AWS instead of AWS, or AWS again."""
+    ns, env = team.namespace, kind_module.docker_env(kind_module.local_docker())
+    values = kind_module.aws_values(kind_module.push_service(env, kind_module.AWS_BROKER))
+    manifest = (ROOT / "k8s/kind/aws-stub.yaml").read_text()
+    if on:
+        tag = kind_module.source_tag("services/aws-credential-broker", "services/shared")
+        image = f"{kind_module.REGISTRY}/fake-aws:{tag}"
+        source = "services/aws-credential-broker/cmd/fake-aws/Containerfile"
+        sh("docker", "build", "-q", "-f", str(ROOT / source), "-t", image, str(ROOT / "services"))
+        sh("docker", "push", "-q", image)
+        kc("-n", ns, "apply", "-f", "-", stdin=manifest.replace("AWS_STUB_IMAGE", image))
+        kc("-n", ns, "rollout", "status", "deployment/aws-stub", "--timeout=120s")
+        stub = {"podSelector": {"matchLabels": {"app": "aws-stub"}}}
+        values |= {
+            "testEndpoint": "http://aws-stub:8080",
+            "network": {"extraEgress": [{"to": [stub], "ports": [{"port": 8080, "protocol": "TCP"}]}]},
+        }
+    kind_module.helm_install(team, "slipway-aws", kind_module.AWS_CHART, values)
+    if not on:
+        kc("-n", ns, "delete", "--ignore-not-found", "-f", "-", stdin=manifest)
+
+
+def aws_page(c: Client, path: str, data: dict | None = None) -> str:
+    """The page after a request, following its redirect, without tags."""
+    code, body, headers = c.http(f"/quark8s/settings/aws{path}", data)
+    if code == 303:
+        code, body, headers = c.http(headers["Location"])
+    return f"{code} " + " ".join(re.sub(r"<style>.*?</style>|<[^>]+>", " ", body, flags=re.DOTALL).split())
+
+
+def aws_connection(c: Client, label: str) -> str:
+    """The id of a sign-in on the page."""
+    page = c.http("/quark8s/settings/aws")[1]
+    row = next((r for r in page.split("<tr>") if f"<b>{label}</b>" in r), "")
+    found = re.search(r"connection=([^\"&]+)", row)
+    return found[1] if found else ""
+
+
+def as_agent(command: str) -> str:
+    """command with PATH and mise's settings as agents have them, from the environment of a running one. A command over SSH
+    without a terminal has none of the image's mise tools."""
+    return (
+        "for e in /proc/[0-9]*/environ; do grep -qsz ^MISE_SHARED_INSTALL_DIRS= $e && break; done; "
+        "while IFS= read -rd '' v; do case $v in PATH=*|MISE_*) export \"$v\";; esac; done < $e; " + command
+    )
+
+
+def aws_access(c: Client) -> None:
+    """A user in quark8s_aws signs in each way, and only the workspace and the profiles they chose get credentials. Needs
+    aws_stub, and c signed in as someone in the group."""
+    if c.ssh("command -v workspace-aws-credentials")[0]:
+        console.print(
+            "[yellow]skipped: AWS access needs a workspace image after 0.4.25[/] (QUARK8S_IMAGES=local)"
+        )
+        return
+    who = c.team.id
+    code, text = c.ssh(as_agent("aws --version"))
+    check(f"{who}: the AWS CLI is in the workspace", code == 0 and text.startswith("aws-cli/2"), text)
+
+    page = aws_page(c, "/connect", {"kind": "key", "label": "Key", "region": "us-east-1", **AWS_KEY})
+    key = aws_connection(c, "Key")
+    need(f"{who}: an access key is saved", bool(key), page)
+    base = {"connection": key, "region": "us-east-1", "duration": "0"}
+    for name, access in (("reader", "read"), ("writer", "write")):
+        page = aws_page(c, "/profile", {**base, "name": name, "access": access})
+        need(f"{who}: profile {name} is added", f"Added {name}." in page, page)
+    code, text = c.ssh(as_agent(AWS_READ))
+    check(f"{who}: a profile that is off gives nothing", code != 0, text)
+
+    page = aws_page(c, "/workspace", {"workspace": "", "profile": "writer"})
+    check(f"{who}: a profile that can write needs agreement", "Nothing was changed" in page, page)
+    page = aws_page(c, "/workspace", {"workspace": "", "profile": "reader"})
+    need(f"{who}: the reader profile is turned on", "Saved. In a terminal" in page, page)
+    # The fake names credentials after the call that made them. A read-only profile of a key is a federation token.
+    got = settled(c, as_agent(AWS_READ), "AWS_ACCESS_KEY_ID=ASIAGETFEDERATIONTOKEN")
+    check(f"{who}: the workspace gets read-only credentials", got.count("ASIAGETFEDERATIONTOKEN") >= 3, got)
+    text = c.ssh("cat ~/.aws/config; env")[1]
+    check(
+        f"{who}: the key itself is not in the workspace",
+        AWS_KEY["key_secret"] not in text and AWS_KEY["key_id"] not in text,
+    )
+    code, text = c.ssh(
+        "workspace-aws-credentials \"$(sed -n 's/.*\\(http:[^ ]*\\).*/\\1/p' ~/.aws/config | head -1)\" writer"
+    )
+    check(
+        f"{who}: a profile that is off is refused by the broker",
+        code == 1 and "not on for this workspace" in text,
+        text,
+    )
+
+    page = aws_page(c, "/connect", {"kind": "sso", "label": "SSO", "region": "us-east-1", "start_url": "https://example.awsapps.com/start"})  # fmt: skip
+    check(f"{who}: Identity Center shows its code", "ABCD-EFGH" in page, page)
+    pending = re.search(r'name="connection" value="([^"]+)"', c.http("/quark8s/settings/aws/connect", {"kind": "sso", "label": "SSO", "region": "us-east-1", "start_url": "https://example.awsapps.com/start"})[1])  # fmt: skip
+    time.sleep(2)
+    page = aws_page(c, "/approve", {"connection": pending[1] if pending else ""})
+    check(f"{who}: Identity Center lists accounts", "111122223333" in page, page)
+    page = aws_page(c, "/profile", {"connection": aws_connection(c, "SSO"), "account": "111122223333", "role": "ReadOnlyAccess",
+                                    "access": "read", "name": "sso", "region": "us-east-1"})  # fmt: skip
+    check(f"{who}: an Identity Center profile is added", "Added sso." in page, page)
+    page = aws_page(c, "/workspace", {"workspace": "", "profile": "sso"})
+    code, text = c.ssh(as_agent(AWS_READ.replace("reader", "sso")))
+    check(f"{who}: and gives credentials", "ASIASSO" in text, f"{page} {text}")
+    code, text = c.ssh(as_agent(AWS_READ))
+    check(f"{who}: the profile turned off stops at once", code != 0, text)
+
+    for label in ("Key", "SSO"):
+        aws_page(c, "/disconnect", {"connection": aws_connection(c, label)})
+    code, text = c.ssh(as_agent(AWS_READ.replace("reader", "sso")))
+    left = kc("-n", c.team.namespace, "exec", "postgres-0", "--", "psql", "-U", "postgres", "-d", "slipway", "-Atc",
+              f"select count(*) from aws_connections where user_id = '{c.user}' and status <> 'pending'")  # fmt: skip
+    check(f"{who}: removing the sign-ins removes everything", code != 0 and left == "0", f"{left} {text}")
+
+
+def aws(a: Client, keys: Path) -> None:
+    """charts/slipway-aws in team a, against k8s/kind/aws-stub.yaml."""
+    page = a.http("/quark8s/settings/aws")
+    check(f"{a.team.id}: an admin outside the group is refused AWS", page[0] == 403, str(page[:2]))
+    ate("suspend", "actor", "workspace", "-a", a.atespace)  # room for another workspace on the one worker
+    kim = Client(a.team, keys, "kim")
+    aws_stub(a.team, on=True)
+    kind("as", "kim@example.org", f"{ADMIN},quark8s_aws", "--team", a.team.id)
+    try:
+        workspace_ready(kim)
+        save_ssh_key(kim)
+        aws_access(kim)
+    finally:
+        kim.down()
+        ate("suspend", "actor", "workspace", "-a", kim.atespace, check=False)
+        kind("as", f"{USER}@example.org", ADMIN, "--team", a.team.id)
+        aws_stub(a.team, on=False)
+        a.web.down()
+
+
 def up(teams: list[Team]) -> None:
     env = os.environ | {"QUARK8S_TEAMS": ",".join(t.id for t in teams), "QUARK8S_SSH": "vpn", "QUARK8S_SSH_HOST": "127.0.0.1"}  # fmt: skip
     r = subprocess.run([str(ROOT / "scripts/kind.py"), "up", "--email", f"{USER}@example.org", "--groups", ADMIN], env=env, capture_output=True, text=True, check=False)  # fmt: skip
@@ -579,6 +723,7 @@ def main() -> None:
                 independent_releases(a, b)
                 rebuilt_namespace(b, teams, Path(tmp) / "state")
                 bedrock(a, b, Path(tmp))
+                aws(a, Path(tmp))
                 add_team(clients, Client(Team("initech"), Path(tmp)))
         finally:
             for c in clients:

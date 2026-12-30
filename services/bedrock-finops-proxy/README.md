@@ -1,7 +1,7 @@
 # bedrock-finops-proxy
 
-Claude Code (Bedrock mode) in each user's Substrate actor calls Bedrock through this service. It is the only part of quark8s that
-uses AWS, and an add-on: one per team, from [charts/slipway-bedrock](../../charts/slipway-bedrock/values.yaml)
+Claude Code (Bedrock mode) in each user's Substrate actor calls Bedrock through this service. It has an AWS
+identity of the team's, and is an add-on: one per team, from [charts/slipway-bedrock](../../charts/slipway-bedrock/values.yaml)
 ([setup](../../docs/install.md#bedrock)). Its AWS side: `infra/terraform/envs/eks-quark8s-1/finops.tf`.
 
 ```

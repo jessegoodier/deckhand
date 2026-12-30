@@ -93,7 +93,7 @@ encryption:
   existingSecret: slipway-encryption
 
 # Secret existingSecret has gateway-password, credentials-password and ssh-password (with slipway-bedrock also
-# bedrock-password), and for the bundled database superuser-password.
+# bedrock-password, with slipway-aws aws-password), and for the bundled database superuser-password.
 postgres:
   existingSecret: slipway-postgres
   bundled: true
@@ -117,6 +117,7 @@ postgres:
     credentials: credentials
     ssh: ssh
     bedrock: bedrock
+    aws: aws
 
 # How browsers reach oauth2-proxy. TLS ends at the Gateway or Ingress controller.
 route:
@@ -163,3 +164,9 @@ bedrock:
   groups: [] # whose new workspaces may use Bedrock
   region: us-east-1
   defaultDailyLimitUsd: 10
+
+# AWS profiles in workspaces, which users set up at /quark8s/settings/aws. The slipway-aws add-on (its own chart) must be
+# installed too, with the same groups. The database needs the login postgres.users.aws first (docs/install.md "AWS").
+aws:
+  enabled: false
+  groups: [] # who may use it; admins only if they are in one

@@ -4,5 +4,5 @@ description: One team's slipway install. Agent workspaces on a cluster that runs
 type: application
 version: 0.1.14
 # Tag of workspace-gateway and github-credential-provider (.github/workflows/publish.yml builds them).
-appVersion: 0.1.2
+appVersion: 0.1.3
 kubeVersion: ">=1.37.0-0"

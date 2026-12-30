@@ -157,11 +157,15 @@ def team_probes(team: str, others: list[str]) -> list[Probe]:
     sso, sso_t = f"pod:{ns}/app=oauth2-proxy", f"pod:{ns}/app=oauth2-proxy:http"
     ssh = f"pod:{ns}/app=ssh-gateway"
     bedrock, bedrock_t = f"pod:{ns}/app=bedrock-finops-proxy", f"svc:{ns}/bedrock-proxy:8080"
+    broker, broker_t = f"pod:{ns}/app=aws-credential-broker", f"svc:{ns}/aws-credential-broker:8080"
+    broker_manage_t = f"svc:{ns}/aws-credential-broker:8443"
     postgres, postgres_t = f"pod:{ns}/app=postgres", f"pod:{ns}/app=postgres:5432"
     rows: list[Probe] = [
         (OUTSIDER, gateway_t, "deny", "gateway trusts identity headers; only oauth2-proxy may call it"),
         (OUTSIDER, creds_t, "deny", "GitHub tokens: only atenet-egress"),
         (OUTSIDER, bedrock_t, "deny", "Bedrock spend: only atenet-egress"),
+        (OUTSIDER, broker_t, "deny", "users' AWS credentials: only atenet-egress"),
+        (OUTSIDER, broker_manage_t, "deny", "AWS sign-ins: only the team's gateway"),
         (OUTSIDER, sso_t, "deny", "oauth2-proxy: only the edge (no SSO bypass from inside)"),
         (OUTSIDER, postgres_t, "deny", "the team's database: only the team's services"),
         (new, DNS, "allow", "namespace baseline: DNS"),
@@ -174,6 +178,8 @@ def team_probes(team: str, others: list[str]) -> list[Probe]:
         (WORKER, postgres_t, "deny", "default deny"),
         (EGRESS, creds_t, "allow", "credentials for workspaces; the provider checks the team"),
         (EGRESS, bedrock_t, "allow", "Bedrock for workspaces; the proxy checks the actor's token"),
+        (EGRESS, broker_t, "allow", "AWS credentials for workspaces; the broker checks the actor's token"),
+        (EGRESS, broker_manage_t, "deny", "a workspace must not manage AWS sign-ins"),
         (EGRESS, gateway_t, "deny", "a workspace must not reach a gateway"),
         (EGRESS, sso_t, "deny", "nor sign-in"),
         (EGRESS, postgres_t, "deny", "nor a database"),
@@ -187,6 +193,8 @@ def team_probes(team: str, others: list[str]) -> list[Probe]:
         (gateway, IMDS, "deny", "node credentials"),
         (gateway, creds_t, "deny", "not a client of the credential provider"),
         (gateway, bedrock_t, "deny", "not a client of the Bedrock proxy"),
+        (gateway, broker_manage_t, "allow", "a user's AWS sign-ins and profiles, over mTLS"),
+        (gateway, broker_t, "deny", "it never needs a workspace's AWS credentials"),
         (gateway, PROMETHEUS_T, "allow", "admin resources page"),
         (gateway, KSM, "deny", "Prometheus only, not what it scrapes"),
         (gateway, ATE_POSTGRES, "deny", "workspaces are managed through Substrate's API"),
@@ -198,6 +206,7 @@ def team_probes(team: str, others: list[str]) -> list[Probe]:
         (ssh, KUBE_API, "deny", "default deny"),
         (ssh, gateway_t, "deny", "the gateway trusts identity headers; only oauth2-proxy may call it"),
         (ssh, creds_t, "deny", "not a client of the credential provider"),
+        (ssh, broker_manage_t, "deny", "nor of the AWS credential broker"),
         # github-credential-provider: GitHub App key and user tokens.
         (creds, postgres_t, "allow", "the tokens it serves"),
         (creds, INTERNET, "allow", "GitHub API"),
@@ -213,6 +222,15 @@ def team_probes(team: str, others: list[str]) -> list[Probe]:
         (bedrock, KUBE_API, "deny", "default deny"),
         (bedrock, ATE_API, "deny", "default deny"),
         (bedrock, gateway_t, "deny", "default deny"),
+        # aws-credential-broker (charts/slipway-aws): users' sign-ins to AWS.
+        (broker, postgres_t, "allow", "the sign-ins it keeps"),
+        (broker, INTERNET, "allow", "AWS STS, sign-in and IAM Identity Center"),
+        (broker, INTERNET_80, "deny", "HTTPS only"),
+        (broker, IDP, "allow", "actor JWT JWKS"),
+        (broker, KUBE_API, "deny", "default deny"),
+        (broker, IMDS, "deny", "it has no AWS identity of its own, and must not find the node's"),
+        (broker, ATE_API, "deny", "default deny"),
+        (broker, gateway_t, "deny", "default deny"),
         # oauth2-proxy: SSO in front of the gateway.
         (sso, gateway_t, "allow", "its only upstream"),
         (sso, INTERNET, "allow", "OIDC provider"),
@@ -230,10 +248,11 @@ def team_probes(team: str, others: list[str]) -> list[Probe]:
     # Another team's namespace is out of reach for every service, whichever of them is compromised.
     for other in others:
         their = f"slipway-{other}"
-        for source in (gateway, creds, sso, ssh, bedrock, postgres):
+        for source in (gateway, creds, sso, ssh, bedrock, broker, postgres):
             for target in (
                 f"svc:{their}/workspace-gateway:8080",
                 f"svc:{their}/github-credential-provider:50051",
+                f"svc:{their}/aws-credential-broker:8443",
                 f"pod:{their}/app=postgres:5432",
                 f"pod:{their}/app=oauth2-proxy:http",
             ):

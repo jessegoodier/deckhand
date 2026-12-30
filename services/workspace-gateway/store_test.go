@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"shared/db"
 	"shared/db/dbtest"
 	"shared/sealed"
 )
@@ -48,7 +49,7 @@ func renderTemplates(dir string) error {
 			return err
 		}
 		s := strings.NewReplacer("CREDENTIAL_HOST", "acme.quark8s.internal", "BEDROCK_PROXY_HOST", "bedrock-proxy.slipway-acme.svc.cluster.local", // gitleaks:allow
-			"BEDROCK_REGION", "us-east-1", "CPU_MILLICORES", "4000", "MEMORY_BYTES", "6442450944", "ATESPACE", "acme-u-x").Replace(string(b))
+			"CLOUD_BROKER_HOST", "aws-credential-broker.slipway-acme.svc.cluster.local", "BEDROCK_REGION", "us-east-1", "CPU_MILLICORES", "4000", "MEMORY_BYTES", "6442450944", "ATESPACE", "acme-u-x").Replace(string(b))
 		out := map[string]string{f.Name(): s}
 		if f.Name() == "template.yaml" {
 			out = map[string]string{}
@@ -581,5 +582,25 @@ func TestRegistryWithoutBedrock(t *testing.T) {
 				t.Fatalf("extra: %+v %v", x, err)
 			}
 		}
+	}
+}
+
+// The SSH gateway runs these lookups with its own login, which reads only what db.go grants it.
+func TestSSHLoginMayLookUp(t *testing.T) {
+	pool, ctx := dbtest.New(t), context.Background()
+	dbtest.Exec(t, pool, `INSERT INTO users (id, email) VALUES ('jane', 'jane@example.org')`)
+	dbtest.Exec(t, pool, `INSERT INTO workspaces (user_id, name, atespace, actor, status, persona, orchestrator)
+		VALUES ('jane', '', 'acme-u-jane', 'workspace', 'ready', 'base', 't3'), ('jane', 'lab', 'acme-u-jane', 'lab', 'ready', 'base', 't3')`)
+	ssh := dbtest.As(t, pool, func(login string) db.Roles { return db.Roles{SSH: login} })
+	reg := &pgRegistry{db: ssh, team: "acme", limit: 10, now: time.Now}
+	owner, err := reg.LookupUser(ctx, "jane")
+	if err != nil || owner == nil {
+		t.Fatalf("LookupUser: %v %v", owner, err)
+	}
+	if x, err := reg.Extra(ctx, owner, "lab"); err != nil || x == nil {
+		t.Fatalf("Extra: %v %v", x, err)
+	}
+	if _, err := reg.SSHGroupsOff(ctx); err != nil {
+		t.Fatalf("SSHGroupsOff: %v", err)
 	}
 }

@@ -3,7 +3,7 @@
 # Users can add or override versions per project (`mise use go@…`); those land in ~/.local/share/mise.
 # Rust is not here: it is installed with rustup in the Containerfile (RUST_VERSION), because mise's rust backend writes
 # to ~/.rustup and ~/.cargo, which the durable home hides.
-# Not here on purpose: gcloud; kind, docker and podman (no container runtime in a gVisor actor; container builds run in CI).
+# Not here on purpose: gcloud and azure-cli (the SRE image has them); kind, docker and podman (no container runtime in a gVisor actor; container builds run in CI).
 [tools]
 # ---- IT tools: author and validate infra. The workspace has no cloud credentials by default ----
 kubectl = "1.38.0"
@@ -13,6 +13,7 @@ shellcheck = "0.12.0"
 hadolint = "2.18.0"
 trivy = "0.77.0"
 vault = "2.2.3"
+aws-cli = "2.44.8" # its credentials come from the user's profiles at /quark8s/settings/aws
 
 # ---- Workspace languages and build tools ----
 go = "1.27.5"

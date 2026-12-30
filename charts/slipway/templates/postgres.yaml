@@ -22,10 +22,16 @@ data:
     login {{ $pg.users.credentials }} "$(cat /run/passwords/credentials-password)"
     login {{ $pg.users.ssh }} "$(cat /run/passwords/ssh-password)"
     login {{ $pg.users.bedrock }} "$(cat /run/passwords/bedrock-password)"
+    if [ -s /run/passwords/aws-password ]; then # with the slipway-aws add-on
+      login {{ $pg.users.aws }} "$(cat /run/passwords/aws-password)"
+    fi
     psql -v ON_ERROR_STOP=1 -U postgres -d postgres \
       -c 'CREATE DATABASE {{ $pg.database }} OWNER {{ $pg.users.gateway }}' \
       -c 'REVOKE ALL ON DATABASE {{ $pg.database }} FROM PUBLIC' \
       -c 'GRANT CONNECT ON DATABASE {{ $pg.database }} TO {{ $pg.users.credentials }}, {{ $pg.users.ssh }}, {{ $pg.users.bedrock }}'
+    if [ -s /run/passwords/aws-password ]; then
+      psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c 'GRANT CONNECT ON DATABASE {{ $pg.database }} TO {{ $pg.users.aws }}'
+    fi
 ---
 apiVersion: v1
 kind: Service

@@ -3,7 +3,13 @@
 {{- .text
   | replace "CREDENTIAL_HOST" (printf "%s.quark8s.internal" .root.Values.team)
   | replace "BEDROCK_PROXY_HOST" (printf "bedrock-proxy.%s.svc.cluster.local" .root.Release.Namespace)
+  | replace "CLOUD_BROKER_HOST" (include "slipway.awsBroker" .root)
   | replace "BEDROCK_REGION" .root.Values.bedrock.region -}}
+{{- end }}
+
+{{/* The Service of the slipway-aws add-on. */}}
+{{- define "slipway.awsBroker" -}}
+aws-credential-broker.{{ .Release.Namespace }}.svc.cluster.local
 {{- end }}
 
 {{/*

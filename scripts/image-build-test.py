@@ -79,7 +79,6 @@ TLS_ENV = [
 TARGETS = ("base", "sre")
 SRE_VERSIONS_SCRIPT = """
 echo "pi=$(pi --version)"
-echo "aws=$(aws --version)"
 echo "gcloud=$(gcloud --version | head -1)"
 echo "az=$(az version --query '"azure-cli"' -o tsv)"
 """
@@ -103,6 +102,7 @@ echo "terraform=$(terraform version | head -1)"
 echo "python3=$(python3 --version)"
 echo "java=$(java -version 2>&1 | head -1)"
 echo "chrome=$(chrome --headless --no-sandbox --disable-dev-shm-usage --user-data-dir=/tmp/chrome-smoke --version)"
+echo "aws=$(aws --version)"
 echo "chrome-devtools-mcp=$(chrome-devtools-mcp --version)"
 """
 
@@ -275,9 +275,9 @@ def test_versions(image: str, v: dict[str, str], sre: bool) -> None:
     else:
         r = docker(
             "run", "--rm", f"--platform={PLATFORM}", "--entrypoint", "bash", image,
-            "-c", "command -v pi aws gcloud az",
+            "-c", "command -v pi gcloud az",
         )  # fmt: skip
-        check(r.stdout.strip() == "", "base omits Pi and the cloud CLIs", r.stdout.strip())
+        check(r.stdout.strip() == "", "base omits Pi and the Google and Azure CLIs", r.stdout.strip())
     check(
         got.get("chrome", "").startswith("Google Chrome for Testing"),
         "chrome runs headless",

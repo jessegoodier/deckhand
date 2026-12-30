@@ -14,6 +14,9 @@ import (
 type workspaceConfig struct {
 	Orchestrator string
 	Bedrock      bool
+	// AWS: an AWS profile is on for this workspace (aws.go), so it may reach the broker. Read from the profiles, never set
+	// with the rest, and not part of the template.
+	AWS bool
 }
 
 func (g *gateway) creationConfig(r *http.Request) (workspaceConfig, bool) {

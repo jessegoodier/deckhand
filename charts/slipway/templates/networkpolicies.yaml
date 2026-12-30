@@ -3,7 +3,8 @@
 # reaches another team's namespace.
 #
 #   oauth2-proxy               from the route's pods; to workspace-gateway and the issuer
-#   workspace-gateway          from oauth2-proxy; to atenet-router, ate-api, Prometheus, postgres, the issuer and GitHub
+#   workspace-gateway          from oauth2-proxy; to atenet-router, ate-api, Prometheus, postgres, the issuer, GitHub
+#                              and, with the slipway-aws add-on, aws-credential-broker (its own chart has its policy)
 #   github-credential-provider from atenet-egress; to postgres and GitHub
 #   ssh-gateway                from ssh.from; to atenet-router and postgres
 #   postgres                   from the services above and postgres-backup; to nothing
@@ -60,6 +61,14 @@ spec:
             matchLabels: { app: ate-api-server }
       ports:
         - { port: 443, protocol: TCP }
+    {{- if $v.aws.enabled }}
+    # Users' AWS sign-ins and profiles, over mTLS. Workspaces use its other port, through atenet-egress.
+    - to:
+        - podSelector:
+            matchLabels: { app: aws-credential-broker }
+      ports:
+        - { port: 8443, protocol: TCP }
+    {{- end }}
     {{- if $v.gateway.prometheusUrl }}
     - to:
         {{- toYaml $v.network.prometheus | nindent 8 }}
@@ -166,6 +175,9 @@ spec:
                   {{- end }}
                   {{- if $v.bedrock.enabled }}
                   - bedrock-finops-proxy
+                  {{- end }}
+                  {{- if $v.aws.enabled }}
+                  - aws-credential-broker
                   {{- end }}
                   {{- if $v.postgres.backup.enabled }}
                   - postgres-backup

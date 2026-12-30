@@ -1,0 +1,12 @@
+# Tests only (scripts/two_team_test.py). Build: docker build -f services/aws-credential-broker/cmd/fake-aws/Containerfile services
+FROM --platform=$BUILDPLATFORM registry.access.redhat.com/hi/go:1.27.5-builder-1798085370@sha256:7e1ee5de46eec7615da55ea1725edb8b617c756b967d372dfb31db96df55233b AS build
+WORKDIR /src
+COPY shared shared
+COPY aws-credential-broker aws-credential-broker
+RUN cd aws-credential-broker && CGO_ENABLED=0 go build -trimpath -o /out/fake-aws ./cmd/fake-aws
+
+FROM registry.access.redhat.com/hi/static:latest-1797292096@sha256:a40de62106cb9a119a7877dd1ebfa91ba7a3e6f1b300ee6cb299eaa48e348d3d
+COPY --from=build /out/fake-aws /fake-aws
+USER 65532:65532
+EXPOSE 8080
+ENTRYPOINT ["/fake-aws"]

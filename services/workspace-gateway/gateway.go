@@ -47,6 +47,8 @@ type gateway struct {
 	appHost       string        // APP_WORKSPACE_HOST: where the Quark apps reach the workspace; "": no app pairing
 	personas      *personaSet   // what an admin may pick when creating a workspace (persona.go)
 	bedrockGroups adminGroups   // only these SSO groups may provision Bedrock access
+	aws           *awsAccess    // nil: no AWS page (aws.go)
+	awsGroups     adminGroups   // WORKSPACE_AWS_GROUPS: only these SSO groups may use it; admins are not in it by themselves
 	team          team.ID       // this install's team (TEAM): every atespace it acts on is <team>-u-<user>
 	teams         teams         // SSO group -> persona for new workspaces (persona.go); none: personas.def
 	groupsHeader  string        // set by oauth2-proxy, like emailHeader
@@ -347,7 +349,12 @@ func (g *gateway) mayUseExtraWorkspaces(r *http.Request) bool {
 // unset upstream) leaves the stored groups alone: oauth2-proxy only lets in users who are in an allowed group.
 func (g *gateway) noteGroups(ws *workspace, r *http.Request) {
 	groups := g.storedGroups(r)
-	if ws == nil || groups == "" || groups == ws.Groups {
+	if ws == nil || groups == ws.Groups {
+		return
+	}
+	// No groups: the header may just be missing, so keep the ones on record. Not an AWS one: the broker goes by the
+	// record (aws.go), and someone who lost their last group must lose AWS with it.
+	if groups == "" && !g.awsGroups.member([]string{ws.Groups}) {
 		return
 	}
 	go func() {

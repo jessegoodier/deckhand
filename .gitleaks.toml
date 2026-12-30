@@ -36,3 +36,9 @@ description = "Synthetic Quark pairing token"
 condition = "AND"
 paths = ['^services/workspace-gateway/(onboard|ui)_test\.go$']
 regexes = ['^Tok3n-abc_12$']
+
+[[allowlists]]
+description = "Literal placeholder that egress replaces with the workspace's token"
+condition = "AND"
+paths = ['^images/base/rootfs/usr/local/bin/workspace-aws-credentials$']
+regexes = ['^placeholder$']

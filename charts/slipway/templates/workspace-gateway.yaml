@@ -119,6 +119,12 @@ spec:
             - { name: DB_BEDROCK_ROLE, value: {{ $v.postgres.users.bedrock | quote }} }
             - { name: DEFAULT_DAILY_LIMIT_USD, value: {{ $v.bedrock.defaultDailyLimitUsd | quote }} }
             {{- end }}
+            {{- if $v.aws.enabled }}
+            - { name: WORKSPACE_AWS_ENABLED, value: "true" }
+            - { name: WORKSPACE_AWS_GROUPS, value: {{ join "," $v.aws.groups | quote }} }
+            - { name: CLOUD_BROKER_HOST, value: {{ include "slipway.awsBroker" . }} }
+            - { name: DB_CLOUD_ROLE, value: {{ $v.postgres.users.aws | quote }} }
+            {{- end }}
           lifecycle: # let the route drop this endpoint before the listener closes
             preStop: { sleep: { seconds: 5 } }
           startupProbe: # the database may be starting too, and the first replica migrates it

@@ -6,7 +6,7 @@
 """Push your own builds of slipway's images to your own registry, and print the Helm values that use them.
 
 workspaces  workspace/base and workspace/sre, as scripts/image-build-test.py built and tested them.
-services    Builds workspace-gateway, github-credential-provider and bedrock-finops-proxy from this checkout, for --platform.
+services    Builds workspace-gateway, github-credential-provider and the add-ons' services from this checkout, for --platform.
 
 A tag that exists is never pushed again. Log in to the registry first; for Amazon ECR, `just ecr-login`. Substrate pulls
 workspace images without a login (on EKS, with one for ECR), so any other registry must serve those publicly.
@@ -24,7 +24,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SERVICES = ("workspace-gateway", "github-credential-provider", "bedrock-finops-proxy")
+SERVICES = (
+    "workspace-gateway",
+    "github-credential-provider",
+    "bedrock-finops-proxy",
+    "aws-credential-broker",
+)
 
 
 def run(*cmd: str) -> None:
@@ -89,7 +94,9 @@ def main() -> int:
                 f"      digest: {digest(remote)}",
             ]
     else:
-        lines = ["images: # bedrock-finops-proxy's belongs in charts/slipway-bedrock's values"]
+        lines = [
+            "images: # bedrock-finops-proxy's and aws-credential-broker's belong in their add-ons' values"
+        ]
         for name in SERVICES:
             remote = f"{name_in(a.registry, a.kind, name)}:{source_tag(name)}"
             if not digest(remote):

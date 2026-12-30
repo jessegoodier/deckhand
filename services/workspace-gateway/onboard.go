@@ -42,6 +42,7 @@ const settingsSide = `
 {{if .Anthropic}}<a href="/quark8s/settings#anthropic"><span class="step">7</span>Claude{{if not .AnthropicKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
 {{if .OpenAI}}<a href="/quark8s/settings#openai"><span class="step">8</span>Codex{{if not .OpenAIKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
 {{if and .Idle (eq .Status "ready")}}<a href="/quark8s/settings#idle">Idle pause</a>{{end}}
+{{if .AWS}}<h3>Cloud</h3><a href="/quark8s/settings/aws">AWS</a>{{end}}
 {{if .Advanced}}<h3>Advanced settings</h3>
 {{if .SSHNav}}<a href="/quark8s/settings/advanced#ssh">SSH</a>{{end}}
 {{if .AppPairing}}<a href="/quark8s/settings/advanced#apps">Pair mobile app</a>{{end}}
@@ -446,6 +447,7 @@ type onboardView struct {
 	AnthropicKeySaved                 time.Time // zero: no key saved
 	OpenAI                            bool      // per-user OpenAI API keys are on (openai.go)
 	OpenAIKeySaved                    time.Time // zero: no key saved
+	AWS                               bool      // may open /quark8s/settings/aws (aws.go)
 	Nav                               template.HTML
 
 	DesktopLink       string         // one-time pairing link for the Quark apps
@@ -539,6 +541,7 @@ type settingsResponse struct {
 	extras       bool   // the user may use extra workspaces (mayUseExtraWorkspaces)
 	advancedPage bool   // render the advanced page, not /quark8s/settings
 	currentExtra string // the extra workspace this browser is switched to, "" = main
+	aws          bool   // the user may use AWS (mayUseAWS)
 	groups       string // the request's recorded SSO groups (storedGroups, persona.go), for the SSH switches
 }
 
@@ -559,7 +562,11 @@ func (g *gateway) onboard(w http.ResponseWriter, r *http.Request, email string) 
 		current = currentExtra(r)
 	}
 	w = settingsResponse{w, admin, extras, advancedRoutes[r.URL.Path], current,
-		g.storedGroups(r)}
+		g.mayUseAWS(r), g.storedGroups(r)}
+	if r.URL.Path == awsPath || strings.HasPrefix(r.URL.Path, awsPath+"/") {
+		g.serveAWS(w, r, email)
+		return
+	}
 	switch {
 	case (r.URL.Path == setupPath || r.URL.Path == settingsPath || r.URL.Path == dashboardPath) && r.Method == http.MethodGet && !noticeAcked(r):
 		showFirstVisitNotice(w)
@@ -660,7 +667,7 @@ func (g *gateway) renderNotice(w http.ResponseWriter, email string, ws *workspac
 
 func (g *gateway) renderView(w http.ResponseWriter, email string, ws *workspace, v onboardView) {
 	sr, _ := w.(settingsResponse)
-	v.Email, v.Advanced, v.CurrentExtra = email, sr.admin, sr.currentExtra
+	v.Email, v.Advanced, v.CurrentExtra, v.AWS = email, sr.admin, sr.currentExtra, sr.aws
 	v.AppPairing, v.SSHMode = g.appHost != "" && (ws == nil || ws.Orchestrator == "" || ws.Orchestrator == "quark"), g.sshMode
 	v.SSHNav = g.sshOn() && sr.admin
 	if v.SSHShown = v.SSHNav && sr.advancedPage; v.SSHShown {

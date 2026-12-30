@@ -1,7 +1,7 @@
 package sealed
 
 // The purposes values are sealed for. workspace-gateway seals and github-credential-provider opens, so both use these.
-// The API key ones are also api_keys.kind.
+// aws-credential-broker does both for the AWS one. The API key ones are also api_keys.kind.
 const (
 	GitHubToken   = "github-user-token" //nolint:gosec // names, not credentials, as all of these
 	GitHubApp     = "github-app-config"
@@ -12,4 +12,5 @@ const (
 	OpenRouterKey = "openrouter-api-key"
 	AnthropicKey  = "anthropic-api-key"
 	OpenAIKey     = "openai-api-key"
+	AWSConnection = "aws-connection"
 )

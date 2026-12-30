@@ -30,7 +30,8 @@ Why quark8s is split the way it is. To install it, see [install.md](install.md).
 | `infra/terraform` (optional) | Cluster | Terraform | AWS only: VPC, EKS, RDS, S3, ECR, DNS, load balancer |
 | Platform | Cluster | `just platform` | Substrate, WorkerPool, cluster NetworkPolicies, shared Gateway, team list |
 | `charts/slipway` | Team | Helm or Argo CD | Gateway, credential provider, oauth2-proxy, Postgres, optional SSH, route, NetworkPolicies |
-| `charts/slipway-bedrock` (optional) | Team | Helm or Argo CD | `bedrock-finops-proxy`. The only chart that uses AWS |
+| `charts/slipway-bedrock` (optional) | Team | Helm or Argo CD | `bedrock-finops-proxy`, which uses the team's AWS identity |
+| `charts/slipway-aws` (optional) | Team | Helm or Argo CD | `aws-credential-broker`, which keeps users' own AWS sign-ins |
 
 Substrate has no Helm chart: its `ate-setup` tool installs it. The platform layer therefore stays a script that reads
 one file, and Argo CD manages only the team charts.
@@ -107,8 +108,9 @@ Each service has its own login:
 | `credentials` | Read and refresh GitHub tokens, read API keys |
 | `ssh` | Read only, without encrypted columns |
 | `bedrock` | Read limits, write spend and activity |
+| `aws` | Keep AWS sign-ins and profiles, read which workspace has which |
 
-Only the gateway and credential provider mount the encryption key.
+Only the gateway, the credential provider and the AWS credential broker mount the encryption key.
 
 The gateway runs migrations at startup under an advisory lock, and its leader replica deletes expired rows.
 

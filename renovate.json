@@ -106,7 +106,25 @@
       ]
     },
     {
-      "description": "Every service image copies services/shared, so both charts",
+      "description": "The same for the AWS credential broker's chart",
+      "matchFileNames": ["services/aws-credential-broker/**"],
+      "bumpVersions": [
+        {
+          "name": "slipway-aws version",
+          "filePatterns": ["charts/slipway-aws/Chart.yaml"],
+          "matchStrings": ["\\nversion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
+          "bumpType": "patch"
+        },
+        {
+          "name": "slipway-aws appVersion",
+          "filePatterns": ["charts/slipway-aws/Chart.yaml"],
+          "matchStrings": ["\\nappVersion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
+          "bumpType": "patch"
+        }
+      ]
+    },
+    {
+      "description": "Every service image copies services/shared, so every chart",
       "matchFileNames": ["services/shared/**"],
       "bumpVersions": [
         {
@@ -130,6 +148,18 @@
         {
           "name": "slipway-bedrock appVersion",
           "filePatterns": ["charts/slipway-bedrock/Chart.yaml"],
+          "matchStrings": ["\\nappVersion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
+          "bumpType": "patch"
+        },
+        {
+          "name": "slipway-aws version",
+          "filePatterns": ["charts/slipway-aws/Chart.yaml"],
+          "matchStrings": ["\\nversion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
+          "bumpType": "patch"
+        },
+        {
+          "name": "slipway-aws appVersion",
+          "filePatterns": ["charts/slipway-aws/Chart.yaml"],
           "matchStrings": ["\\nappVersion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         }

@@ -15,7 +15,7 @@ locals {
   ecr_repos = !var.enable_ecr ? toset([]) : toset(concat(
     [for n in local.substrate_images : "substrate/${n}"],
     [for n in ["base", "agents", "sre", "frontend-dev", "backend-dev", "sre-ops"] : "workspace/${n}"],
-    [for n in ["workspace-gateway", "bedrock-finops-proxy", "github-credential-provider"] : "platform/${n}"],
+    [for n in ["workspace-gateway", "bedrock-finops-proxy", "github-credential-provider", "aws-credential-broker"] : "platform/${n}"],
   ))
 }
 

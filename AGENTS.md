@@ -6,7 +6,7 @@ Design and reasons: docs/multi-team-helm.md. Installing: docs/install.md.
 
 - **`charts/slipway` is one team.** It creates only namespaced objects, never generates a Secret, and neither it nor the services
   it runs may use a cloud provider. `scripts/chart_test.py` enforces this. AWS belongs in `charts/slipway-bedrock`,
-  `services/bedrock-finops-proxy`, `infra/terraform` and the recipes that use Terraform's outputs.
+  `services/bedrock-finops-proxy`, `charts/slipway-aws`, `services/aws-credential-broker`, `infra/terraform` and the recipes that use Terraform's outputs.
 - **`scripts/slipway_platform.py` is the cluster**: Substrate, team registration, the worker pool and cluster NetworkPolicies,
   from `platform.yaml`. Anything cluster-scoped goes there, not in a chart.
 - **Every name that Substrate shares across the cluster comes from the team id**: namespace, atespace, credential host, SPIFFE id.
@@ -58,6 +58,10 @@ Every page quark8s serves itself (settings, admin, notices, errors, anything new
   users (`quark8s_users`) is TBD; don't widen or drop that gate until it is decided.
 - **Extra workspaces** that already exist (listing, opening, updating, deleting) follow `mayUseExtraWorkspaces`
   (`extraWorkspaceAccess`, persona.go): admins, plus `MULTI_WORKSPACE_GROUPS` (`multiWorkspaceGroups` in the chart). Code that lists or acts on a user's workspaces must handle more than one for any user, not only admins.
+- **AWS** (`/quark8s/settings/aws`, services/workspace-gateway/aws.go) is for `aws.groups` only; being an admin is not enough.
+  A profile is off in every workspace until its user turns it on, and one that can write needs their agreement for each
+  workspace. The rules are in services/aws-credential-broker/policy.go, which decides again on every request. Long-term AWS
+  secrets never enter a workspace.
 - **Dashboard** (`/quark8s/dashboard`, where `/quark8s` lands): each workspace's orchestrator, tools, persona and version, and a self-service
   update to the version its persona pins (services/workspace-gateway/dashboard.go). Its notes come from
   `charts/slipway/files/workspaces/changelog.yaml` (drafted by `scripts/image-changelog.py` in each image bump; edit it for users)
@@ -183,6 +187,8 @@ CI scans Git history. Run that scan locally with `uvx pre-commit run gitleaks-hi
   browser's isn't there, it opened another address or port. T3 Code running on the same machine (its own port, or the
   tailnet name without quark8s's port) shows its own `/pair` page; the gateway sends only T3 workspaces to `/pair`, always
   with a `#token`.
+- **AWS** is installed with this checkout's chart, for the group `quark8s_aws`: add it to `QUARK8S_GROUPS`. dev-sso has no login,
+  so with `QUARK8S_LISTEN=all` whoever reaches the port can use the AWS sign-ins you make there.
 - **Everyone is one identity** (`QUARK8S_EMAIL`), so a workspace made while testing is the user's: they get no orchestrator
   choice. Test as someone else (`just kind-as`, then switch back), or say what you left.
 - `kind-monitoring` downloads its chart from GitHub on every run. A timeout there is the network; run it again.

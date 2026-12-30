@@ -269,7 +269,7 @@ def selftest() -> None:
         ),
         (Pin(base, "go", "1.27.5"), "opt/mise/installs/golangci-lint/2.16.0/golangci-lint", False),
         (
-            Pin(ROOT / "images/base/sre/mise.toml", "aws-cli", "2.43.5"),
+            Pin(base, "aws-cli", "2.43.5"),
             "/opt/mise/installs/aws-cli/2.43.5/aws/dist/setuptools",
             True,
         ),

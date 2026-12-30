@@ -208,6 +208,7 @@ func (g *gateway) recordsGroup(group string) bool {
 		g.admins,        // who is an admin
 		g.multi,         // who may use extra workspaces
 		g.bedrockGroups, // who may use Bedrock
+		g.awsGroups,     // who may use AWS
 	} {
 		if named[group] {
 			return true

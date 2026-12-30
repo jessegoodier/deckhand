@@ -22,6 +22,7 @@ flowchart LR
         Cred["github-credential-provider"]
         DB[("PostgreSQL<br/>users, workspaces, sealed tokens, spend")]
         FinOps["bedrock-finops-proxy<br/>(slipway-bedrock add-on)"]
+        Broker["aws-credential-broker<br/>(slipway-aws add-on)"]
     end
 
     subgraph Substrate["ate-system · Agent Substrate"]
@@ -50,9 +51,11 @@ flowchart LR
     Pair --> SSHD
     Actor --> Egress
     Egress --> FinOps --> Bedrock
+    Egress --> Broker --> STS["AWS STS, sign-in,<br/>IAM Identity Center"]
+    GW --> Broker
     Egress <--> Cred
     GW --> API
-    GW & FinOps & Cred & SSHGW --> DB
+    GW & FinOps & Broker & Cred & SSHGW --> DB
     API --> State & S3
 ```
 
@@ -62,6 +65,7 @@ Also in the cluster: Prometheus/Grafana (`k8s/platform/monitoring`, `just monito
 | -------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | workspace-gateway          | SSO identity → workspace, reverse proxy, onboarding, admin pages, idle and eviction suspend | [README](../services/workspace-gateway/README.md)          |
 | bedrock-finops-proxy       | Verifies the actor JWT, enforces daily quotas, meters spend, signs Bedrock calls            | [README](../services/bedrock-finops-proxy/README.md)       |
+| aws-credential-broker      | Keeps users' AWS sign-ins and gives their workspaces temporary credentials                  | [README](../services/aws-credential-broker/README.md)      |
 | github-credential-provider | Substrate CredentialProvider: GitHub App user token and Bob key for egress injection        | [README](../services/github-credential-provider/README.md) |
 | Agent Substrate            | Actors, router, egress gateway, snapshots                                                   | [k8s/substrate](../k8s/substrate/README.md)                |
 | Workspace images           | `base` and `sre` images, personas                                                        | [images](../images/README.md)                              |
@@ -272,6 +276,8 @@ Three layers, each enough on its own for the hops that matter:
 | gateway → Prometheus :9090                 | plain HTTP (network)                         | NetworkPolicy (only Grafana and the gateway; read-only metrics)                                                      |
 | atenet-egress → github-credential-provider | mTLS                                       | podidentity cert pinned to atenet-egress                                                                             |
 | atenet-egress → bedrock-finops-proxy       | plain HTTP (network)                         | actor JWT                                                                                                            |
+| atenet-egress → aws-credential-broker      | plain HTTP (network)                         | actor JWT                                                                                                            |
+| gateway → aws-credential-broker            | mTLS                                       | podidentity cert pinned to the team's gateway                                                                        |
 | services → the team's bundled PostgreSQL   | plain (network)                            | password per service + NetworkPolicy |
 | services → an external PostgreSQL          | TLS `verify-full`                          | password per service |
 | ate-api-server → RDS                       | TLS `verify-full`                          | password                                                                                                             |
@@ -285,7 +291,7 @@ second CA, and sidecars can't run inside gVisor actors anyway.
 
 | Store | What | Owner |
 | --- | --- | --- |
-| The team's PostgreSQL | Users, workspaces, request log, Bedrock spend; GitHub tokens, API keys and SSH keys encrypted with the team's key | workspace-gateway owns the schema ([0001_init.sql](../services/shared/db/migrations/0001_init.sql)); each service has a login limited to what it needs ([db.go](../services/shared/db/db.go)) |
+| The team's PostgreSQL | Users, workspaces, request log, Bedrock spend; GitHub tokens, API keys, AWS sign-ins and SSH keys encrypted with the team's key | workspace-gateway owns the schema ([0001_init.sql](../services/shared/db/migrations/0001_init.sql)); each service has a login limited to what it needs ([db.go](../services/shared/db/db.go)) |
 | The team's Secrets | Encryption key, database passwords, OIDC client, GitHub App, SSH host key | `just team-secrets`, or your secret tool |
 | Snapshot storage | Workspaces' files and memory | Substrate |
 | Substrate's PostgreSQL | Which workspace is where | Substrate |

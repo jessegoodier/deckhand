@@ -53,7 +53,7 @@ func Open(ctx context.Context) (*pgxpool.Pool, error) {
 }
 
 // Roles are the logins beside the gateway's own, which owns the schema. Empty: not used.
-type Roles struct{ Credentials, SSH, Bedrock string }
+type Roles struct{ Credentials, SSH, Bedrock, AWS string }
 
 // grant is one thing a login may do. An empty columns means the whole table.
 type grant struct{ privilege, columns, table string }
@@ -73,9 +73,11 @@ var (
 		{"SELECT", "", "users"},
 		{"SELECT", "", "workspaces"},
 		{"SELECT", "", "ssh_groups_off"},
+		{"SELECT", "", "bob_licenses"}, // the user lookup it shares with workspace-gateway reads it
 		{"SELECT", "subject, manual_fingerprints, github_pull, github_fingerprints, total, updated, synced, pending", "ssh_keys"},
 		{"SELECT", "user_id, kind, saved", "api_keys"},
 		{"SELECT", "user_id, login, github_id", "github_tokens"},
+		{"SELECT", "user_id, workspace", "aws_workspace_profiles"}, // the registry's lookup says whether a workspace has any
 	}
 	// bedrock-finops-proxy reads a user's limit and records spend.
 	bedrockGrants = []grant{
@@ -83,6 +85,17 @@ var (
 		{"SELECT, INSERT, UPDATE", "", "bedrock_spend"},
 		{"SELECT, INSERT, UPDATE", "", "bedrock_activity"},
 		{"INSERT", "", "bedrock_ledger"},
+	}
+	// aws-credential-broker keeps users' AWS sign-ins and says what a workspace gets. It cannot turn a profile on for a
+	// workspace: only the gateway, where the user clicked, does that.
+	awsGrants = []grant{
+		{"SELECT", "id, email, sso_seen, sso_groups", "users"},
+		{"SELECT", "user_id, name, atespace, actor", "workspaces"},
+		{"SELECT, INSERT, DELETE", "", "aws_connections"},
+		{"UPDATE", "status, identity, account, label, ciphertext, disconnect_at, version, lease_until", "aws_connections"},
+		{"SELECT, INSERT", "", "aws_profiles"},
+		{"SELECT", "", "aws_workspace_profiles"},
+		{"INSERT", "", "requests"},
 	}
 )
 
@@ -140,7 +153,7 @@ func applyGrants(ctx context.Context, tx pgx.Tx, roles Roles) error {
 	for _, r := range []struct {
 		role   string
 		grants []grant
-	}{{roles.Credentials, credentialsGrants}, {roles.SSH, sshGrants}, {roles.Bedrock, bedrockGrants}} {
+	}{{roles.Credentials, credentialsGrants}, {roles.SSH, sshGrants}, {roles.Bedrock, bedrockGrants}, {roles.AWS, awsGrants}} {
 		if r.role == "" {
 			continue
 		}
