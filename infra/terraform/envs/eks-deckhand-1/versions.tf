@@ -4,12 +4,12 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.73"
+      version = "~> 6.75"
     }
     # ephemeral "random_password" (3.7+): DB passwords never enter state or plan files.
     random = {
       source  = "hashicorp/random"
-      version = "~> 3.7"
+      version = "~> 3.9"
     }
   }
 
