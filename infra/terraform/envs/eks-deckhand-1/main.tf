@@ -23,7 +23,7 @@ locals {
 
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
-  version = "~> 6.7"
+  version = "~> 6.9"
 
   name = var.cluster_name
   cidr = var.vpc_cidr
@@ -47,7 +47,7 @@ moved {
 
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
-  version = "~> 21.29"
+  version = "~> 21.31"
   count   = var.hibernate ? 0 : 1
 
   name               = var.cluster_name
@@ -174,7 +174,7 @@ module "eks" {
 
 module "ebs_csi_pod_identity" {
   source  = "terraform-aws-modules/eks-pod-identity/aws"
-  version = "~> 2.11"
+  version = "~> 2.12"
 
   name                      = "${var.cluster_name}-ebs-csi-controller"
   attach_aws_ebs_csi_policy = true

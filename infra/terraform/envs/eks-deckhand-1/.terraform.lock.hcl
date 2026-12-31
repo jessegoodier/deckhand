@@ -3,10 +3,23 @@
 
 provider "registry.terraform.io/hashicorp/aws" {
   version     = "6.75.0"
-  constraints = ">= 6.0.0, >= 6.28.0, >= 6.59.0, ~> 6.73"
+  constraints = ">= 6.0.0, >= 6.28.0, >= 6.59.0, ~> 6.75"
   hashes = [
     "h1:/FPftqWq3R9DtdAAJ4i5E9xT6H8i1VIrvueU4alm0EY=",
+    "h1:3dkA82FjnCJrdTHxpE5Dwzn6JTvjtBNsZIt6O2TWmJ4=",
+    "h1:7+ATPslDokcZiYHJo2aRjb0y3TVIU0isGXuPGhIEUXg=",
+    "h1:CvAVSOrC7tbUjBe38XVxNX4SVCbXTBmoHfDsJaEj4zk=",
+    "h1:Czmx7KxmL+WSWEIH7hinon0j0jdhgKfn1VT+PANqBag=",
+    "h1:F9rbCB0ZuqgZXlwkw89KQdtvyByplWyrDUkg+GS3seI=",
+    "h1:L96okdd6AiFVkZsNtqNsvIiyX8uV7g5Vb5Rl9HcXGoE=",
+    "h1:N8DR2IJ1ph44l0ZYiZltTP0xJmqqUGhyiAuCa4Y/NWU=",
     "h1:Pe5Gi5kqiPJT+iyswyufgK/KgH6GMYw4avtaEwERMwU=",
+    "h1:WhybARXKav+PiyfmKF54s3ezJ/7t7hIn1OQ8Rqr6pDI=",
+    "h1:X0Kb5KeYpf6F2W9lisKtYpI/GaXbzSPkLB+QmvDktYE=",
+    "h1:cj5G/PGQjnkpb1Zxywr/MAJ3GJlePUX/p+mPnvfwhko=",
+    "h1:e76U0vpekVeOCmcGQfVt1gtOTzhcpPb13VeCBwOXxqs=",
+    "h1:gnw5bF+ZsfQdS9+ABIZH3eCxZ4pBvEReXi2qGm/nCkU=",
+    "h1:vtJSn27wrZaf3SOLbD+IzuuSvIw/KWUUojURKtvKxeI=",
     "zh:116da9e475b3ea531f3bece1554acd8cd0ef3818df67101306be80873d835d7e",
     "zh:1225d42b18586a681f8d87f0c2e5ec20c3af2c2baf6be0460ad8a01dab333563",
     "zh:197b01e9da2f81f324edbd646af4dbeae870979922c5c17cd3fc97df49874992",
@@ -72,10 +85,20 @@ provider "registry.terraform.io/hashicorp/null" {
 
 provider "registry.terraform.io/hashicorp/random" {
   version     = "3.9.1"
-  constraints = "~> 3.7"
+  constraints = "~> 3.9"
   hashes = [
+    "h1:0rmWNCsP90oLS9KtLiqcNmkRzsaOZD95THXyuGYUfOM=",
+    "h1:4AN630toDK+4Is2MQcbGA37yR56nIEDPO0qv8ivZD2M=",
+    "h1:7uiStw0Rl9KOdX5UNMG/sp9nyadoD4LZekQTiYlYPhE=",
+    "h1:9RiO3l/4iDguiVMryazTvf8ZAOAwbS0LPWl/XRo2El4=",
+    "h1:AjDEYpTXfyc3CupsrJYjgxCYnqxdpCLPkaLKPiw9WTA=",
+    "h1:PYbnOqRuGn4c0/Ae1f7yOS/0zvmXNHFJRZjuF4KECnM=",
     "h1:PlW+UZ4EElQF3NQwf41KQwavFujab3Czc51zu9dyVM8=",
+    "h1:VGeIpAn+nL6i8a6Y1W7XIq+Z6XFIWu5al4f2PNageoo=",
     "h1:g40qr7yDmIpaur4SsK5BcOda3HSo1RJ6zHVMqN4EJ+0=",
+    "h1:nozfr4CZq73d4HjubKJundX/8A+Mj282oS/hyNfjUPU=",
+    "h1:uFgaD8lhFrHzFm88V3/+wypq5AzCUdzXR60vLSlZ2cI=",
+    "h1:xxRd4yd9LvPiDqeiGQj7FhZHwD08tDcIToAAePfoahE=",
     "zh:05f4734c1f0be840b711b3eff259ebc5fca436784c728955b1678078466f48d7",
     "zh:0b91bf19371d012434eba1deeb6aab77158def9b39601dcbd94450b3974a2a26",
     "zh:0ee6eacd47ec00183d55d726a4b6c4ce951a199f944bf22f1aa58392ebdfa7a2",
