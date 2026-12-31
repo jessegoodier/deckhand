@@ -270,7 +270,15 @@ def kubectl(*args: str, check: bool = True) -> str:
     return r.stdout.strip()
 
 
-def first_pod(ns: str, selector: str) -> dict:
+def wait_for_rollouts() -> None:
+    """Registering a team restarts Substrate's gateways. Probing before that ends uses pods about to be deleted."""
+    gateways = ("deployment/atenet-egress", "deployment/atenet-router")
+    for name in kubectl("get", "-n", "ate-system", *gateways, "--ignore-not-found", "-o", "name").split():
+        kubectl("rollout", "status", "-n", "ate-system", name, "--timeout=300s")
+
+
+def running_pods(ns: str, selector: str) -> list[dict]:
+    """A pod being deleted keeps the phase Running until its containers stop, so leave those out."""
     pods = json.loads(
         kubectl(
             "get",
@@ -284,9 +292,14 @@ def first_pod(ns: str, selector: str) -> dict:
             "json",
         )
     )
-    if not pods["items"]:
+    return [p for p in pods["items"] if "deletionTimestamp" not in p["metadata"]]
+
+
+def first_pod(ns: str, selector: str) -> dict:
+    pods = running_pods(ns, selector)
+    if not pods:
         sys.exit(f"no Running pod in {ns} matches {selector}")
-    return pods["items"][0]
+    return pods[0]
 
 
 def resolve(target: str) -> tuple[str, str]:
@@ -405,8 +418,7 @@ def present(spec: str) -> bool:
     ns, name = re.sub(r":[^/:]+$", "", rest).split("/", 1)
     if kind == "svc":
         return bool(kubectl("get", "svc", "-n", ns, name, "--ignore-not-found", "-o", "name"))
-    running = ["-l", name, "--field-selector=status.phase=Running", "-o", "name"]
-    return bool(kubectl("get", "pods", "-n", ns, *running))
+    return bool(running_pods(ns, name))
 
 
 def choose(only: str) -> list[Probe]:
@@ -438,6 +450,7 @@ def main() -> None:
 
     if args.context:
         KUBECTL.extend(["--context", args.context])
+    wait_for_rollouts()
     probes = choose(args.only)
     addr = {t: resolve(t) for t in {p[1] for p in probes}}
     by_source: dict[str, list[tuple[str, str]]] = {}
