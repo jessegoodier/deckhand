@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.29
 # frontend-dev persona: base (which has pnpm and bun) + yarn (mise) + Playwright browsers.
 ARG BASE_IMAGE=workspace-base:dev
 FROM ${BASE_IMAGE}
