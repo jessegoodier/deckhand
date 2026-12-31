@@ -1,6 +1,6 @@
 # Roadmap
 
-quark8s is in early development. Local kind clusters are tested end to end; the AWS deployments are under active validation. Items are grouped by priority, without dates, and may shift as we learn. See [docs/architecture.md](docs/architecture.md) for how the system works.
+deckhand is in early development. Local kind clusters are tested end to end; the AWS deployments are under active validation. Items are grouped by priority, without dates, and may shift as we learn. See [docs/architecture.md](docs/architecture.md) for how the system works.
 
 ## Available today
 
@@ -19,13 +19,13 @@ quark8s is in early development. Local kind clusters are tested end to end; the 
 - **Suspend and resume at scale:** validate node drains, cold restores from S3, and workspace density per node
 - **Verified identity:** enforce OIDC ID token verification in `workspace-gateway` (`ID_TOKEN_ENFORCE=true`) after `just gateway-id-token-report` passes on `30m` `cookie_refresh`, and check `email_verified` if emitted by the IdP
 - **GitHub App secret split:** separate `agent-platform/github-app` into runtime OAuth credentials (`client_id`, `client_secret`, `slug`) and an operator-only KMS-encrypted secret for `private_key_pem`
-- **Edge & browser hardening:** remove `agent-system` from the public Envoy `Gateway` `allowedRoutes` selector, add central security headers (`X-Frame-Options`, `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, HSTS) across all `/quark8s/*` pages, and tighten `sameOrigin` CSRF scheme/component checks
+- **Edge & browser hardening:** remove `agent-system` from the public Envoy `Gateway` `allowedRoutes` selector, add central security headers (`X-Frame-Options`, `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, HSTS) across all `/deckhand/*` pages, and tighten `sameOrigin` CSRF scheme/component checks
 - **Bedrock concurrency & quota enforcement:** close the daily-budget TOCTOU race in `bedrock-finops-proxy` with an atomic per-user `in_flight` concurrency cap and/or cost reservation in DynamoDB
 - **Substrate & gVisor security bump:** upgrade Substrate from `v1.0.1` to `v1.1.0` (disabling vulnerable gVisor `20261026.0`/`20261102.0` in favor of `20261207.3` with the `systrap`/DirectFS escape-chain fixes), mirror assets, and roll out across clusters
 - **Node & VPC isolation:** split `system` and `workers-gvisor` security groups so worker nodes cannot reach RDS `:5432` or arbitrary ports (`0-65535`) on system nodes, enforce `encrypted = true` on `system` root volumes, and enable VPC Flow Logs
 - **Snapshot bucket protection:** versioning already keeps overwritten or deleted snapshots for 30 days, and `atelet` cannot delete versions; still open: a compromised worker node (`atelet`'s bucket-wide Pod Identity role) can silently poison every user's snapshot. Detect or block that (Object Lock, longer retention, or integrity checks on restore), and adopt upstream per-actor/presigned snapshot scoping when available
 - **Supply-chain & CI OIDC tightening:** restrict the GitHub Actions ECR OIDC trust from `refs/heads/*` to `main` or a protected environment, pin `QUARK_REF` and `postgres:17` by commit/digest, and harden `oauth2-proxy` Helm values (`automountServiceAccountToken: false`, restricted `securityContext`, resource limits, digest pin)
-- **Docs & template alignment:** sync `docs/architecture.md`, `docs/personas.md`, and `k8s/workspaces/template-*.yaml` with current behavior (`/quark8s/setup`, async `waking.go`, OpenRouter keys, `30m` `cookie_refresh`, `prevent_destroy` scope, and workspace egress ports)
+- **Docs & template alignment:** sync `docs/architecture.md`, `docs/personas.md`, and `k8s/workspaces/template-*.yaml` with current behavior (`/deckhand/setup`, async `waking.go`, OpenRouter keys, `30m` `cookie_refresh`, `prevent_destroy` scope, and workspace egress ports)
 - **CI image publishing to ECR:** automate workspace image builds and digest pinning to ECR from GitHub Actions instead of local pushes
 - **Offboarding:** cleanly delete a user's workspace, snapshots, and stored credentials
 
@@ -43,8 +43,8 @@ quark8s is in early development. Local kind clusters are tested end to end; the 
 - **Role-specific workspaces:** build, test, and wire the `frontend-dev`, `backend-dev`, and `sre-ops` images into CI, persona templates, and local kind
 - **Fleet scaling:** batched workspace migrations (avoiding `staleUpdate` timeouts), shared per-persona templates, LRU credential caching in `bedrock-finops-proxy`, optional Valkey/ElastiCache realtime store, and non-streaming Bedrock `Converse` support
 - **Unattended run limits:** cap wall-clock duration and spend per unattended run
-- **Direct API key metering:** per-user Anthropic, OpenAI and OpenRouter keys (and Bob, Kiro) bypass `bedrock-finops-proxy`, so nothing counts their calls or spend. Count requests per user and provider where the egress proxy swaps in the real key, then add tokens and cost from the responses' usage fields, on the dashboard's "Your usage today" and `/quark8s/admin`
-- **Activity history from the request log:** the request log already records claims, updates, failures and `full` (cap reached) denials, but `/quark8s/admin` shows only the newest 50. Add daily counts (sign-ins, new workspaces, failed creates, cap-reached denials) to size `WORKSPACE_CAP` against real demand. On the minimal cluster that log lives in Moto and disappears on a restart, so it needs a durable store there first
+- **Direct API key metering:** per-user Anthropic, OpenAI and OpenRouter keys (and Bob, Kiro) bypass `bedrock-finops-proxy`, so nothing counts their calls or spend. Count requests per user and provider where the egress proxy swaps in the real key, then add tokens and cost from the responses' usage fields, on the dashboard's "Your usage today" and `/deckhand/admin`
+- **Activity history from the request log:** the request log already records claims, updates, failures and `full` (cap reached) denials, but `/deckhand/admin` shows only the newest 50. Add daily counts (sign-ins, new workspaces, failed creates, cap-reached denials) to size `WORKSPACE_CAP` against real demand. On the minimal cluster that log lives in Moto and disappears on a restart, so it needs a durable store there first
 - **T3 policy load check:** have the image smoke test run `t3 policy show` in the running workspace to prove `t3 serve` loaded `/etc/t3code/policy.json`, not just that the file is valid
 
 ## Later

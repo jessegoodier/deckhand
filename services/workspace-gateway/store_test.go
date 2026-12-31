@@ -19,7 +19,7 @@ import (
 	"shared/sealed"
 )
 
-// testTemplates is a directory as the chart mounts it: charts/slipway/files/workspaces with the CAPITALS filled in, and a
+// testTemplates is a directory as the chart mounts it: charts/deckhand/files/workspaces with the CAPITALS filled in, and a
 // template per persona.
 var testTemplates string
 
@@ -38,7 +38,7 @@ func TestMain(m *testing.M) {
 }
 
 func renderTemplates(dir string) error {
-	const src = "../../charts/slipway/files/workspaces"
+	const src = "../../charts/deckhand/files/workspaces"
 	files, err := os.ReadDir(src)
 	if err != nil {
 		return err
@@ -48,8 +48,8 @@ func renderTemplates(dir string) error {
 		if err != nil {
 			return err
 		}
-		s := strings.NewReplacer("CREDENTIAL_HOST", "acme.quark8s.internal", "BEDROCK_PROXY_HOST", "bedrock-proxy.slipway-acme.svc.cluster.local", // gitleaks:allow
-			"CLOUD_BROKER_HOST", "aws-credential-broker.slipway-acme.svc.cluster.local", "BEDROCK_REGION", "us-east-1", "CPU_MILLICORES", "4000", "MEMORY_BYTES", "6442450944", "ATESPACE", "acme-u-x").Replace(string(b))
+		s := strings.NewReplacer("CREDENTIAL_HOST", "acme.deckhand.internal", "BEDROCK_PROXY_HOST", "bedrock-proxy.deckhand-acme.svc.cluster.local", // gitleaks:allow
+			"CLOUD_BROKER_HOST", "aws-credential-broker.deckhand-acme.svc.cluster.local", "BEDROCK_REGION", "us-east-1", "CPU_MILLICORES", "4000", "MEMORY_BYTES", "6442450944", "ATESPACE", "acme-u-x").Replace(string(b))
 		out := map[string]string{f.Name(): s}
 		if f.Name() == "template.yaml" {
 			out = map[string]string{}
@@ -161,7 +161,7 @@ func TestRegistryReadsEverything(t *testing.T) {
 	seedExtra(t, d.db, "jane", "eng", "base")
 	now := time.Now().Truncate(time.Second)
 	for _, err := range []error{
-		d.SetGitIdentity(ctx, "jane", "Jane", "jane@example.com"), d.SetGroups(ctx, "jane", "quark8s_users"),
+		d.SetGitIdentity(ctx, "jane", "Jane", "jane@example.com"), d.SetGroups(ctx, "jane", "deckhand_users"),
 		d.SetIdleTimeout(ctx, "jane", time.Hour), d.SetSSOSeen(ctx, "jane", now), d.SetSSHUser(ctx, "jane", sshUserOff),
 		(&pgTokenStore{db: d.db, box: box}).SaveGitHub(ctx, "jane", ghUser{"octo", 42}, tokenSet{AccessExp: now, RefreshExp: now}),
 		(&pgAPIKeys{kind: sealed.KiroKey, db: d.db, box: box}).SaveKey(ctx, "jane", "k"),
@@ -172,7 +172,7 @@ func TestRegistryReadsEverything(t *testing.T) {
 		}
 	}
 	ws, err := d.LookupUser(ctx, "jane")
-	if err != nil || ws.GitName != "Jane" || ws.GitEmail != "jane@example.com" || ws.Groups != "quark8s_users" || ws.IdleTimeout != time.Hour ||
+	if err != nil || ws.GitName != "Jane" || ws.GitEmail != "jane@example.com" || ws.Groups != "deckhand_users" || ws.IdleTimeout != time.Hour ||
 		!ws.SSOSeen.Equal(now) || ws.SSHAccess != sshUserOff || ws.GitHubLogin != "octo" || ws.GitHubID != 42 || !slices.Equal(ws.Extras, []string{"eng", "lab"}) ||
 		ws.KiroKeySaved.IsZero() || !ws.BobKeySaved.IsZero() {
 		t.Fatalf("%+v %v", ws, err)
@@ -322,13 +322,13 @@ func TestRegistryExtra(t *testing.T) {
 func TestRegistryVisitorsAndLog(t *testing.T) {
 	d, ctx := testRegistry(t), context.Background()
 	at := time.Now().Truncate(time.Second)
-	for _, groups := range []string{"quark8s_users", ""} { // "": not sent, so the recorded ones stay
+	for _, groups := range []string{"deckhand_users", ""} { // "": not sent, so the recorded ones stay
 		if err := d.SetVisitorSeen(ctx, "new@example.org", groups, at); err != nil {
 			t.Fatal(err)
 		}
 		at = at.Add(time.Minute)
 	}
-	if g := dbtest.Get[string](t, d.db, `SELECT sso_groups FROM visitors WHERE sso_seen = $1 AND sso_groups_seen = $2`, at.Add(-time.Minute), at.Add(-2*time.Minute)); g != "quark8s_users" {
+	if g := dbtest.Get[string](t, d.db, `SELECT sso_groups FROM visitors WHERE sso_seen = $1 AND sso_groups_seen = $2`, at.Add(-time.Minute), at.Add(-2*time.Minute)); g != "deckhand_users" {
 		t.Errorf("groups %q", g)
 	}
 	if err := d.Log(ctx, requestLog{User: "c", Email: "c@example.org", Action: "pair", Result: "ok", Ref: actorRef{"acme-u-c", "workspace"}, Node: "n1"}); err != nil {
@@ -342,10 +342,10 @@ func TestRegistryVisitorsAndLog(t *testing.T) {
 func TestSSHPolicyStore(t *testing.T) {
 	d, ctx := testRegistry(t), context.Background()
 	for _, on := range []bool{false, false, true} {
-		if err := d.SetSSHGroup(ctx, "quark8s_x", on); err != nil {
+		if err := d.SetSSHGroup(ctx, "deckhand_x", on); err != nil {
 			t.Fatal(err)
 		}
-		if off, err := d.SSHGroupsOff(ctx); err != nil || off["quark8s_x"] == on || off["quark8s_y"] {
+		if off, err := d.SSHGroupsOff(ctx); err != nil || off["deckhand_x"] == on || off["deckhand_y"] {
 			t.Errorf("after on=%v: %v %v", on, off, err)
 		}
 	}

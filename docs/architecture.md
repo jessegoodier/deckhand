@@ -1,7 +1,7 @@
 # Architecture deep dive
 
-How quark8s fits together on any cluster, with what AWS adds marked as such. Each team is one release of
-[charts/slipway](../charts/slipway/values.yaml) in namespace `slipway-<team>`; everything in `ate-system` is shared
+How deckhand fits together on any cluster, with what AWS adds marked as such. Each team is one release of
+[charts/deckhand](../charts/deckhand/values.yaml) in namespace `deckhand-<team>`; everything in `ate-system` is shared
 ([multi-team-helm.md](multi-team-helm.md)). The [README](../README.md) has the high-level overview, each
 component's README covers implementation details, and the [roadmap](../ROADMAP.md) covers what comes next.
 
@@ -15,14 +15,14 @@ flowchart LR
 
     Edge["Gateway or Ingress controller"]
 
-    subgraph Team["One team · slipway-&lt;team&gt;"]
+    subgraph Team["One team · deckhand-&lt;team&gt;"]
         SSO["oauth2-proxy · OIDC"]
         GW["workspace-gateway"]
         SSHGW["ssh-gateway"]
         Cred["github-credential-provider"]
         DB[("PostgreSQL<br/>users, workspaces, sealed tokens, spend")]
-        FinOps["bedrock-finops-proxy<br/>(slipway-bedrock add-on)"]
-        Broker["aws-credential-broker<br/>(slipway-aws add-on)"]
+        FinOps["bedrock-finops-proxy<br/>(deckhand-bedrock add-on)"]
+        Broker["aws-credential-broker<br/>(deckhand-aws add-on)"]
     end
 
     subgraph Substrate["ate-system · Agent Substrate"]
@@ -59,7 +59,7 @@ flowchart LR
     API --> State & S3
 ```
 
-Also in the cluster: Prometheus/Grafana (`k8s/platform/monitoring`, `just monitoring`). Admins see usage on `/quark8s/admin/resources`. The landing page (`website/`) is served behind the same edge.
+Also in the cluster: Prometheus/Grafana (`k8s/platform/monitoring`, `just monitoring`). Admins see usage on `/deckhand/admin/resources`. The landing page (`website/`) is served behind the same edge.
 
 | Component                  | Role                                                                                        | Docs                                                       |
 | -------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -96,7 +96,7 @@ sequenceDiagram
     O->>G: request + X-Forwarded-Email / Groups
     G->>D: email → workspace (cached 10 s)
     alt no ready workspace
-        G-->>B: redirect /quark8s/settings
+        G-->>B: redirect /deckhand/settings
     else ws_status = updating
         G-->>B: 503 status page, Retry-After 5
     else ready
@@ -116,8 +116,8 @@ The workspace web proxy forwards `/` to the selected app and `/code/` to VSCodiu
 update lock as an image upgrade, suspends the actor, repoints it and records the new app on success.
 The next open cold-boots with the same durable home.
 
-With the slipway-bedrock add-on, only membership in `bedrock.groups` at creation enables the Claude Code settings and
-`charts/slipway/files/workspaces/egress-rules-bedrock.yaml`. The sandbox holds a placeholder bearer token; the egress gateway swaps it for a short-lived actor JWT.
+With the deckhand-bedrock add-on, only membership in `bedrock.groups` at creation enables the Claude Code settings and
+`charts/deckhand/files/workspaces/egress-rules-bedrock.yaml`. The sandbox holds a placeholder bearer token; the egress gateway swaps it for a short-lived actor JWT.
 
 ```mermaid
 sequenceDiagram
@@ -143,8 +143,8 @@ Prompt logs go to S3 if `promptLogBucket` is set. The gateway's idle controller 
 ## GitHub, Bob and Kiro credentials
 
 git, `gh` and Bob send placeholder credentials. The egress gateway MITMs `github.com`, `api.github.com` and
-`api.us-east.bob.ibm.com` (`charts/slipway/files/workspaces/egress-policy.yaml`) and asks the credential provider for the real header.
-The URI names the team's provider (`<team>.quark8s.internal`) but never a user: the provider takes the user from the actor's
+`api.us-east.bob.ibm.com` (`charts/deckhand/files/workspaces/egress-policy.yaml`) and asks the credential provider for the real header.
+The URI names the team's provider (`<team>.deckhand.internal`) but never a user: the provider takes the user from the actor's
 SPIFFE ID, and refuses actors of other teams.
 
 ```mermaid
@@ -162,12 +162,12 @@ sequenceDiagram
     E->>H: request with the user's token
 ```
 
-Users connect GitHub at `/quark8s/github/connect` (callback `/github/callback`, the URL registered on the GitHub
-App) and save a Bob key on `/quark8s/settings`.
+Users connect GitHub at `/deckhand/github/connect` (callback `/github/callback`, the URL registered on the GitHub
+App) and save a Bob key on `/deckhand/settings`.
 
 Kiro API keys, saved on the same page, work the same way with one difference: the egress gateway replaces a header
 whatever it holds, and many users sign in with `kiro-cli login` instead. So the Kiro rule
-(`charts/slipway/files/workspaces/egress-rules-kiro-api-key.yaml`) is only in the egress policy of a user who saved a key. The gateway
+(`charts/deckhand/files/workspaces/egress-rules-kiro-api-key.yaml`) is only in the egress policy of a user who saved a key. The gateway
 adds it to each of their workspaces when the key is saved or a workspace is created, and takes it out when the key is
 removed. In the workspace, the `kiro-cli` wrapper sends `KIRO_API_KEY=ksk_placeholder` only when a probe shows the key
 is put in, so kiro-cli's own sign-in is untouched otherwise.
@@ -185,24 +185,24 @@ No path in today: app pairing is off (`APP_WORKSPACE_HOST` unset on the gateway)
 without a shell. A user puts this in `~/.ssh/config` once; the settings page shows it filled in:
 
 ```
-Host *.quark8s
+Host *.deckhand
   User dev
   ProxyJump jane-doe@<ssh host>:<port>
 ```
 
-`ssh workspace.quark8s` is then their main workspace and `ssh <name>.quark8s` an extra one, several at once if they like. The
+`ssh workspace.deckhand` is then their main workspace and `ssh <name>.deckhand` an extra one, several at once if they like. The
 names aren't in DNS: the SSH gateway looks them up under the signed-in user. It reaches sshd through atenet-router (which
 resumes a paused workspace) and workspace-pairing's `/tcp/2222` WebSocket, as the router carries only HTTP. The inner session
 is encrypted end to end and sshd checks the key again.
 
 **How it is reached.** Off by default. With `ssh.enabled`, `ssh.mode` tells the settings page what to say, and `ssh.service` and
-`ssh.from` decide who can connect ([install.md](install.md#ssh) has examples). On kind: `QUARK8S_SSH` in `.env`, then
+`ssh.from` decide who can connect ([install.md](install.md#ssh) has examples). On kind: `DECKHAND_SSH` in `.env`, then
 `just kind-up` and `just kind-ssh`.
 
 | Mode        | Typical exposure                                    | kind                              |
 | ----------- | --------------------------------------------------- | --------------------------------- |
 | `public`    | internet-facing load balancer                       | every address of the machine      |
-| `vpn`       | internal load balancer, from the VPN's range only   | the address of `QUARK8S_SSH_HOST` |
+| `vpn`       | internal load balancer, from the VPN's range only   | the address of `DECKHAND_SSH_HOST` |
 | `tailscale` | tailnet node (Tailscale operator)                   | the machine's tailnet address     |
 
 **Who may use it** (`ssh_policy.go`): users in an `ADMIN_GROUPS` SSO group. The Groups page can disable SSH for
@@ -220,7 +220,7 @@ anything (no encryption key) or write to the database.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> creating: claim on /quark8s/setup
+    [*] --> creating: claim on /deckhand/setup
     creating --> ready: actor + egress policy created
     creating --> failed
     ready --> suspended: idle / eviction / stale SSO / just sleep
@@ -245,7 +245,7 @@ Three layers, each enough on its own for the hops that matter:
 
 1. **NetworkPolicy, default deny.** Every namespace we run workloads in denies all ingress and egress except DNS
    (`k8s/platform/network-policy/baseline.yaml`). Each workload gets named allow rules: a team's services in
-   `charts/slipway/templates/networkpolicies.yaml`, third-party charts and workspace workers in `k8s/platform/network-policy/`.
+   `charts/deckhand/templates/networkpolicies.yaml`, third-party charts and workspace workers in `k8s/platform/network-policy/`.
    The chart's rules name peers in the same namespace, so nothing in one team reaches another's services or database.
    A new or mislabeled pod gets nothing. Egress to the internet is HTTPS only and excludes private, CGNAT, link-local
    and reserved ranges, so it can't reach the kube API, cloud metadata or the local network. The kube API's addresses are found by

@@ -340,7 +340,7 @@ func TestIdleConfig(t *testing.T) {
 }
 
 func idleForm(g http.Handler, email, v string) *httptest.ResponseRecorder {
-	r := httptest.NewRequest(http.MethodPost, "/quark8s/idle", strings.NewReader(url.Values{"timeout": {v}}.Encode()))
+	r := httptest.NewRequest(http.MethodPost, "/deckhand/idle", strings.NewReader(url.Values{"timeout": {v}}.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	r.Host, r.Header["Origin"] = "t4.example", []string{"https://t4.example"}
 	r.Header.Set("X-Forwarded-Email", email)
@@ -354,14 +354,14 @@ func TestIdleSettings(t *testing.T) {
 	const email = "jane.doe@example.org"
 	reg := newMemRegistry(map[string]string{email: "jane-doe"})
 	g := newGateway("X-Forwarded-Email", reg, &fakeProv{}, 8080, &routerDialer{})
-	if w := onboardReq(g, http.MethodGet, "/quark8s/settings", email, ""); strings.Contains(w.Body.String(), `id="idle"`) {
+	if w := onboardReq(g, http.MethodGet, "/deckhand/settings", email, ""); strings.Contains(w.Body.String(), `id="idle"`) {
 		t.Fatal("idle section shown while idle suspend is off")
 	}
-	if w := idleForm(g, email, "60"); w.Code != http.StatusForbidden { // unrouted POSTs are refused, like /quark8s/bob without keys
+	if w := idleForm(g, email, "60"); w.Code != http.StatusForbidden { // unrouted POSTs are refused, like /deckhand/bob without keys
 		t.Fatalf("POST with idle off: %d", w.Code)
 	}
 	g.idle = &idleConfig{def: 30 * time.Minute, max: 2 * time.Hour, every: time.Minute}
-	w := onboardReq(g, http.MethodGet, "/quark8s/settings", email, "")
+	w := onboardReq(g, http.MethodGet, "/deckhand/settings", email, "")
 	if b := w.Body.String(); !strings.Contains(b, `id="idle"`) || !strings.Contains(b, `<option value="" selected>Default (30 min)</option>`) || strings.Contains(b, `value="240"`) {
 		t.Fatalf("settings: %s", b)
 	}

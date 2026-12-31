@@ -1,4 +1,4 @@
-"""Boundary tests for the quark8s Kiro agent's shell `deny` rules (seed/kiro-agent-quark8s.json).
+"""Boundary tests for the deckhand Kiro agent's shell `deny` rules (seed/kiro-agent-deckhand.json).
 
 Kiro itself isn't run here (it needs a login). `denied` follows Kiro's documented matching
 (kiro.dev/docs/permissions): `*` matches any sequence, no other wildcards, and Kiro splits
@@ -12,7 +12,7 @@ from pathlib import Path
 
 AGENT = json.loads(
     (
-        Path(__file__).resolve().parents[1] / "rootfs/usr/share/workspace/seed/kiro-agent-quark8s.json"
+        Path(__file__).resolve().parents[1] / "rootfs/usr/share/workspace/seed/kiro-agent-deckhand.json"
     ).read_text()
 )
 DENY = [
@@ -51,7 +51,7 @@ class DenyRules(unittest.TestCase):
             "gh api repos/o/r/issues -f title=x",
             "kubectl delete pod x",
             "kubectl -n ns delete pod x",
-            "kubectl --context eks-quark8s-1 apply -f x.yaml",
+            "kubectl --context eks-deckhand-1 apply -f x.yaml",
             "helm -n ns upgrade x chart",
             "terraform -chdir=infra apply",
             "terraform apply -auto-approve",

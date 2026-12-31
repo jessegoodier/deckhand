@@ -97,7 +97,7 @@ func (p *pgStore) APIKey(ctx context.Context, user, kind string) (string, error)
 	return string(pt), err
 }
 
-// LoadAppSecret reads the GitHub App an admin set up at /quark8s/admin/github; nil, nil when there is none.
+// LoadAppSecret reads the GitHub App an admin set up at /deckhand/admin/github; nil, nil when there is none.
 func (p *pgStore) LoadAppSecret(ctx context.Context) (*appSecret, error) {
 	var s appSecret
 	var ct []byte

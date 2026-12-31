@@ -1,6 +1,6 @@
 # Publishes what the Helm charts need to GHCR, under ghcr.io/<owner>/<repo> (the charts' image.registry):
 #   - the services' images, for amd64 and arm64, tagged with the charts' appVersion
-#   - oauth2-proxy and postgres, copied from upstream at the digests charts/slipway/values.yaml pins
+#   - oauth2-proxy and postgres, copied from upstream at the digests charts/deckhand/values.yaml pins
 #   - the charts themselves, at oci://ghcr.io/<owner>/<repo>/charts
 # The workspace images are workspace-image-build.yml's. A version that exists is never pushed again: to release a change to a
 # service raise appVersion and version in both Chart.yaml files; for a change to a chart alone, its version.
@@ -29,7 +29,7 @@ env:
 jobs:
   services:
     name: Image (${{ matrix.service }})
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 20
     permissions:
       contents: read
@@ -38,10 +38,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { service: workspace-gateway, chart: slipway }
-          - { service: github-credential-provider, chart: slipway }
-          - { service: bedrock-finops-proxy, chart: slipway-bedrock }
-          - { service: aws-credential-broker, chart: slipway-aws }
+          - { service: workspace-gateway, chart: deckhand }
+          - { service: github-credential-provider, chart: deckhand }
+          - { service: bedrock-finops-proxy, chart: deckhand-bedrock }
+          - { service: aws-credential-broker, chart: deckhand-aws }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,7 +70,7 @@ jobs:
 
   copies:
     name: Copies of upstream images
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 15
     permissions:
       contents: read
@@ -91,7 +91,7 @@ jobs:
         run: |
           crane=$(sed -nE 's/^CRANE = "([^"]+)".*/\1/p' scripts/kind.py)
           copy() { # name, upstream repository
-            read -r tag digest < <(grep -A2 "^  $1:\$" charts/slipway/values.yaml | awk '/tag:/{t=$2} /digest:/{d=$2} END{print t, d}')
+            read -r tag digest < <(grep -A2 "^  $1:\$" charts/deckhand/values.yaml | awk '/tag:/{t=$2} /digest:/{d=$2} END{print t, d}')
             if .github/scripts/image-exists.sh "$REGISTRY/$1:$tag"; then
               echo "::notice::$REGISTRY/$1:$tag is already published"
             else
@@ -105,7 +105,7 @@ jobs:
   charts:
     name: Charts
     needs: [services, copies]
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 10
     permissions:
       contents: read
@@ -127,7 +127,7 @@ jobs:
           echo "$GHCR_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           suffix=""
           [ "$GITHUB_REF" = refs/heads/main ] || suffix="-sha-${GITHUB_SHA:0:12}"
-          for name in slipway slipway-bedrock slipway-aws; do
+          for name in deckhand deckhand-bedrock deckhand-aws; do
             version=$(sed -nE 's/^version: ([0-9.]+)$/\1/p' "charts/$name/Chart.yaml")$suffix
             app_version=$(sed -nE 's/^appVersion: "?([0-9.]+)"?.*/\1/p' "charts/$name/Chart.yaml")$suffix
             if .github/scripts/image-exists.sh "$REGISTRY/charts/$name:$version"; then

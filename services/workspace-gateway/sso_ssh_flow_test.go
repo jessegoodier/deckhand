@@ -212,9 +212,9 @@ func TestPreCreationSSHKeysInjectedOnProvision(t *testing.T) {
 
 	// 2. User saves manual SSH key + github_pull before creating workspace.
 	form := url.Values{"keys": {edKey}, "github_pull": {"1"}}
-	req = httptest.NewRequest(http.MethodPost, "/quark8s/ssh-keys", strings.NewReader(form.Encode()))
-	req.Host = "quark8s.example"
-	req.Header.Set("Origin", "https://quark8s.example")
+	req = httptest.NewRequest(http.MethodPost, "/deckhand/ssh-keys", strings.NewReader(form.Encode()))
+	req.Host = "deckhand.example"
+	req.Header.Set("Origin", "https://deckhand.example")
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("X-Forwarded-Email", "jane@example.org")
 	req.Header.Set("X-Forwarded-Groups", defaultAdminGroups)
@@ -225,10 +225,10 @@ func TestPreCreationSSHKeysInjectedOnProvision(t *testing.T) {
 	}
 
 	// 3. User creates workspace -> provision() migrates pre-creation keys and calls AuthorizedKeys.
-	req = httptest.NewRequest(http.MethodPost, "/quark8s/create", strings.NewReader("orchestrator=quark"))
+	req = httptest.NewRequest(http.MethodPost, "/deckhand/create", strings.NewReader("orchestrator=quark"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Host = "quark8s.example"
-	req.Header.Set("Origin", "https://quark8s.example")
+	req.Host = "deckhand.example"
+	req.Header.Set("Origin", "https://deckhand.example")
 	req.Header.Set("X-Forwarded-Email", "jane@example.org")
 	req.Header.Set("X-Forwarded-Groups", defaultAdminGroups)
 	rec = httptest.NewRecorder()
@@ -279,9 +279,9 @@ func TestSSHKeysSuspendedQueuesAndReadyMergesGitHub(t *testing.T) {
 
 	postKeys := func() *httptest.ResponseRecorder {
 		form := url.Values{"keys": {edManual}, "github_pull": {"1"}}
-		req := httptest.NewRequest(http.MethodPost, "/quark8s/ssh-keys", strings.NewReader(form.Encode()))
-		req.Host = "quark8s.example"
-		req.Header.Set("Origin", "https://quark8s.example")
+		req := httptest.NewRequest(http.MethodPost, "/deckhand/ssh-keys", strings.NewReader(form.Encode()))
+		req.Host = "deckhand.example"
+		req.Header.Set("Origin", "https://deckhand.example")
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("X-Forwarded-Email", "jane@example.org")
 		req.Header.Set("X-Forwarded-Groups", defaultAdminGroups)

@@ -1,7 +1,7 @@
 package main
 
 // Provisioning through ate-api with the gateway's own ServiceAccount token (principal
-// system:serviceaccount:slipway-<team>:workspace-gateway, a global owner through the global AccessPolicy that
+// system:serviceaccount:deckhand-<team>:workspace-gateway, a global owner through the global AccessPolicy that
 // `just platform-teams` writes), and browser pairing through the workspace's
 // pairing endpoint (images/base/rootfs/usr/local/bin/workspace-pairing) on actor port 8081, via atenet-router.
 // The idle controller (idle.go) uses the same client and endpoint to suspend, resume and probe workspaces.

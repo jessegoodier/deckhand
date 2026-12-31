@@ -106,7 +106,7 @@ func TestPaperclipReadiness(t *testing.T) {
 	ready := waitForPaperclip(server.URL)
 	handler := paperclipHandler(http.NotFoundHandler(), ready)
 	check := func(want int) {
-		r := httptest.NewRequest("GET", "http://workspace.example/quark8s/ready", nil)
+		r := httptest.NewRequest("GET", "http://workspace.example/deckhand/ready", nil)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, r)
 		if w.Code != want {

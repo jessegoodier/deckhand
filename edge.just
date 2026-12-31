@@ -1,5 +1,5 @@
 # Edge: AWS Load Balancer Controller + Envoy Gateway + the NLB-backed Gateway (k8s/platform/edge).
-# Imported by the root justfile, which pins AWS_PROFILE/AWS_REGION. IAM role and ACM cert: infra/terraform/envs/eks-quark8s-1/edge.tf.
+# Imported by the root justfile, which pins AWS_PROFILE/AWS_REGION. IAM role and ACM cert: infra/terraform/envs/eks-deckhand-1/edge.tf.
 
 lbc_chart_version := "3.6.3"
 envoy_gateway_version := "v1.10.0"
@@ -24,6 +24,6 @@ edge:
         kubectl --context {{cluster}} -n envoy-gateway-system create secret tls edge-backend-tls --cert="$d/crt" --key="$d/key"
     fi
     sed -e "s|EDGE_ACM_CERT_ARN|$(out edge_acm_certificate_arns)|" \
-        -e "s|agent-platform/edge=eks-quark8s-1|agent-platform/edge={{cluster}}|" k8s/platform/edge/gateway.yaml | kubectl --context {{cluster}} apply -f -
+        -e "s|agent-platform/edge=eks-deckhand-1|agent-platform/edge={{cluster}}|" k8s/platform/edge/gateway.yaml | kubectl --context {{cluster}} apply -f -
     kubectl --context {{cluster}} -n envoy-gateway-system wait gateway/edge --for=condition=Programmed --timeout=5m
     echo "NLB (the teams' Route 53 CNAMEs: just tf-plan && just tf-apply): $(kubectl --context {{cluster}} -n envoy-gateway-system get gateway edge -o jsonpath='{.status.addresses[0].value}')"

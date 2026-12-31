@@ -71,10 +71,10 @@ Once per workspace (seeded by the image, refreshed by a helper every few hours):
 
 ```sh
 workspace-build-login            # actor JWT → 12 h client certificate for this user's build group
-docker buildx create --name quark8s --driver remote --platform linux/amd64 \
+docker buildx create --name deckhand --driver remote --platform linux/amd64 \
   --driver-opt cacert=…,cert=…,key=…,servername=build-amd64.agent-system.svc.cluster.local \
   tcp://build-amd64.agent-system.svc.cluster.local:8443
-docker buildx create --name quark8s --append --driver remote --platform linux/arm64 \
+docker buildx create --name deckhand --append --driver remote --platform linux/arm64 \
   --driver-opt cacert=…,cert=…,key=…,servername=build-arm64.agent-system.svc.cluster.local \
   tcp://build-arm64.agent-system.svc.cluster.local:8443
 ```
@@ -82,7 +82,7 @@ docker buildx create --name quark8s --append --driver remote --platform linux/ar
 Then, for every build:
 
 ```sh
-docker buildx build --builder quark8s --platform linux/amd64,linux/arm64 \
+docker buildx build --builder deckhand --platform linux/amd64,linux/arm64 \
   --sbom=true --provenance=mode=max \
   -t harbor.<domain>/<group>/<name>:<tag> --push .
 ```
@@ -135,7 +135,7 @@ flowchart LR
 | `github-credential-provider` | adds a Harbor robot rule | (KMS decrypt, as today) | give one user's robot to another actor |
 | workspace image | adds buildx and `workspace-build-login` | a 12 h client key and cert; Harbor's short-lived bearer tokens | (unchanged otherwise: no runtime, no registry or AWS credentials) |
 | workspace egress policy | adds an `http` rule for `build-gateway` and an `https` rule for Harbor | (data) | (data) |
-| `workspace-gateway` | adds `/quark8s/admin/builds` and `BUILD_GROUPS` | its existing access | (unchanged) |
+| `workspace-gateway` | adds `/deckhand/admin/builds` and `BUILD_GROUPS` | its existing access | (unchanged) |
 
 ### Why a gateway, and why a certificate
 
@@ -240,7 +240,7 @@ daemon; the trade is deliberate, and several small groups can share a node with 
 `RUN` steps are arbitrary code from a workspace, and they run as ordinary containers sharing the builder node's kernel.
 The node is the boundary, so builder nodes get nothing worth stealing:
 
-- **Own node groups, own taint** (`quark8s.dev/builder=true:NoSchedule`). `atelet` tolerates only `ate.dev/sandboxClass`
+- **Own node groups, own taint** (`deckhand.dev/builder=true:NoSchedule`). `atelet` tolerates only `ate.dev/sandboxClass`
   (Substrate `manifests/ate-install/atelet.yaml`), so it never lands on a builder. It matters: `atelet`'s role can read
   and write every workspace snapshot in S3.
 - **User namespace.** `buildkitd` runs with `hostUsers: false`, so it is root only inside its own user namespace
@@ -302,7 +302,7 @@ is an HTTPS request the egress gateway can rewrite, like `github.com`:
 | --- | --- | --- |
 | Robot account per user | `build-gateway` creates `robot$<group>+<user>` in the group's project (push and pull on that project only) and rotates its secret on every certificate issuance | per-user attribution in Harbor's audit log; a leaked secret stops working within 12 h |
 | Secret storage | KMS-encrypted on `USER#<id>`; the gateway can encrypt but not decrypt | same pattern as the GitHub token |
-| Egress rule | `https` (MITM) on `harbor.<domain>`, `Authorization` replaced with `Basic ` + `ate-secret://github.quark8s.internal/harbor/robot` | the workspace sends `Basic placeholder`; the real secret never enters the sandbox |
+| Egress rule | `https` (MITM) on `harbor.<domain>`, `Authorization` replaced with `Basic ` + `ate-secret://github.deckhand.internal/harbor/robot` | the workspace sends `Basic placeholder`; the real secret never enters the sandbox |
 | Credential provider | maps the actor's SPIFFE ID to its user and returns that user's robot | the URI names no user |
 | What the workspace holds | Harbor bearer tokens, ~30 minutes, scoped to its group's project | handed to the daemon through BuildKit's session for the push |
 
@@ -393,9 +393,9 @@ builder pair and Harbor together, and gives no warm cache or native arm64.
 ## Changes to existing code
 
 - `images/`: buildx (standalone or the Docker CLI plugin, no daemon) in `base/mise.toml`;
-  `/usr/local/bin/workspace-build-login`; the entrypoint seeds the `quark8s` builder and a placeholder Harbor login.
+  `/usr/local/bin/workspace-build-login`; the entrypoint seeds the `deckhand` builder and a placeholder Harbor login.
   `images/README.md`'s "no container runtime" stays true.
-- `charts/slipway/files/workspaces/egress-policy.yaml`: an `http` rule for `build-gateway.agent-system.svc.cluster.local:8080` with
+- `charts/deckhand/files/workspaces/egress-policy.yaml`: an `http` rule for `build-gateway.agent-system.svc.cluster.local:8080` with
   `actorJwt` audience `build-gateway`, and an `https` rule for `harbor.<domain>` replacing `Authorization` with the
   robot credential. The `:8443` connections already match `tlsPassthrough "*"`.
 - `services/github-credential-provider`: the `harbor/robot` URI, mapped from the actor's SPIFFE ID to its user, with a
@@ -404,9 +404,9 @@ builder pair and Harbor together, and gives no warm cache or native arm64.
   per group and architecture, `buildkitd.toml` with Harbor mirrors and CA, NetworkPolicy), `k8s/platform/harbor/`
   (chart values: external database, S3 storage, internal TLS).
 - `services/workspace-gateway`: `BUILD_GROUPS` (SSO group → build group, like `PERSONA_GROUPS`), build access on the
-  Groups page, and `/quark8s/admin/builds` (`isAdmin`, `adminBar`, settings theme): groups, builders, recent builds, the
+  Groups page, and `/deckhand/admin/builds` (`isAdmin`, `adminBar`, settings theme): groups, builders, recent builds, the
   kill switch.
-- Terraform (`infra/terraform/envs/eks-quark8s-1`): `builders-amd64` and `builders-arm64` node groups (taint, label,
+- Terraform (`infra/terraform/envs/eks-deckhand-1`): `builders-amd64` and `builders-arm64` node groups (taint, label,
   NVMe local storage, `imds_locked`), the Harbor S3 bucket and Pod Identity role, the Harbor database and login on RDS,
   the `build-gateway` Pod Identity role (DynamoDB, KMS encrypt), secrets.
 - `scripts/netpol-probe.py` rows and the `netpol` recipe in `ate.just`.
@@ -464,4 +464,4 @@ of the path (gateway, certificates, egress rule) is the same.
 - **buildx's `kubernetes` driver.** It creates builder pods through the kube API, which workspaces can't reach.
 - **One builder pod per build** (kaniko style). Isolated, but every build starts cold, which defeats the goal.
 - **A managed service** (Depot, Docker Build Cloud). Quickest to adopt and fast, but source code leaves the VPC, and
-  access is checked outside quark8s's SSO.
+  access is checked outside deckhand's SSO.

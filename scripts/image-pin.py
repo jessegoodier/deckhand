@@ -3,7 +3,7 @@
 # requires-python = ">=3.12"
 # dependencies = []
 # ///
-"""Pin the published workspace images in charts/slipway/values.yaml: IMAGE_VERSION of images/base/Containerfile, by digest.
+"""Pin the published workspace images in charts/deckhand/values.yaml: IMAGE_VERSION of images/base/Containerfile, by digest.
 
 update-workspace-images runs it once ci-workspace-image-build has published the images. It raises the chart's patch version
 too, so that the new pins are a new chart. `check` changes nothing and fails if the chart pins another version.
@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTAINERFILE = ROOT / "images/base/Containerfile"
-CHART = ROOT / "charts/slipway"
+CHART = ROOT / "charts/deckhand"
 IMAGES = ("base", "sre")
 
 

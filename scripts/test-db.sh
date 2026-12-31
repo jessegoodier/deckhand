@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 case "${1:-}" in
     start)
-        pin=$(grep -A2 '^  postgres:$' charts/slipway/values.yaml | awk '/tag:/{t=$2} /digest:/{d=$2} END{print t "@" d}')
+        pin=$(grep -A2 '^  postgres:$' charts/deckhand/values.yaml | awk '/tag:/{t=$2} /digest:/{d=$2} END{print t "@" d}')
         id=$(docker run -d --rm -e POSTGRES_PASSWORD=test -p 127.0.0.1::5432 "docker.io/library/postgres:$pin")
         for _ in $(seq 60); do
             # Over TCP: the first server, which only runs the setup, doesn't listen there.

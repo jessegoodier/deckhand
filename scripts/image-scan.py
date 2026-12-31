@@ -26,9 +26,9 @@ scripts/image-bump-tools.py --urgent: only the pins that install those paths ski
 Examples:
   ./scripts/image-scan.py
   ./scripts/image-scan.py alpine:3.10
-  ./scripts/image-scan.py --registry "$(terraform -chdir=infra/terraform/envs/eks-quark8s-1 output -raw ecr_registry)"
+  ./scripts/image-scan.py --registry "$(terraform -chdir=infra/terraform/envs/eks-deckhand-1 output -raw ecr_registry)"
   TRIVY_USERNAME=me TRIVY_PASSWORD="$(gh auth token)" ./scripts/image-scan.py \
-    --registry ghcr.io/<owner>/quark8s --report vulns.md workspace-sre:0.4.0
+    --registry ghcr.io/<owner>/deckhand --report vulns.md workspace-sre:0.4.0
 """
 
 import argparse

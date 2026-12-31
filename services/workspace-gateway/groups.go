@@ -1,6 +1,6 @@
 package main
 
-// Admin Groups page under /quark8s/admin/groups: every SSO group seen and the people in it, and every person seen
+// Admin Groups page under /deckhand/admin/groups: every SSO group seen and the people in it, and every person seen
 // (workspace users, and visitors without a workspace) with the groups they were in at
 // their last visit, and the SSH switches per group and per person (ssh_policy.go). The data is the admin dashboard's (admin.go, same cache and ADMIN_GROUPS check).
 
@@ -23,7 +23,7 @@ type groupsView struct {
 	SSHGroupsOff map[string]bool
 }
 
-// SSHSwitchable: a switch on a group quark8s doesn't record would silently do nothing.
+// SSHSwitchable: a switch on a group deckhand doesn't record would silently do nothing.
 func (v groupsView) SSHSwitchable(group string) bool { return group != "" && v.recordsGroup(group) }
 
 // SSHDenied is why a person may not use SSH; "" when they may.
@@ -72,7 +72,7 @@ func groupsOf(st *adminStats) ([]adminUser, []groupRow) {
 	return people, groups
 }
 
-var groupsPage = template.Must(template.New("groups").Funcs(adminFuncs).Parse(pageHead + `<title>Groups · quark8s admin</title>
+var groupsPage = template.Must(template.New("groups").Funcs(adminFuncs).Parse(pageHead + `<title>Groups · deckhand admin</title>
 <style>` + adminTableCSS + `
 .admin{display:grid;gap:24px}.admin section{margin:0}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tools input{max-width:360px}
@@ -87,7 +87,7 @@ form.ssh{display:flex;gap:4px}form.ssh select,form.ssh .btn{padding:2px 8px;font
 <h1>Groups</h1>
 <p class="desc">SSO groups of everyone who has signed in, as of their last visit: {{len .People}} people ·
 updated {{stamp .Generated}}. Last login is recorded at most hourly.</p>
-<p class="desc">SSH access is <b>{{or .SSHMode "disabled"}}</b> on this quark8s{{if or (not .SSHMode) (eq .SSHMode "disabled")}}, so the SSH
+<p class="desc">SSH access is <b>{{or .SSHMode "disabled"}}</b> on this deckhand{{if or (not .SSHMode) (eq .SSHMode "disabled")}}, so the SSH
 switches have no effect yet{{end}}. It is on for everyone unless switched off here: one group that is off turns it off for
 its members, and a person's own switch beats their groups. Turning it off ends open sessions within about a minute.</p>
 <div class="admin">
@@ -144,7 +144,7 @@ const groupsJS = `(() => {
     shown.textContent = s ? n + ' of ' + people.tBodies[0].rows.length + ' people match' : '';
   });
 
-  const key = 'quark8s.admin.groups.hidden';
+  const key = 'deckhand.admin.groups.hidden';
   let hidden;
   try { hidden = new Set(JSON.parse(localStorage.getItem(key)) || []); } catch { hidden = new Set(); }
   const heads = [...people.tHead.rows[0].cells];

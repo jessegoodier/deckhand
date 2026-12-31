@@ -86,7 +86,7 @@ bind '"\eOB": history-search-forward'
 _ws_label() {
   local _k label
   { IFS='=' read -r _k label </etc/machine-info; } 2>/dev/null
-  export WORKSPACE_LABEL=${label:-quark8s}
+  export WORKSPACE_LABEL=${label:-deckhand}
 }
 _ws_label
 _ws_add_precmd _ws_label

@@ -5,8 +5,8 @@
 # (ID_TOKEN_ENFORCE=false), so it only logs "no Authorization header".
 #
 # scripts/kind.py applies it in the team's namespace, labelled app=oauth2-proxy, which the gateway's NetworkPolicy admits
-# (charts/slipway). The browser reaches it through kind-open's local HTTP proxy and a loopback kubectl port-forward. Only
-# localhost can reach the proxy unless QUARK8S_LISTEN=all makes that listen on every address, or a proxy such as tailscale
+# (charts/deckhand). The browser reaches it through kind-open's local HTTP proxy and a loopback kubectl port-forward. Only
+# localhost can reach the proxy unless DECKHAND_LISTEN=all makes that listen on every address, or a proxy such as tailscale
 # serve points at it.
 # Peers: to workspace-gateway:8080 only. Nothing from the pod network: the port-forward enters on loopback.
 apiVersion: v1
@@ -22,7 +22,7 @@ data:
     }
     server {
       listen 8080;
-      include /etc/nginx/identity/https-redirect.conf; # plain HTTP to QUARK8S_URL; empty when that isn't set
+      include /etc/nginx/identity/https-redirect.conf; # plain HTTP to DECKHAND_URL; empty when that isn't set
       location / {
         proxy_pass http://workspace-gateway:8080;
         proxy_http_version 1.1;

@@ -1,4 +1,4 @@
--- One database per slipway install (team). workspace-gateway owns the schema and runs these at startup (db.Migrate).
+-- One database per deckhand install (team). workspace-gateway owns the schema and runs these at startup (db.Migrate).
 -- Who may read or write what is in db.go (grants). Columns named ciphertext hold sealed values (shared/sealed).
 
 -- A person with a workspace. id is their email's local part as a DNS label (registry.go userIDs).
@@ -85,7 +85,7 @@ CREATE TABLE ssh_keys (
 -- SSO groups whose SSH an admin turned off (ssh_policy.go).
 CREATE TABLE ssh_groups_off (group_name text PRIMARY KEY);
 
--- The GitHub App an admin set up at /quark8s/admin/github: at most one row.
+-- The GitHub App an admin set up at /deckhand/admin/github: at most one row.
 CREATE TABLE github_app (
     single     boolean PRIMARY KEY DEFAULT true CHECK (single),
     slug       text NOT NULL,
@@ -116,7 +116,7 @@ CREATE TABLE requests (
 );
 CREATE INDEX requests_at ON requests (at DESC);
 
--- Written by bedrock-finops-proxy, only with the slipway-bedrock add-on.
+-- Written by bedrock-finops-proxy, only with the deckhand-bedrock add-on.
 CREATE TABLE bedrock_spend (
     user_id text NOT NULL,
     day     date NOT NULL, -- UTC

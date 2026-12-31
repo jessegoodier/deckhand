@@ -5,5 +5,5 @@ website-deploy:
     #!/usr/bin/env bash
     set -euo pipefail
     domain=$(terraform -chdir={{tf_dir}} output -raw platform_domain)
-    kubectl kustomize website | sed "s|quark8s\\.example\\.com|$domain|g" | kubectl --context {{cluster}} apply -f -
+    kubectl kustomize website | sed "s|deckhand\\.example\\.com|$domain|g" | kubectl --context {{cluster}} apply -f -
     kubectl --context {{cluster}} -n website rollout status deployment/website --timeout=2m

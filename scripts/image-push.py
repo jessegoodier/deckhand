@@ -3,7 +3,7 @@
 # requires-python = ">=3.12"
 # dependencies = []
 # ///
-"""Push your own builds of slipway's images to your own registry, and print the Helm values that use them.
+"""Push your own builds of deckhand's images to your own registry, and print the Helm values that use them.
 
 workspaces  workspace/base and workspace/sre, as scripts/image-build-test.py built and tested them.
 services    Builds workspace-gateway, github-credential-provider and the add-ons' services from this checkout, for --platform.
@@ -12,7 +12,7 @@ A tag that exists is never pushed again. Log in to the registry first; for Amazo
 workspace images without a login (on EKS, with one for ECR), so any other registry must serve those publicly.
 
 Examples:
-  scripts/image-push.py services registry.example.com/slipway
+  scripts/image-push.py services registry.example.com/deckhand
   scripts/image-push.py workspaces 111122223333.dkr.ecr.us-east-1.amazonaws.com
 """
 

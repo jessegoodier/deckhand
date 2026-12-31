@@ -1,6 +1,6 @@
-# Install quark8s
+# Install deckhand
 
-quark8s has two layers. The **platform** layer is installed once per cluster: Agent Substrate, the shared worker pool and the
+deckhand has two layers. The **platform** layer is installed once per cluster: Agent Substrate, the shared worker pool and the
 cluster's NetworkPolicies. A **team** is one Helm release in its own namespace, with its own address, sign-in, database and
 encryption key. Add as many teams as the cluster has room for. [multi-team-helm.md](multi-team-helm.md) explains the design.
 
@@ -22,7 +22,7 @@ Trying it on your own machine? Use [kind](../README.md#local-kind-cluster) inste
 
 On your machine: `just`, `uv`, `kubectl`, `helm`, `go`, `git` and `ssh-keygen`, and cluster-admin rights for the platform layer.
 
-Images come from `ghcr.io/jessegoodier/slipway` and `ghcr.io/agent-substrate/substrate`. See
+Images come from `ghcr.io/jessegoodier/deckhand` and `ghcr.io/agent-substrate/substrate`. See
 [Use your own registry](#use-your-own-registry) to change that.
 
 ## 1. Install the platform
@@ -55,11 +55,11 @@ CPU may be overcommitted (`cpuRequest`). Memory may not.
 ## 2. Install a team
 
 1. Register an OIDC client at the team's issuer with the redirect URL `https://<hostname>/oauth2/callback`.
-2. Write `teams/<team>.yaml`, the values for [charts/slipway](../charts/slipway/values.yaml). Git ignores `teams/`.
+2. Write `teams/<team>.yaml`, the values for [charts/deckhand](../charts/deckhand/values.yaml). Git ignores `teams/`.
 
    ```yaml
    team: acme
-   hostname: acme.slipway.example.com
+   hostname: acme.deckhand.example.com
    oidc:
      issuerUrl: https://sso.example.com
      allowedGroups: [acme_users, acme_admins]   # who may sign in
@@ -79,14 +79,14 @@ CPU may be overcommitted (`cpuRequest`). Memory may not.
    just team-deploy acme
    ```
 
-4. Point the hostname's DNS record at your Gateway or Ingress controller and open `https://<hostname>/quark8s/dashboard`.
-5. Optional: connect a GitHub App at `/quark8s/admin/github` ([github-app.md](github-app.md)).
+4. Point the hostname's DNS record at your Gateway or Ingress controller and open `https://<hostname>/deckhand/dashboard`.
+5. Optional: connect a GitHub App at `/deckhand/admin/github` ([github-app.md](github-app.md)).
 
 **Copy the encryption key somewhere safe, apart from the database backups.** Without it every saved GitHub token and API key
 is lost, and users have to connect again:
 
 ```sh
-kubectl -n slipway-acme get secret slipway-encryption -o jsonpath='{.data.keys}' | base64 -d
+kubectl -n deckhand-acme get secret deckhand-encryption -o jsonpath='{.data.keys}' | base64 -d
 ```
 
 ### Reaching it from a browser
@@ -95,7 +95,7 @@ kubectl -n slipway-acme get secret slipway-encryption -o jsonpath='{.data.keys}'
 
 | `route.type` | Creates | Set |
 | --- | --- | --- |
-| `gateway` (default) | An HTTPRoute | `route.gateway`: your Gateway's name, namespace and HTTPS listener. The listener must accept routes from namespaces labelled `slipway.dev/public-routes: "true"` |
+| `gateway` (default) | An HTTPRoute | `route.gateway`: your Gateway's name, namespace and HTTPS listener. The listener must accept routes from namespaces labelled `deckhand.dev/public-routes: "true"` |
 | `ingress` | An Ingress | `route.ingress`: class, annotations and the TLS Secret |
 | `none` | Nothing | Send the hostname to Service `oauth2-proxy` yourself |
 
@@ -125,7 +125,7 @@ certificate, pass the CA:
 
 ```yaml
 oidc:
-  caConfigMap: sso-ca # kubectl -n slipway-acme create configmap sso-ca --from-file=ca.crt
+  caConfigMap: sso-ca # kubectl -n deckhand-acme create configmap sso-ca --from-file=ca.crt
 network:
   extraEgress:
     - to: [{ ipBlock: { cidr: 10.1.2.3/32 } }]
@@ -139,24 +139,24 @@ If signing in works but every page then answers 401, the ID token is missing the
 
 The charts create only namespaced objects and never generate a Secret, so Argo CD can manage the team releases. Keep the
 platform layer (`just platform`) and the Secrets outside it, or create the Secrets with your own tool under the names in
-[values.yaml](../charts/slipway/values.yaml).
+[values.yaml](../charts/deckhand/values.yaml).
 
 ```yaml
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: slipway-acme
+  name: deckhand-acme
   namespace: argocd
 spec:
   project: default
-  destination: { server: https://kubernetes.default.svc, namespace: slipway-acme }
+  destination: { server: https://kubernetes.default.svc, namespace: deckhand-acme }
   source:
-    repoURL: ghcr.io/jessegoodier/slipway/charts
-    chart: slipway
+    repoURL: ghcr.io/jessegoodier/deckhand/charts
+    chart: deckhand
     targetRevision: 0.1.0
     helm:
-      releaseName: slipway
-      valuesObject: { team: acme, hostname: acme.slipway.example.com } # and the rest of teams/acme.yaml
+      releaseName: deckhand
+      valuesObject: { team: acme, hostname: acme.deckhand.example.com } # and the rest of teams/acme.yaml
   syncPolicy: { automated: { selfHeal: true } }
 ```
 
@@ -172,9 +172,9 @@ running. Do it at a quiet time, or add several teams at once.
 To remove a team and everything in it:
 
 ```sh
-helm uninstall slipway -n slipway-acme          # keeps the database's volumes
-kubectl delete namespace slipway-acme           # deletes them
-ate=$(ls ~/.cache/quark8s/kubectl-ate-*)        # `just platform` built it
+helm uninstall deckhand -n deckhand-acme          # keeps the database's volumes
+kubectl delete namespace deckhand-acme           # deletes them
+ate=$(ls ~/.cache/deckhand/kubectl-ate-*)        # `just platform` built it
 $ate get actors -A | grep '^acme-u-'            # then, for each line and each of its actor templates:
 $ate delete actor <name> -a <atespace>
 $ate delete actor-template <name> -a <atespace>
@@ -202,19 +202,19 @@ cluster yourself.** Losing the database orphans the team's workspaces.
 Save a team's Secrets and database, for example before moving to another cluster:
 
 ```sh
-just team-save acme ~/slipway-state   # as sensitive as the cluster: it has the encryption key
+just team-save acme ~/deckhand-state   # as sensitive as the cluster: it has the encryption key
 ```
 
 ### Restore the database
 
 ```sh
 # Into a new namespace: the Secrets first, so that the release starts with the same encryption key.
-scripts/team_state.py --context <context> restore-config ~/slipway-state acme
+scripts/team_state.py --context <context> restore-config ~/deckhand-state acme
 just team-deploy acme
-scripts/team_state.py --context <context> restore-db ~/slipway-state acme
+scripts/team_state.py --context <context> restore-db ~/deckhand-state acme
 
 # Over a running one, from a file such as a daily dump. This replaces what is there.
-scripts/team_state.py --context <context> restore-db ~/slipway-state acme --dump slipway-<time>.dump --replace
+scripts/team_state.py --context <context> restore-db ~/deckhand-state acme --dump deckhand-<time>.dump --replace
 ```
 
 Workspaces' files aren't in this database. They are in the snapshot storage, and Substrate's own database (namespace
@@ -285,18 +285,18 @@ ssh:
   from:
     - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: tailscale } }
       podSelector:
-        matchLabels: { tailscale.com/parent-resource: ssh-gateway, tailscale.com/parent-resource-ns: slipway-acme }
+        matchLabels: { tailscale.com/parent-resource: ssh-gateway, tailscale.com/parent-resource-ns: deckhand-acme }
 ```
 
 ## Bedrock
 
-[charts/slipway-bedrock](../charts/slipway-bedrock/values.yaml) calls Amazon Bedrock with an AWS identity of the team's, on any
+[charts/deckhand-bedrock](../charts/deckhand-bedrock/values.yaml) calls Amazon Bedrock with an AWS identity of the team's, on any
 cluster. Every call goes through a tagged application inference profile ([AGENTS.md](../AGENTS.md)).
 
 1. In AWS, create the inference profiles (`scripts/aws-create-inference-profiles.py`) and two roles: one that may invoke
    them, and one for the proxy that may assume the first with a `user-id` session tag.
-   [finops.tf](../infra/terraform/envs/eks-quark8s-1/finops.tf) has both.
-2. Put the proxy's access key in a Secret named `slipway-bedrock-aws` (`access-key-id`, `secret-access-key`), or use
+   [finops.tf](../infra/terraform/envs/eks-deckhand-1/finops.tf) has both.
+2. Put the proxy's access key in a Secret named `deckhand-bedrock-aws` (`access-key-id`, `secret-access-key`), or use
    `credentials.type: webIdentity` or `podIdentity`, which need no key.
 3. In `teams/<team>.yaml`:
 
@@ -319,7 +319,7 @@ cluster. Every call goes through a tagged application inference profile ([AGENTS
 
 ## AWS in workspaces
 
-[charts/slipway-aws](../charts/slipway-aws/values.yaml) lets users sign in to AWS at `/quark8s/settings/aws` and use profiles in
+[charts/deckhand-aws](../charts/deckhand-aws/values.yaml) lets users sign in to AWS at `/deckhand/settings/aws` and use profiles in
 the workspaces they choose, on any cluster. It needs no AWS setup of yours. Read
 [what to know first](../services/aws-credential-broker/README.md#know-this-before-turning-it-on).
 
@@ -347,23 +347,23 @@ Workspaces need an image with the AWS CLI, which is in `base` from the first ver
 
 ## Monitoring
 
-`/quark8s/admin/resources` reads Prometheus. Set `gateway.prometheusUrl`, and `network.prometheus` if its pods aren't the ones
+`/deckhand/admin/resources` reads Prometheus. Set `gateway.prometheusUrl`, and `network.prometheus` if its pods aren't the ones
 of `just monitoring` (kube-prometheus-stack in namespace `monitoring`). Add
 [podmonitors.yaml](../k8s/platform/monitoring/podmonitors.yaml) to scrape Substrate. Each team sees only its own workspaces.
 
 ## Use your own registry
 
-Everything defaults to `ghcr.io/jessegoodier/slipway`. Anything can be overridden in the team's values:
+Everything defaults to `ghcr.io/jessegoodier/deckhand`. Anything can be overridden in the team's values:
 
 ```yaml
 image:
-  registry: registry.example.com/slipway # the services, oauth2-proxy and postgres
+  registry: registry.example.com/deckhand # the services, oauth2-proxy and postgres
   pullSecrets: [registry-login]
 workspaces:
   version: "" # your own images, without a version
   images:
-    base: { repository: registry.example.com/slipway/workspace-base, digest: "sha256:..." }
-    sre: { repository: registry.example.com/slipway/workspace-sre, digest: "sha256:..." }
+    base: { repository: registry.example.com/deckhand/workspace-base, digest: "sha256:..." }
+    sre: { repository: registry.example.com/deckhand/workspace-sre, digest: "sha256:..." }
 ```
 
 `just services-push <registry>` and `just images-push <registry>` build and push from this checkout and print these values.
@@ -374,7 +374,7 @@ Substrate's images: `substrate.imageRepo` in `platform.yaml`.
 
 ## AWS
 
-`infra/terraform/envs/eks-quark8s-1` creates the VPC, EKS, snapshot storage, edge, RDS and, if you ask for it, Bedrock and ECR.
+`infra/terraform/envs/eks-deckhand-1` creates the VPC, EKS, snapshot storage, edge, RDS and, if you ask for it, Bedrock and ECR.
 It ends in the same `platform.yaml` and team values as any other cluster.
 
 1. Copy `example.tfvars` there to `<name>.local.auto.tfvars` and set the domain, the DNS zone and `teams`.

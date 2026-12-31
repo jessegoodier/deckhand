@@ -18,7 +18,7 @@ if [ ! -e "$marker" ] && command -v claude >/dev/null; then
   mv "$tmp" "$cfg"
   touch "$marker"
 fi
-# Seed Bob's settings where installed. Never its license: users accept that on /quark8s/settings (workspace-pairing
+# Seed Bob's settings where installed. Never its license: users accept that on /deckhand/settings (workspace-pairing
 # /bob-license) or when Bob asks.
 marker="$HOME/.local/state/workspace/seeded-bob-settings"
 if [ ! -e "$marker" ] && [ -f "$seed/bob-settings.json" ]; then
@@ -41,14 +41,14 @@ if [ ! -e "$marker" ] && [ -f "$seed/pi-settings.json" ]; then
   mv "$tmp" "$cfg"
   touch "$marker"
 fi
-# Kiro: the `quark8s` agent as the default, once (users can change it later). It allows reads, writes, shell, web
+# Kiro: the `deckhand` agent as the default, once (users can change it later). It allows reads, writes, shell, web
 # and MCP without prompts and denies destructive or hard-to-reverse commands (rm with flags, force push, kubectl
 # delete, terraform apply, ...): deny, not ask, because Quark's full-access mode answers every ask with allow.
-# An existing ~/.kiro/agents/quark8s.json is left alone.
+# An existing ~/.kiro/agents/deckhand.json is left alone.
 marker="$HOME/.local/state/workspace/seeded-kiro"
 if [ ! -e "$marker" ] && [ -f "$seed/kiro-cli.json" ]; then
   mkdir -p "$HOME/.kiro/agents" "$HOME/.kiro/settings" "$(dirname "$marker")"
-  [ -e "$HOME/.kiro/agents/quark8s.json" ] || cp "$seed/kiro-agent-quark8s.json" "$HOME/.kiro/agents/quark8s.json"
+  [ -e "$HOME/.kiro/agents/deckhand.json" ] || cp "$seed/kiro-agent-deckhand.json" "$HOME/.kiro/agents/deckhand.json"
   cfg="$HOME/.kiro/settings/cli.json"
   [ -s "$cfg" ] || echo '{}' >"$cfg"
   tmp="$(mktemp "$cfg.XXXXXX")"
@@ -111,7 +111,7 @@ fi
 # Default label until workspace-gateway posts /host-label: the shell prompt reads it, and the kernel hostname
 # (Substrate's fixed "actor") is not settable by UID 1000.
 info="$HOME/.local/state/workspace/machine-info"
-[ -e "$info" ] || { mkdir -p "$(dirname "$info")" && echo "PRETTY_HOSTNAME=quark8s" >"$info"; }
+[ -e "$info" ] || { mkdir -p "$(dirname "$info")" && echo "PRETTY_HOSTNAME=deckhand" >"$info"; }
 # Persistent SSH host keys in durableDir so SSH clients keep a stable host identity across cold boots.
 ssh_dir="$HOME/.local/state/workspace/ssh"
 mkdir -p "$ssh_dir"
@@ -171,7 +171,7 @@ elif [ "$ui" = quark ]; then
   # --hosted-trust-gateway: without it quarkd asks every browser for a `quarkd pair` code. workspace-gateway has already
   # checked the caller (idtoken.go), and NetworkPolicy and the router's mTLS allowlist keep others off :8080.
   quarkd serve --hosted-listen 127.0.0.1:8082 --hosted-trust-gateway --web-dir /opt/quark/web \
-    --github-connect-url '/quark8s/settings#github' \
+    --github-connect-url '/deckhand/settings#github' \
     --editor-url '/code/?folder={path}' "$@" &
   main_pid=$!
 else

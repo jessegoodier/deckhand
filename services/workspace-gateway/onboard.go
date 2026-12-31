@@ -1,6 +1,6 @@
 package main
 
-// Self-service onboarding under /quark8s/settings: an SSO user with no workspace creates one (one per user, WORKSPACE_CAP
+// Self-service onboarding under /deckhand/settings: an SSO user with no workspace creates one (one per user, WORKSPACE_CAP
 // overall), and Open takes any browser of a user straight to their Quark (quarkd has no login: SSO at the edge is the only
 // authentication). Desktop and phone app pairing (APP_WORKSPACE_HOST) is not available with Quark yet.
 
@@ -31,32 +31,32 @@ const settingsSide = `
 <aside class="side">
 <div class="user"><div class="avatar" aria-hidden="true">{{.Initial}}</div><div><b>{{.Email}}</b><span>Your personal settings</span></div></div>
 <nav aria-label="Settings">
-<a href="/quark8s/dashboard">Dashboard</a>
+<a href="` + dashboardPath + `">Dashboard</a>
 <h3>Setup</h3>
-<a href="/quark8s/settings#workspace"><span class="step">1</span>Workspace{{if .Multiple}}s{{end}}{{if eq .Status "ready"}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>
-<a href="/quark8s/settings#github"><span class="step">2</span>GitHub{{if .GitHubLogin}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>
-<a href="/quark8s/settings#git"><span class="step">3</span>Git identity{{if .GitSaved}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>
-{{if .Bob}}<a href="/quark8s/settings#bob"><span class="step">4</span>Bob{{if not .BobKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
-{{if .Kiro}}<a href="/quark8s/settings#kiro"><span class="step">5</span>Kiro{{if not .KiroKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
-{{if .OpenRouter}}<a href="/quark8s/settings#openrouter"><span class="step">6</span>OpenRouter{{if not .OpenRouterKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
-{{if .Anthropic}}<a href="/quark8s/settings#anthropic"><span class="step">7</span>Claude{{if not .AnthropicKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
-{{if .OpenAI}}<a href="/quark8s/settings#openai"><span class="step">8</span>Codex{{if not .OpenAIKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
-{{if and .Idle (eq .Status "ready")}}<a href="/quark8s/settings#idle">Idle pause</a>{{end}}
-{{if .AWS}}<h3>Cloud</h3><a href="/quark8s/settings/aws">AWS</a>{{end}}
+<a href="` + settingsPath + `#workspace"><span class="step">1</span>Workspace{{if .Multiple}}s{{end}}{{if eq .Status "ready"}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>
+<a href="` + settingsPath + `#github"><span class="step">2</span>GitHub{{if .GitHubLogin}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>
+<a href="` + settingsPath + `#git"><span class="step">3</span>Git identity{{if .GitSaved}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>
+{{if .Bob}}<a href="` + settingsPath + `#bob"><span class="step">4</span>Bob{{if not .BobKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
+{{if .Kiro}}<a href="` + settingsPath + `#kiro"><span class="step">5</span>Kiro{{if not .KiroKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
+{{if .OpenRouter}}<a href="` + settingsPath + `#openrouter"><span class="step">6</span>OpenRouter{{if not .OpenRouterKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
+{{if .Anthropic}}<a href="` + settingsPath + `#anthropic"><span class="step">7</span>Claude{{if not .AnthropicKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
+{{if .OpenAI}}<a href="` + settingsPath + `#openai"><span class="step">8</span>Codex{{if not .OpenAIKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
+{{if and .Idle (eq .Status "ready")}}<a href="` + settingsPath + `#idle">Idle pause</a>{{end}}
+{{if .AWS}}<h3>Cloud</h3><a href="` + awsPath + `">AWS</a>{{end}}
 {{if .Advanced}}<h3>Advanced settings</h3>
-{{if .SSHNav}}<a href="/quark8s/settings/advanced#ssh">SSH</a>{{end}}
-{{if .AppPairing}}<a href="/quark8s/settings/advanced#apps">Pair mobile app</a>{{end}}
-<a href="/quark8s/settings/advanced#new-workspace">New workspace</a>
-<a href="/quark8s/settings/advanced#personas">Persona rules</a>
-{{if .GitHubInstallURL}}<a href="/quark8s/settings/advanced#repo-access">Repository access</a>{{end}}{{end}}
-{{if .Admin}}<h3>Admin</h3><a href="/quark8s/admin">Workspaces dashboard</a><a href="/quark8s/admin/resources">Resources</a><a href="/quark8s/admin/groups">Groups</a>{{end}}
+{{if .SSHNav}}<a href="` + advancedPath + `#ssh">SSH</a>{{end}}
+{{if .AppPairing}}<a href="` + advancedPath + `#apps">Pair mobile app</a>{{end}}
+<a href="` + advancedPath + `#new-workspace">New workspace</a>
+<a href="` + advancedPath + `#personas">Persona rules</a>
+{{if .GitHubInstallURL}}<a href="` + advancedPath + `#repo-access">Repository access</a>{{end}}{{end}}
+{{if .Admin}}<h3>Admin</h3><a href="` + adminPath + `">Workspaces dashboard</a><a href="` + resourcesPath + `">Resources</a><a href="` + groupsPath + `">Groups</a>{{end}}
 </nav>
 </aside>
 <div>
 {{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 {{if .Notice}}<div class="flash ok" role="status">{{.Notice}}</div>{{end}}
 {{if .CurrentExtra}}<div class="flash ok" role="status">This browser shows your workspace <b>{{.CurrentExtra}}</b>, not your main one.
-<form class="inline" method="post" action="/quark8s/workspaces/open"><input type="hidden" name="name" value=""><button class="btn" style="padding:2px 10px;font-size:12px">Back to main workspace</button></form></div>{{end}}
+<form class="inline" method="post" action="` + platformPath + `/workspaces/open"><input type="hidden" name="name" value=""><button class="btn" style="padding:2px 10px;font-size:12px">Back to main workspace</button></form></div>{{end}}
 `
 
 // wsTableCSS is the table layout of the settings page's workspaces and the advanced page's persona rules.
@@ -66,9 +66,9 @@ table.ws th{color:var(--fg-muted);font-weight:600;font-size:12px}table.ws tr:las
 table.ws .act{text-align:right}table.ws .nw{white-space:nowrap}table.ws .btn{padding:2px 10px;font-size:12px}
 `
 
-// onboardPage is /quark8s/settings: the setup steps in the order a new user follows them.
-var onboardPage = template.Must(template.New("p").Parse(pageHead + `<title>Settings · quark8s</title>
-{{if .Refresh}}{{if or .Notice .Error}}<meta http-equiv="refresh" content="3;url=/quark8s/settings">{{else}}<meta http-equiv="refresh" content="3">{{end}}{{end}}
+// onboardPage is /deckhand/settings: the setup steps in the order a new user follows them.
+var onboardPage = template.Must(template.New("p").Parse(pageHead + `<title>Settings · deckhand</title>
+{{if .Refresh}}{{if or .Notice .Error}}<meta http-equiv="refresh" content="3;url=` + settingsPath + `">{{else}}<meta http-equiv="refresh" content="3">{{end}}{{end}}
 <style>` + wsTableCSS + `
 .pill.updating{color:var(--attention)}.pill.updating::before{animation:pulse 1.2s ease-in-out infinite}
 </style>{{.Nav}}` + settingsSide + `
@@ -76,7 +76,7 @@ var onboardPage = template.Must(template.New("p").Parse(pageHead + `<title>Setti
 <section id="workspace">
 <h2><span class="step">1</span>Your workspace{{if .Multiple}}s{{end}}{{if eq .Status "ready"}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Required</span></h2>
 {{if eq .Status ""}}
-<p class="desc">You don't have a workspace yet.</p><a class="btn primary" href="/quark8s/setup">Create my workspace</a>
+<p class="desc">You don't have a workspace yet.</p><a class="btn primary" href="` + setupPath + `">Create my workspace</a>
 {{else if eq .Status "creating"}}
 <div class="box"><p class="row"><span class="pill creating">Creating</span> <span class="mono">{{.Ref}}</span></p>
 <p class="muted" role="status">This takes about a minute; the page refreshes by itself. Connect GitHub meanwhile.</p></div>
@@ -86,7 +86,7 @@ var onboardPage = template.Must(template.New("p").Parse(pageHead + `<title>Setti
 {{else if eq .Status "failed"}}
 <div class="box"><p class="row"><span class="pill failed">Failed</span> <span class="mono">{{.Ref}}</span></p>
 <p>Creating your workspace failed.</p>
-<form method="post" action="/quark8s/create"><input type="hidden" name="orchestrator" value="{{or .Orchestrator "quark"}}"><button class="btn primary">Try again</button></form></div>
+<form method="post" action="` + platformPath + `/create"><input type="hidden" name="orchestrator" value="{{or .Orchestrator "quark"}}"><button class="btn primary">Try again</button></form></div>
 {{else}}
 <div class="box">
 <table class="ws">
@@ -98,11 +98,11 @@ var onboardPage = template.Must(template.New("p").Parse(pageHead + `<title>Setti
 <td class="nw"><span class="mono">{{or .Version "-"}}</span>{{if .Update}}<br><a class="small" href="{{.UpdateLink}}">update available</a>{{end}}</td>
 <td class="nw"><span class="pill {{.Status}}">{{.StatusLabel}}</span>{{if .Detail}}<br><span class="muted small">{{.Detail}}</span>{{end}}</td>
 <td class="act nw">{{if eq .Status "ready"}}<a class="btn primary" href="{{.Open}}" target="_blank" rel="noopener" aria-label="Open {{.Label}} (opens in a new tab)">Open {{.UIName}} <span aria-hidden="true">↗</span></a>{{end}}
-{{if .Name}}<form class="inline" method="post" action="/quark8s/workspaces/delete#workspace"><input type="hidden" name="name" value="{{.Name}}">
+{{if .Name}}<form class="inline" method="post" action="` + platformPath + `/workspaces/delete#workspace"><input type="hidden" name="name" value="{{.Name}}">
 <button class="btn danger" onclick="return confirm('Delete {{.Name}} and all its files?')">Delete</button></form>{{end}}</td>
 </tr>
 {{end}}</tbody></table>
-<p class="muted small">{{if .Multiple}}This browser shows one workspace at a time: opening another switches every quark8s tab
+<p class="muted small">{{if .Multiple}}This browser shows one workspace at a time: opening another switches every deckhand tab
 in it. Open one in another browser profile to use two side by side.{{end}}</p>
 </div>
 {{end}}
@@ -111,10 +111,10 @@ in it. Open one in another browser profile to use two side by side.{{end}}</p>
 <section id="github">
 <h2><span class="step">2</span>GitHub{{if .GitHubLogin}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Required</span></h2>
 <p class="desc">Lets <code>git</code> and <code>gh</code> in your workspace act as you. The token stays outside the workspace.</p>
-{{if not .GitHub}}<div class="box row"><span class="muted">GitHub isn't set up on this quark8s yet.</span>{{if .Admin}}<a class="btn primary" href="/quark8s/admin/github" style="margin-left:auto">Set up GitHub App</a>{{end}}</div>
+{{if not .GitHub}}<div class="box row"><span class="muted">GitHub isn't set up on this deckhand yet.</span>{{if .Admin}}<a class="btn primary" href="` + githubAdminPath + `" style="margin-left:auto">Set up GitHub App</a>{{end}}</div>
 {{else if .Status}}<div class="box row">{{if .GitHubLogin}}<span class="pill ready">Connected</span> <span>as <b>{{.GitHubLogin}}</b></span>
-<a class="btn" href="/quark8s/github/connect" style="margin-left:auto">Reconnect</a>{{else}}<span class="muted">Not connected.</span>
-<a class="btn primary" href="/quark8s/github/connect" style="margin-left:auto">Connect GitHub</a>{{end}}</div>
+<a class="btn" href="` + githubPath + `" style="margin-left:auto">Reconnect</a>{{else}}<span class="muted">Not connected.</span>
+<a class="btn primary" href="` + githubPath + `" style="margin-left:auto">Connect GitHub</a>{{end}}</div>
 {{else}}<div class="box muted">Create your workspace first.</div>{{end}}
 </section>
 
@@ -123,7 +123,7 @@ in it. Open one in another browser profile to use two side by side.{{end}}</p>
 {{if eq .Status "ready"}}
 <p class="desc">Name and email on the commits you make in your workspace.{{if not .GitSaved}} Not saved yet: suggested from your
 GitHub account (connect GitHub for its noreply address).{{end}}</p>
-<div class="box"><form method="post" action="/quark8s/git#git">
+<div class="box"><form method="post" action="` + platformPath + `/git#git">
 <div class="field"><label for="gitname">Name</label><input id="gitname" name="name" value="{{.GitName}}" required maxlength="100" autocomplete="name"></div>
 <div class="field"><label for="gitemail">Email</label><input id="gitemail" name="email" type="email" value="{{.GitEmail}}" required maxlength="254" autocomplete="email"></div>
 <button class="btn primary">Save</button></form></div>
@@ -142,12 +142,12 @@ GitHub account (connect GitHub for its noreply address).{{end}}</p>
 <h3>License</h3>
 <p>Bob Shell requires the IBM license agreement. License files:</p>
 <ul>
-<li><a href="/quark8s/static/vendor/bob-license/license.txt" target="_blank" rel="noopener noreferrer" aria-label="license.txt (opens in a new tab)">license.txt&nbsp;↗</a></li>
-<li><a href="/quark8s/static/vendor/bob-license/non_ibm_license.txt" target="_blank" rel="noopener noreferrer" aria-label="non_ibm_license.txt (opens in a new tab)">non_ibm_license.txt&nbsp;↗</a></li>
-<li><a href="/quark8s/static/vendor/bob-license/notices.txt" target="_blank" rel="noopener noreferrer" aria-label="notices.txt (opens in a new tab)">notices.txt&nbsp;↗</a></li>
+<li><a href="` + platformPath + `/static/vendor/bob-license/license.txt" target="_blank" rel="noopener noreferrer" aria-label="license.txt (opens in a new tab)">license.txt&nbsp;↗</a></li>
+<li><a href="` + platformPath + `/static/vendor/bob-license/non_ibm_license.txt" target="_blank" rel="noopener noreferrer" aria-label="non_ibm_license.txt (opens in a new tab)">non_ibm_license.txt&nbsp;↗</a></li>
+<li><a href="` + platformPath + `/static/vendor/bob-license/notices.txt" target="_blank" rel="noopener noreferrer" aria-label="notices.txt (opens in a new tab)">notices.txt&nbsp;↗</a></li>
 </ul>
 {{if not .BobLicenseAccepted.IsZero}}<p class="row"><span class="pill ready">Accepted</span> <span class="muted">{{.BobLicenseAccepted.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>
-{{else if eq .Status "ready"}}<form method="post" action="/quark8s/bob/license#bob"><input type="hidden" name="license" value="{{.BobLicense}}">
+{{else if eq .Status "ready"}}<form method="post" action="` + bobLicensePath + `#bob"><input type="hidden" name="license" value="{{.BobLicense}}">
 <label class="check"><input type="checkbox" name="accept" value="yes" required> I accept the IBM license agreement</label>
 <button class="btn primary">Accept</button></form>
 {{else}}<p class="muted">You can accept it once your workspace is ready.</p>{{end}}
@@ -161,12 +161,12 @@ It is not shown again.</p>
 {{if eq .Status "ready"}}
 <div class="box">
 {{if not .BobKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.BobKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="/quark8s/bob#bob">
+<form method="post" action="` + platformPath + `/bob#bob">
 <div class="field"><label for="bobkey">API key</label><input id="bobkey" name="key" type="password" required maxlength="512" autocomplete="off"></div>
 <button class="btn primary">{{if .BobKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
 </div>
 {{if not .BobKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">bob can no longer reach the Bob API until you save a new one.</span></span>
-<form method="post" action="/quark8s/bob#bob" style="margin-left:auto"><input type="hidden" name="remove" value="1">
+<form method="post" action="` + platformPath + `/bob#bob" style="margin-left:auto"><input type="hidden" name="remove" value="1">
 <button class="btn danger">Remove key</button></form></div>{{end}}
 {{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
 </section>
@@ -180,12 +180,12 @@ for Paperclip and any OpenRouter-compatible CLI or script in your workspace (suc
 {{if eq .Status "ready"}}
 <div class="box">
 {{if not .OpenRouterKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.OpenRouterKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="/quark8s/openrouter#openrouter">
+<form method="post" action="` + platformPath + `/openrouter#openrouter">
 <div class="field"><label for="openrouterkey">API key</label><input id="openrouterkey" name="key" type="password" required maxlength="512" autocomplete="off" placeholder="sk-or-v1-…"></div>
 <button class="btn primary">{{if .OpenRouterKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
 </div>
 {{if not .OpenRouterKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">Egress stops injecting an OpenRouter key on openrouter.ai requests.</span></span>
-<form method="post" action="/quark8s/openrouter#openrouter" style="margin-left:auto"><input type="hidden" name="remove" value="1">
+<form method="post" action="` + platformPath + `/openrouter#openrouter" style="margin-left:auto"><input type="hidden" name="remove" value="1">
 <button class="btn danger">Remove key</button></form></div>{{end}}
 {{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
 </section>
@@ -204,12 +204,12 @@ It is not shown again. If you already signed in with <code>kiro-cli login</code>
 {{if eq .Status "ready"}}
 <div class="box">
 {{if not .KiroKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.KiroKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="/quark8s/kiro#kiro">
+<form method="post" action="` + platformPath + `/kiro#kiro">
 <div class="field"><label for="kirokey">API key</label><input id="kirokey" name="key" type="password" required maxlength="512" autocomplete="off" placeholder="ksk_…"></div>
 <button class="btn primary">{{if .KiroKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
 </div>
 {{if not .KiroKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">kiro-cli goes back to asking you to sign in with kiro-cli login.</span></span>
-<form method="post" action="/quark8s/kiro#kiro" style="margin-left:auto"><input type="hidden" name="remove" value="1">
+<form method="post" action="` + platformPath + `/kiro#kiro" style="margin-left:auto"><input type="hidden" name="remove" value="1">
 <button class="btn danger">Remove key</button></form></div>{{end}}
 {{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
 </section>
@@ -223,12 +223,12 @@ for Paperclip and any OpenRouter-compatible CLI or script in your workspace (suc
 {{if eq .Status "ready"}}
 <div class="box">
 {{if not .OpenRouterKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.OpenRouterKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="/quark8s/openrouter#openrouter">
+<form method="post" action="` + platformPath + `/openrouter#openrouter">
 <div class="field"><label for="openrouterkey">API key</label><input id="openrouterkey" name="key" type="password" required maxlength="512" autocomplete="off" placeholder="sk-or-v1-…"></div>
 <button class="btn primary">{{if .OpenRouterKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
 </div>
 {{if not .OpenRouterKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">Egress stops injecting an OpenRouter key on openrouter.ai requests.</span></span>
-<form method="post" action="/quark8s/openrouter#openrouter" style="margin-left:auto"><input type="hidden" name="remove" value="1">
+<form method="post" action="` + platformPath + `/openrouter#openrouter" style="margin-left:auto"><input type="hidden" name="remove" value="1">
 <button class="btn danger">Remove key</button></form></div>{{end}}
 {{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
 </section>
@@ -243,12 +243,12 @@ so <code>claude</code> (and Claude in Quark, T3 Code and Paperclip) uses it acro
 {{if eq .Status "ready"}}
 <div class="box">
 {{if not .AnthropicKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.AnthropicKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="/quark8s/anthropic#anthropic">
+<form method="post" action="` + platformPath + `/anthropic#anthropic">
 <div class="field"><label for="anthropickey">API key</label><input id="anthropickey" name="key" type="password" required maxlength="512" autocomplete="off" placeholder="sk-ant-…"></div>
 <button class="btn primary">{{if .AnthropicKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
 </div>
 {{if not .AnthropicKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">Egress stops injecting an Anthropic API key on api.anthropic.com requests.</span></span>
-<form method="post" action="/quark8s/anthropic#anthropic" style="margin-left:auto"><input type="hidden" name="remove" value="1">
+<form method="post" action="` + platformPath + `/anthropic#anthropic" style="margin-left:auto"><input type="hidden" name="remove" value="1">
 <button class="btn danger">Remove key</button></form></div>{{end}}
 {{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
 </section>
@@ -263,12 +263,12 @@ so <code>codex</code> (and Codex in Quark, T3 Code and Paperclip) uses it across
 {{if eq .Status "ready"}}
 <div class="box">
 {{if not .OpenAIKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.OpenAIKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="/quark8s/openai#openai">
+<form method="post" action="` + platformPath + `/openai#openai">
 <div class="field"><label for="openaikey">API key</label><input id="openaikey" name="key" type="password" required maxlength="512" autocomplete="off" placeholder="sk-proj-…"></div>
 <button class="btn primary">{{if .OpenAIKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
 </div>
 {{if not .OpenAIKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">Egress stops injecting an OpenAI API key on api.openai.com requests.</span></span>
-<form method="post" action="/quark8s/openai#openai" style="margin-left:auto"><input type="hidden" name="remove" value="1">
+<form method="post" action="` + platformPath + `/openai#openai" style="margin-left:auto"><input type="hidden" name="remove" value="1">
 <button class="btn danger">Remove key</button></form></div>{{end}}
 {{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
 </section>
@@ -280,7 +280,7 @@ so <code>codex</code> (and Codex in Quark, T3 Code and Paperclip) uses it across
 <p class="desc">Your workspace pauses after this long without agent activity. A run waiting
 for your approval or answer counts as idle. Opening it resumes it in a few seconds, as you left it; an open tab
 resumes it too. It wakes by itself for scheduled tasks in the active orchestrator.</p>
-<div class="box"><form method="post" action="/quark8s/idle#idle">
+<div class="box"><form method="post" action="` + platformPath + `/idle#idle">
 <div class="field"><label for="idletimeout">Pause after</label><select id="idletimeout" name="timeout">
 {{range .IdleChoices}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></div>
 <button class="btn primary">Save</button>
@@ -290,9 +290,9 @@ resumes it too. It wakes by itself for scheduled tasks in the active orchestrato
 {{end}}
 </div></div>` + pageEnd))
 
-// advancedPage is /quark8s/settings/advanced (admins only, isAdmin): ways into the workspace
+// advancedPage is /deckhand/settings/advanced (admins only, isAdmin): ways into the workspace
 // from your own devices.
-var advancedPage = template.Must(template.New("a").Funcs(template.FuncMap{"inc": func(i int) int { return i + 1 }}).Parse(pageHead + `<title>Advanced settings · quark8s</title>
+var advancedPage = template.Must(template.New("a").Funcs(template.FuncMap{"inc": func(i int) int { return i + 1 }}).Parse(pageHead + `<title>Advanced settings · deckhand</title>
 <style>` + wsTableCSS + choiceCSS + `</style>{{.Nav}}` + settingsSide + `
 <h1>Advanced settings</h1>
 {{if .AppPairing}}
@@ -313,11 +313,11 @@ var advancedPage = template.Must(template.New("a").Funcs(template.FuncMap{"inc":
 <div class="row"><input id="pairlink" readonly value="{{.DesktopLink}}" class="mono" onfocus="this.select()">
 <button type="button" class="btn" onclick="navigator.clipboard.writeText(document.getElementById('pairlink').value).then(()=>{this.textContent='Copied'})">Copy</button></div></div>
 <p class="muted small">It works once and expires in 2 minutes.</p>
-<form method="post" action="/quark8s/pair-desktop#apps"><button class="btn">Get a new code</button></form>
+<form method="post" action="` + platformPath + `/pair-desktop#apps"><button class="btn">Get a new code</button></form>
 </div></div>
 {{else}}
 <p class="muted">Get a one-time pairing code (QR and link), valid for 2 minutes.</p>
-<form method="post" action="/quark8s/pair-desktop#apps"><button class="btn primary">Get a pairing code</button></form>
+<form method="post" action="` + platformPath + `/pair-desktop#apps"><button class="btn primary">Get a pairing code</button></form>
 {{end}}
 </div>
 </section>
@@ -332,18 +332,18 @@ var advancedPage = template.Must(template.New("a").Funcs(template.FuncMap{"inc":
 {{if .SSHConfig}}<div class="box">
 <p><b>Once:</b> add this to <code>~/.ssh/config</code> on your computer.</p>
 <pre class="mono">{{.SSHConfig}}</pre>
-<p><b>Then:</b> {{range $i, $n := .SSHNames}}{{if $i}} or {{end}}<code>ssh {{$n}}.quark8s</code>{{end}}. A paused workspace takes up to a minute to answer.
-Open quark8s in your browser at least once a day, or SSH stops until you do.</p>
+<p><b>Then:</b> {{range $i, $n := .SSHNames}}{{if $i}} or {{end}}<code>ssh {{$n}}.deckhand</code>{{end}}. A paused workspace takes up to a minute to answer.
+Open deckhand in your browser at least once a day, or SSH stops until you do.</p>
 </div>{{end}}
-<p class="desc">These public keys may connect. quark8s manages <code>~/.ssh/authorized_keys</code> in your workspace. A key added while it is paused works about a minute after it wakes.</p>
+<p class="desc">These public keys may connect. deckhand manages <code>~/.ssh/authorized_keys</code> in your workspace. A key added while it is paused works about a minute after it wakes.</p>
 <div class="box">
 {{if eq .Status "ready"}}<p class="row">
 {{if .SSHKeysPending}}<span class="pill creating">Sync pending on wake</span>{{else if gt .SSHKeysCount 0}}<span class="pill ready">{{.SSHKeysCount}} active key(s)</span>{{else}}<span class="muted">No SSH keys synced yet.</span>{{end}}
 {{if not .SSHKeysSyncAt.IsZero}}<span class="muted small">Last synced {{.SSHKeysSyncAt.UTC.Format "2006-01-02 15:04 UTC"}}</span>{{end}}
 </p>{{end}}
-<form method="post" action="/quark8s/ssh-keys#ssh">
+<form method="post" action="` + platformPath + `/ssh-keys#ssh">
 <label class="check"><input type="checkbox" name="github_pull" value="1"{{if .SSHGitHubPull}} checked{{end}}>
-Automatically pull public SSH keys from my connected GitHub account{{if .GitHubLogin}} (<b>{{.GitHubLogin}}</b>){{else if eq .Status ""}} (connect GitHub after creating your workspace){{else}} (<a href="/quark8s/github/connect">connect GitHub first</a>){{end}}</label>
+Automatically pull public SSH keys from my connected GitHub account{{if .GitHubLogin}} (<b>{{.GitHubLogin}}</b>){{else if eq .Status ""}} (connect GitHub after creating your workspace){{else}} (<a href="` + githubPath + `">connect GitHub first</a>){{end}}</label>
 <div class="field"><label for="sshkeys">Manual SSH public keys (optional, one per line)</label>
 <textarea id="sshkeys" name="keys" class="mono" placeholder="ssh-ed25519 AAAA... alice@laptop">{{.SSHManualKeysText}}</textarea>
 <p class="muted small">Allowed types: <code>ssh-ed25519</code>, <code>ecdsa-sha2-*</code>, <code>sk-*</code>, <code>ssh-rsa</code> (&ge;2048-bit). Private keys and <code>authorized_keys</code> options (such as <code>command=</code>) are rejected.</p></div>
@@ -351,7 +351,7 @@ Automatically pull public SSH keys from my connected GitHub account{{if .GitHubL
 <button class="btn primary">Save SSH keys</button>
 </div>
 </form>
-{{if eq .Status "ready"}}<form method="post" action="/quark8s/ssh-keys/sync#ssh" style="margin-top:8px"><button class="btn">Sync now</button></form>{{end}}
+{{if eq .Status "ready"}}<form method="post" action="` + platformPath + `/ssh-keys/sync#ssh" style="margin-top:8px"><button class="btn">Sync now</button></form>{{end}}
 {{if or .SSHManualFPs .SSHGitHubFPs}}<p class="muted small" style="margin-top:12px">
 {{if .SSHManualFPs}}<b>Manual fingerprints:</b> <span class="mono">{{.SSHManualFPs}}</span><br>{{end}}
 {{if .SSHGitHubFPs}}<b>GitHub fingerprints:</b> <span class="mono">{{.SSHGitHubFPs}}</span>{{end}}
@@ -369,12 +369,12 @@ for Paperclip and any OpenRouter-compatible CLI or script in your workspace (suc
 {{if eq .Status "ready"}}
 <div class="box">
 {{if not .OpenRouterKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.OpenRouterKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="/quark8s/openrouter#openrouter">
+<form method="post" action="` + platformPath + `/openrouter#openrouter">
 <div class="field"><label for="openrouterkey">API key</label><input id="openrouterkey" name="key" type="password" required maxlength="512" autocomplete="off" placeholder="sk-or-v1-…"></div>
 <button class="btn primary">{{if .OpenRouterKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
 </div>
 {{if not .OpenRouterKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">Egress stops injecting an OpenRouter key on openrouter.ai requests.</span></span>
-<form method="post" action="/quark8s/openrouter#openrouter" style="margin-left:auto"><input type="hidden" name="remove" value="1">
+<form method="post" action="` + platformPath + `/openrouter#openrouter" style="margin-left:auto"><input type="hidden" name="remove" value="1">
 <button class="btn danger">Remove key</button></form></div>{{end}}
 {{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
 </section>
@@ -386,12 +386,12 @@ for Paperclip and any OpenRouter-compatible CLI or script in your workspace (suc
 Bedrock quota, GitHub connection, Bob and Kiro keys, SSH keys, git identity and idle pause; its files are its own. Names are
 unique across everyone, as they become hostnames.</p>
 {{if .Status}}<div class="box">
-<form method="post" action="/quark8s/workspaces#new-workspace">
+<form method="post" action="` + platformPath + `/workspaces#new-workspace">
 <div class="field"><label for="wsname">Name</label><input id="wsname" name="name" class="mono" required maxlength="30"
 pattern="[a-z][a-z0-9\-]{0,28}[a-z0-9]" placeholder="team-eng"></div>
 ` + choices + `<div class="kit"><div class="field"><label for="wspersona">Persona</label><select id="wspersona" name="persona">{{range .AllPersonas}}<option value="{{.}}">{{.}}</option>{{end}}</select></div>` + toolList + `</div>
 ` + createButton + `</form>
-<p class="muted small">Creating takes about a minute. It shows up in <a href="/quark8s/settings#workspace">Your workspaces</a>,
+<p class="muted small">Creating takes about a minute. It shows up in <a href="` + settingsPath + `#workspace">Your workspaces</a>,
 where you open or delete it.</p>
 </div>
 {{else}}<div class="box muted">Create your main workspace first.</div>{{end}}
@@ -414,8 +414,8 @@ group you are in wins. Admins may pick another persona when creating one. Existi
 <section id="repo-access">
 <h2>Repository access</h2>
 <div class="box">
-<p class="desc">Install the GitHub App on your account or any organization, and choose the repositories quark8s may use.
-An organization you don't own may need its owner's approval. Installing only grants access: any changes quark8s makes on
+<p class="desc">Install the GitHub App on your account or any organization, and choose the repositories deckhand may use.
+An organization you don't own may need its owner's approval. Installing only grants access: any changes deckhand makes on
 GitHub are attributed to your connected GitHub account.</p>
 <a class="btn" href="{{.GitHubInstallURL}}" target="_blank" rel="noopener noreferrer"
 aria-label="Install GitHub App (opens in a new tab)">Install GitHub App <span aria-hidden="true">↗</span></a>
@@ -423,7 +423,7 @@ aria-label="Install GitHub App (opens in a new tab)">Install GitHub App <span ar
 </section>{{end}}
 </div></div>` + pageEnd))
 
-// sshOn reports whether this quark8s offers SSH at all; sshDenied says whether it offers it to someone.
+// sshOn reports whether this deckhand offers SSH at all; sshDenied says whether it offers it to someone.
 func (g *gateway) sshOn() bool {
 	return g.sshKeys != nil && g.sshPolicy != nil && g.sshMode != "" && g.sshMode != sshDisabled
 }
@@ -447,7 +447,7 @@ type onboardView struct {
 	AnthropicKeySaved                 time.Time // zero: no key saved
 	OpenAI                            bool      // per-user OpenAI API keys are on (openai.go)
 	OpenAIKeySaved                    time.Time // zero: no key saved
-	AWS                               bool      // may open /quark8s/settings/aws (aws.go)
+	AWS                               bool      // may open /deckhand/settings/aws (aws.go)
 	Nav                               template.HTML
 
 	DesktopLink       string         // one-time pairing link for the Quark apps
@@ -456,8 +456,8 @@ type onboardView struct {
 	GitHubInstallURL  string         // "" when off or the app's slug is unknown
 	GitHubLogin       string         // "" when not connected
 	Initial           string         // avatar letter
-	Admin             bool           // may open /quark8s/admin
-	Advanced          bool           // may open /quark8s/settings/advanced (an admin)
+	Admin             bool           // may open /deckhand/admin
+	Advanced          bool           // may open /deckhand/settings/advanced (an admin)
 	Workspaces        []workspaceRow // the settings page, once the main workspace is ready (workspaces.go)
 	Multiple          bool           // more than one workspace: "Your workspaces"
 	Refresh           bool           // reload every few seconds: a workspace is being created or updated
@@ -474,7 +474,7 @@ type onboardView struct {
 	SSHMode           sshMode
 	SSHDenied         string   // why this user may not use SSH; "" when they may
 	SSHConfig         string   // their ~/.ssh/config block; "" before they have a workspace
-	SSHNames          []string // the hosts they can ssh to, without .quark8s
+	SSHNames          []string // the hosts they can ssh to, without .deckhand
 	SSHGitHubPull     bool
 	SSHManualKeysText string
 	SSHManualFPs      string
@@ -518,20 +518,20 @@ func gitIdentity(ws *workspace, email string) (name, mail string, saved bool) {
 }
 
 // advancedRoutes are the advanced settings page and its forms. Only admins (isAdmin) reach them, and their
-// handlers re-render the advanced page instead of /quark8s/settings.
+// handlers re-render the advanced page instead of /deckhand/settings.
 var advancedRoutes = map[string]bool{
-	advancedPath:             true,
-	"/quark8s/pair-desktop":  true, // Quark app pairing link and QR
-	"/quark8s/ssh-keys":      true,
-	"/quark8s/ssh-keys/sync": true,
-	"/quark8s/workspaces":    true, // create an extra workspace (extra.go)
+	advancedPath:                    true,
+	platformPath + "/pair-desktop":  true, // Quark app pairing link and QR
+	platformPath + "/ssh-keys":      true,
+	platformPath + "/ssh-keys/sync": true,
+	platformPath + "/workspaces":    true, // create an extra workspace (extra.go)
 }
 
 // extraWorkspaceRoutes act on an existing extra workspace. Those who may use extra workspaces (mayUseExtraWorkspaces:
-// admins and MULTI_WORKSPACE_GROUPS) reach them; their forms are on /quark8s/settings and the switch page.
+// admins and MULTI_WORKSPACE_GROUPS) reach them; their forms are on /deckhand/settings and the switch page.
 var extraWorkspaceRoutes = map[string]bool{
-	"/quark8s/workspaces/delete": true,
-	"/quark8s/workspaces/open":   true, // switch this browser to an extra workspace, or back
+	platformPath + "/workspaces/delete": true,
+	platformPath + "/workspaces/open":   true, // switch this browser to an extra workspace, or back
 }
 
 // settingsResponse carries what renderView needs from the request, so the handlers' many render calls don't pass it.
@@ -539,7 +539,7 @@ type settingsResponse struct {
 	http.ResponseWriter
 	admin        bool   // the user is an admin (isAdmin): advanced and admin links, persona select
 	extras       bool   // the user may use extra workspaces (mayUseExtraWorkspaces)
-	advancedPage bool   // render the advanced page, not /quark8s/settings
+	advancedPage bool   // render the advanced page, not /deckhand/settings
 	currentExtra string // the extra workspace this browser is switched to, "" = main
 	aws          bool   // the user may use AWS (mayUseAWS)
 	groups       string // the request's recorded SSO groups (storedGroups, persona.go), for the SSH switches
@@ -570,7 +570,7 @@ func (g *gateway) onboard(w http.ResponseWriter, r *http.Request, email string) 
 	switch {
 	case (r.URL.Path == setupPath || r.URL.Path == settingsPath || r.URL.Path == dashboardPath) && r.Method == http.MethodGet && !noticeAcked(r):
 		showFirstVisitNotice(w)
-	case r.URL.Path == "/quark8s/notice" && r.Method == http.MethodPost && sameOrigin(r):
+	case r.URL.Path == platformPath+"/notice" && r.Method == http.MethodPost && sameOrigin(r):
 		g.ackNotice(w, r, email)
 	case (r.URL.Path == settingsPath || r.URL.Path == advancedPath) && r.Method == http.MethodGet:
 		ws, err := g.reg.Lookup(r.Context(), email)
@@ -580,7 +580,7 @@ func (g *gateway) onboard(w http.ResponseWriter, r *http.Request, email string) 
 			g.noteVisitor(ws, email, r)
 		}
 		g.render(w, email, ws, errText(err, "Looking up your workspace failed. Reload to try again."))
-	case strings.HasPrefix(r.URL.Path, "/quark8s/static/") && r.Method == http.MethodGet:
+	case strings.HasPrefix(r.URL.Path, platformPath+"/static/") && r.Method == http.MethodGet:
 		productFiles.ServeHTTP(w, r)
 	case r.URL.Path == setupPath && r.Method == http.MethodGet:
 		ws, err := g.reg.Lookup(r.Context(), email)
@@ -604,37 +604,37 @@ func (g *gateway) onboard(w http.ResponseWriter, r *http.Request, email string) 
 		g.updateConfirm(w, r, email)
 	case r.URL.Path == updatePath && r.Method == http.MethodPost && sameOrigin(r):
 		g.startUpdate(w, r, email)
-	case r.URL.Path == "/quark8s/create" && r.Method == http.MethodPost && sameOrigin(r):
+	case r.URL.Path == platformPath+"/create" && r.Method == http.MethodPost && sameOrigin(r):
 		g.create(w, r, email)
-	case r.URL.Path == "/quark8s/pair" && r.Method == http.MethodPost && sameOrigin(r):
+	case r.URL.Path == platformPath+"/pair" && r.Method == http.MethodPost && sameOrigin(r):
 		g.pairBrowser(w, r, email)
-	case r.URL.Path == "/quark8s/pair-desktop" && r.Method == http.MethodPost && sameOrigin(r) && g.appHost != "":
+	case r.URL.Path == platformPath+"/pair-desktop" && r.Method == http.MethodPost && sameOrigin(r) && g.appHost != "":
 		g.pairDesktop(w, r, email)
-	case r.URL.Path == "/quark8s/git" && r.Method == http.MethodPost && sameOrigin(r):
+	case r.URL.Path == platformPath+"/git" && r.Method == http.MethodPost && sameOrigin(r):
 		g.saveGitIdentity(w, r, email)
-	case r.URL.Path == "/quark8s/bob" && r.Method == http.MethodPost && sameOrigin(r) && g.bob != nil:
+	case r.URL.Path == platformPath+"/bob" && r.Method == http.MethodPost && sameOrigin(r) && g.bob != nil:
 		g.saveBobKey(w, r, email)
 	case r.URL.Path == bobLicensePath && r.Method == http.MethodPost && sameOrigin(r) && g.bob != nil:
 		g.acceptBobLicense(w, r, email)
-	case r.URL.Path == "/quark8s/kiro" && r.Method == http.MethodPost && sameOrigin(r) && g.kiro != nil:
+	case r.URL.Path == platformPath+"/kiro" && r.Method == http.MethodPost && sameOrigin(r) && g.kiro != nil:
 		g.saveKiroKey(w, r, email)
-	case r.URL.Path == "/quark8s/openrouter" && r.Method == http.MethodPost && sameOrigin(r) && g.openrouter != nil:
+	case r.URL.Path == platformPath+"/openrouter" && r.Method == http.MethodPost && sameOrigin(r) && g.openrouter != nil:
 		g.saveOpenRouterKey(w, r, email)
-	case r.URL.Path == "/quark8s/anthropic" && r.Method == http.MethodPost && sameOrigin(r) && g.anthropic != nil:
+	case r.URL.Path == platformPath+"/anthropic" && r.Method == http.MethodPost && sameOrigin(r) && g.anthropic != nil:
 		g.saveAnthropicKey(w, r, email)
-	case r.URL.Path == "/quark8s/openai" && r.Method == http.MethodPost && sameOrigin(r) && g.openai != nil:
+	case r.URL.Path == platformPath+"/openai" && r.Method == http.MethodPost && sameOrigin(r) && g.openai != nil:
 		g.saveOpenAIKey(w, r, email)
-	case r.URL.Path == "/quark8s/idle" && r.Method == http.MethodPost && sameOrigin(r) && g.idle != nil:
+	case r.URL.Path == platformPath+"/idle" && r.Method == http.MethodPost && sameOrigin(r) && g.idle != nil:
 		g.saveIdleTimeout(w, r, email)
-	case r.URL.Path == "/quark8s/ssh-keys" && r.Method == http.MethodPost && sameOrigin(r) && g.sshOn():
+	case r.URL.Path == platformPath+"/ssh-keys" && r.Method == http.MethodPost && sameOrigin(r) && g.sshOn():
 		g.saveSSHKeys(w, r, email)
-	case r.URL.Path == "/quark8s/ssh-keys/sync" && r.Method == http.MethodPost && sameOrigin(r) && g.sshOn():
+	case r.URL.Path == platformPath+"/ssh-keys/sync" && r.Method == http.MethodPost && sameOrigin(r) && g.sshOn():
 		g.syncSSHKeysNow(w, r, email)
-	case r.URL.Path == "/quark8s/workspaces" && r.Method == http.MethodPost && sameOrigin(r):
+	case r.URL.Path == platformPath+"/workspaces" && r.Method == http.MethodPost && sameOrigin(r):
 		g.createExtra(w, r, email)
-	case r.URL.Path == "/quark8s/workspaces/delete" && r.Method == http.MethodPost && sameOrigin(r):
+	case r.URL.Path == platformPath+"/workspaces/delete" && r.Method == http.MethodPost && sameOrigin(r):
 		g.deleteExtra(w, r, email)
-	case r.URL.Path == "/quark8s/workspaces/open" && r.Method == http.MethodPost && sameOrigin(r):
+	case r.URL.Path == platformPath+"/workspaces/open" && r.Method == http.MethodPost && sameOrigin(r):
 		g.openExtra(w, r, email)
 	case r.Method == http.MethodPost:
 		page(w, http.StatusForbidden, "Cross-origin request refused.")
@@ -801,7 +801,7 @@ func (g *gateway) create(w http.ResponseWriter, r *http.Request, email string) {
 	http.Redirect(w, r, dashboardPath, http.StatusSeeOther)
 }
 
-// provision runs detached from the request: the browser polls /quark8s/settings meanwhile.
+// provision runs detached from the request: the browser polls /deckhand/settings meanwhile.
 func (g *gateway) provision(email string, ws *workspace) {
 	ctx, cancel := context.WithTimeout(context.Background(), provisionTimeout)
 	defer cancel()
@@ -832,7 +832,7 @@ func (g *gateway) provision(email string, ws *workspace) {
 	slog.Info("provisioned", "user", ws.User, "result", e.Result, "worker_pod", e.WorkerPod, "node", e.Node)
 }
 
-// pairBrowser is POST /quark8s/pair: it points this browser at the main workspace and opens it. quarkd has no pairing,
+// pairBrowser is POST /deckhand/pair: it points this browser at the main workspace and opens it. quarkd has no pairing,
 // so there is no token to fetch; SSO at the edge already authenticated the browser.
 // openDestination returns where to send the browser when opening ws: "/" for Quark, or
 // "/pair#token=<credential>" for a T3 workspace (issuing a one-time pairing token from :8081).
@@ -871,7 +871,7 @@ func (g *gateway) pairBrowser(w http.ResponseWriter, r *http.Request, email stri
 	http.Redirect(w, r, dest, http.StatusSeeOther) //nolint:gosec // dest is "/" or "/pair#token=..." from openDestination, never user input
 }
 
-// pairDesktop is POST /quark8s/pair-desktop (admins, APP_WORKSPACE_HOST set). Quark has no pairing tokens yet
+// pairDesktop is POST /deckhand/pair-desktop (admins, APP_WORKSPACE_HOST set). Quark has no pairing tokens yet
 // (quark-repo-todo.md Q12-Q14), so it only explains that.
 func (g *gateway) pairDesktop(w http.ResponseWriter, r *http.Request, email string) {
 	ws, err := g.reg.Lookup(r.Context(), email)

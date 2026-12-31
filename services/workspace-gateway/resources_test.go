@@ -61,7 +61,7 @@ func resourcesGateway(t *testing.T, f *fakeProm) *gateway {
 	seedExtra(t, pool, "jane", "second", "base")
 	seedExtra(t, pool, "jane", "eng", "engineering")
 	g.admin = &adminSource{db: pool, bedrock: true, now: time.Now, templateDir: testTemplates}
-	prom, err := newPromClient(srv.URL+"/", "acme", "slipway-acme")
+	prom, err := newPromClient(srv.URL+"/", "acme", "deckhand-acme")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestResourcesAdminsOnly(t *testing.T) {
 	f := &fakeProm{}
 	g := resourcesGateway(t, f)
 	for _, p := range []string{"", "/", ".js", "/uplot.js", "/usage.json?window=24h&view=pod-each", "/workspaces.json?window=24h", "/storage.json?window=24h"} {
-		if rec := onboardReqGroups(g, http.MethodGet, resourcesPath+p, "jane@example.org", "", "quark8s_users"); rec.Code != http.StatusForbidden {
+		if rec := onboardReqGroups(g, http.MethodGet, resourcesPath+p, "jane@example.org", "", "deckhand_users"); rec.Code != http.StatusForbidden {
 			t.Errorf("non-admin %q: %d", p, rec.Code)
 		}
 		if rec := onboardReq(g, http.MethodGet, resourcesPath+p, "boss@example.org", ""); rec.Code != http.StatusOK {
@@ -100,7 +100,7 @@ func TestResourcesAdminsOnly(t *testing.T) {
 	if csp := rec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "default-src 'none'") || !strings.Contains(csp, "script-src 'self';") {
 		t.Errorf("csp %q", csp)
 	}
-	if b := rec.Body.String(); !strings.Contains(b, `href="`+resourcesPath+`" aria-current="page"`) || !strings.Contains(b, `src="/quark8s/admin/resources.js"`) {
+	if b := rec.Body.String(); !strings.Contains(b, `href="`+resourcesPath+`" aria-current="page"`) || !strings.Contains(b, `src="/deckhand/admin/resources.js"`) {
 		t.Error("page lacks its nav link or script")
 	}
 }

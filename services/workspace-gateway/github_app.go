@@ -1,6 +1,6 @@
 package main
 
-// Admin GitHub App setup (/quark8s/admin/github): creates a GitHub App via GitHub's manifest flow or saves an
+// Admin GitHub App setup (/deckhand/admin/github): creates a GitHub App via GitHub's manifest flow or saves an
 // existing app's OAuth client in the database (client_secret sealed), with fallback to the mounted
 // Kubernetes Secret directory (GITHUB_APP_SECRET_DIR: client-secret, client-id, slug; plus GITHUB_APP_CLIENT_ID /
 // GITHUB_APP_SLUG env vars for GitOps). Both workspace-gateway and github-credential-provider reload dynamically
@@ -346,7 +346,7 @@ type githubAdminView struct {
 }
 
 func formatGitHubEnvSnippet(cfg githubAppConfig) string {
-	return fmt.Sprintf("QUARK8S_GITHUB_APP_SLUG=%s\nQUARK8S_GITHUB_APP_CLIENT_ID=%s\nQUARK8S_GITHUB_APP_CLIENT_SECRET=%s",
+	return fmt.Sprintf("DECKHAND_GITHUB_APP_SLUG=%s\nDECKHAND_GITHUB_APP_CLIENT_ID=%s\nDECKHAND_GITHUB_APP_CLIENT_SECRET=%s",
 		cfg.Slug, cfg.ClientID, cfg.ClientSecret)
 }
 
@@ -492,8 +492,8 @@ func (g *gateway) renderGitHubAdmin(w http.ResponseWriter, r *http.Request, flas
 		Config:      cfg,
 		CallbackURL: callbackURL(g.github.publicURLs, r.Host),
 		PublicURLs:  g.github.publicURLs,
-		DefaultName: env("QUARK8S_GITHUB_APP", "quark8s"),
-		DefaultOrg:  os.Getenv("QUARK8S_GITHUB_ORG"),
+		DefaultName: env("DECKHAND_GITHUB_APP", "deckhand"),
+		DefaultOrg:  os.Getenv("DECKHAND_GITHUB_ORG"),
 		Flash:       flash,
 		FlashErr:    flashErr,
 		EnvSnippet:  envSnippet,
@@ -508,7 +508,7 @@ func (g *gateway) renderGitHubAdmin(w http.ResponseWriter, r *http.Request, flas
 	}
 }
 
-var githubAdminPage = template.Must(template.New("github-admin").Funcs(adminFuncs).Parse(pageHead + `<title>GitHub App · quark8s admin</title>
+var githubAdminPage = template.Must(template.New("github-admin").Funcs(adminFuncs).Parse(pageHead + `<title>GitHub App · deckhand admin</title>
 <style>
 .admin{display:grid;gap:24px;max-width:760px}
 .admin section{margin:0}
@@ -539,7 +539,7 @@ details.drawer .links{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
 <li><b>Credentials stay outside the workspace:</b> <code>git</code> and <code>gh</code> send placeholder headers, and the egress gateway injects each user's real token on the way out—so agents and prompt injections inside the sandbox never see raw GitHub tokens.</li>
 <li><b>Least-privilege permissions &amp; repository scoping:</b> Unlike an OAuth App (whose <code>repo</code> scope grants read/write access to every repository a user can reach), a GitHub App requests only specific repository permissions (contents, PRs, issues, workflows, read-only CI—no org, admin, or secrets access) and can be installed on <b>Only select repositories</b>.</li>
 <li><b>Short-lived, rotating user tokens:</b> Workspaces act as the signed-in user (preserving branch protection, <code>CODEOWNERS</code>, and audit attribution) using 8-hour access tokens and single-use refresh tokens rotated automatically by <code>github-credential-provider</code>.</li>
-<li><b>Enterprise &amp; SAML SSO friendly:</b> Organization owners approve one scoped GitHub App installation rather than a broad OAuth App, and quark8s guides users through per-org SAML SSO authorization when they connect.</li>
+<li><b>Enterprise &amp; SAML SSO friendly:</b> Organization owners approve one scoped GitHub App installation rather than a broad OAuth App, and deckhand guides users through per-org SAML SSO authorization when they connect.</li>
 </ul>
 <p class="muted small">Learn more on GitHub Docs:</p>
 <div class="links">
@@ -616,10 +616,10 @@ details.drawer .links{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
 </div>
 ` + pageEnd))
 
-var githubManifestPostPage = template.Must(template.New("github-manifest-post").Parse(pageHead + `<title>Create GitHub App · quark8s</title>` + pageBar + `
+var githubManifestPostPage = template.Must(template.New("github-manifest-post").Parse(pageHead + `<title>Create GitHub App · deckhand</title>` + pageBar + `
 <div style="max-width:560px;margin:0 auto">
 <h1>Redirecting to GitHub…</h1>
-<p class="desc">Review and click <b>Create GitHub App</b> for <b>{{.Name}}</b> on GitHub. You will be redirected back to quark8s automatically.</p>
+<p class="desc">Review and click <b>Create GitHub App</b> for <b>{{.Name}}</b> on GitHub. You will be redirected back to deckhand automatically.</p>
 <form id="mf" method="post" action="{{.Action}}">
 <input type="hidden" name="manifest" value="{{.Manifest}}">
 <button class="btn primary" type="submit">Continue to GitHub</button>

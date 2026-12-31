@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 
-"""Reach a private EKS API through SSM Session Manager (infra/terraform/envs/eks-quark8s-1/bastion.tf).
+"""Reach a private EKS API through SSM Session Manager (infra/terraform/envs/eks-deckhand-1/bastion.tf).
 
   kubeconfig  write the cluster's kubeconfig context (`just kubeconfig`): it dials a local port, and gets its token from:
   token       kubectl's credential plugin: open the tunnel if it is not already up, then run `aws eks get-token`
@@ -31,9 +31,9 @@ import time
 from pathlib import Path
 
 # Local port per cluster, so tunnels to several can be open at once. Others get 16443.
-PORTS = {"eks-quark8s-1": 16443}
+PORTS = {"eks-deckhand-1": 16443}
 CLUSTER_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$")
-STATE = Path.home() / ".cache/quark8s"
+STATE = Path.home() / ".cache/deckhand"
 ONLINE_TIMEOUT = 180  # a new bastion takes about a minute to register with SSM
 OPEN_TIMEOUT = 30
 

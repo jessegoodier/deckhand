@@ -51,7 +51,7 @@ func TestAcceptBobLicense(t *testing.T) {
 	// The page links each of IBM's files, and the links work. The box starts unticked.
 	page := onboardReq(g, http.MethodGet, settingsPath, email, "").Body.String()
 	for _, f := range []string{"license.txt", "non_ibm_license.txt", "notices.txt"} {
-		link := "/quark8s/" + bobLicenseDir + f
+		link := "/deckhand/" + bobLicenseDir + f
 		w := onboardReq(g, http.MethodGet, link, email, "")
 		if !strings.Contains(page, `href="`+link+`"`) || w.Code != http.StatusOK || w.Body.Len() < 1000 ||
 			w.Header().Get("Content-Type") != "text/plain; charset=utf-8" {
@@ -99,7 +99,7 @@ func TestBobLicenseWhilePageRefreshes(t *testing.T) {
 		t.Errorf("creating: %s", page)
 	}
 	page = onboardReq(g, http.MethodPost, bobLicensePath, email, "https://t4.example").Body.String()
-	if !strings.Contains(page, `content="3;url=/quark8s/settings"`) {
+	if !strings.Contains(page, `content="3;url=/deckhand/settings"`) {
 		t.Errorf("reloads the form's URL: %s", page)
 	}
 }

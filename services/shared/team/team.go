@@ -1,8 +1,8 @@
-// Package team names everything that belongs to one slipway install. Several installs (one per team) share a cluster and
+// Package team names everything that belongs to one deckhand install. Several installs (one per team) share a cluster and
 // its Substrate, so a team's ID is in every name that Substrate sees:
 //
 //	atespace          <team>-u-<user>            one per user
-//	credential host   <team>.quark8s.internal    the team's github-credential-provider in ate-secret:// URIs
+//	credential host   <team>.deckhand.internal    the team's github-credential-provider in ate-secret:// URIs
 //
 // An ID has no hyphen, so "a-u-b" can only be team "a", user "b": no team's prefix can match another team's atespace.
 // Never reuse a retired team's ID: Substrate must not see an atespace name twice.
@@ -55,4 +55,4 @@ func (t ID) UserOf(atespace string) (user string, ok bool) {
 
 // CredentialHost is the host of the team's ate-secret:// URIs, and its provider's name in atenet-egress's
 // --credential-provider list.
-func (t ID) CredentialHost() string { return string(t) + ".quark8s.internal" }
+func (t ID) CredentialHost() string { return string(t) + ".deckhand.internal" }

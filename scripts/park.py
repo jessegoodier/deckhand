@@ -20,12 +20,12 @@ import sys
 import time
 from pathlib import Path
 
+from deckhand_platform import Cluster
 from rich.console import Console
 from rich.prompt import Confirm
-from slipway_platform import Cluster
 
 console = Console()
-TF_DIR = Path(__file__).resolve().parent.parent / "infra/terraform/envs/eks-quark8s-1"
+TF_DIR = Path(__file__).resolve().parent.parent / "infra/terraform/envs/eks-deckhand-1"
 
 
 def sh(*cmd: str) -> str:
@@ -85,7 +85,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["suspend", "park", "unpark"])
     p.add_argument(
-        "--context", default="eks-quark8s-1", help="kubectl context, which is also the cluster's name"
+        "--context", default="eks-deckhand-1", help="kubectl context, which is also the cluster's name"
     )
     a = p.parse_args()
     c = Cluster(a.context)

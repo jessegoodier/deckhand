@@ -5,7 +5,7 @@
 #     "pyyaml>=6.0.4",
 # ]
 # ///
-"""Offline checks of charts/slipway and its add-ons, slipway-bedrock and slipway-aws: they lint, render valid manifests for each way to install
+"""Offline checks of charts/deckhand and its add-ons, deckhand-bedrock and deckhand-aws: they lint, render valid manifests for each way to install
 them, refuse values that would break or open up an install, and keep to the rules below. Needs helm; with kubeconform
 (KUBECONFORM, or on PATH) the manifests are checked against the Kubernetes schemas too."""
 
@@ -20,7 +20,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-SLIPWAY, BEDROCK, BROKER = (ROOT / "charts" / c for c in ("slipway", "slipway-bedrock", "slipway-aws"))
+DECKHAND, BEDROCK, BROKER = (ROOT / "charts" / c for c in ("deckhand", "deckhand-bedrock", "deckhand-aws"))
 KUBE = "1.37.0"
 PROFILE = "arn:aws:bedrock:us-east-1:111122223333:application-inference-profile/abc"
 
@@ -34,23 +34,23 @@ PROXY = {
     "invokerRoleArn": "arn:aws:iam::111122223333:role/x",
     "modelProfiles": {"claude-sonnet-5-5": PROFILE},
 }
-BASE = {SLIPWAY: TEAM, BEDROCK: PROXY, BROKER: {"groups": ["acme_aws"], "allowedAccounts": ["111122223333"]}}
+BASE = {DECKHAND: TEAM, BEDROCK: PROXY, BROKER: {"groups": ["acme_aws"], "allowedAccounts": ["111122223333"]}}
 EXTERNAL_DB = {"bundled": False, "external": {"host": "db.example.com", "cidrs": ["10.0.0.5/32"]}}
 CIDR = [{"ipBlock": {"cidr": "10.8.0.0/16"}}]
 
 # (chart, what it shows, values)
 GOOD = [
-    (SLIPWAY, "defaults", {}),
-    (SLIPWAY, "ingress", {"route": {"type": "ingress", "ingress": {"className": "nginx", "tlsSecret": "tls"}}}),
-    (SLIPWAY, "external database", {"postgres": {**EXTERNAL_DB}}),
-    (SLIPWAY, "external database, private CA", {"postgres": {"bundled": False, "external": {**EXTERNAL_DB["external"], "caConfigMap": "db-ca"}}}),
-    (SLIPWAY, "SSH, Bedrock and Prometheus", {
+    (DECKHAND, "defaults", {}),
+    (DECKHAND, "ingress", {"route": {"type": "ingress", "ingress": {"className": "nginx", "tlsSecret": "tls"}}}),
+    (DECKHAND, "external database", {"postgres": {**EXTERNAL_DB}}),
+    (DECKHAND, "external database, private CA", {"postgres": {"bundled": False, "external": {**EXTERNAL_DB["external"], "caConfigMap": "db-ca"}}}),
+    (DECKHAND, "SSH, Bedrock and Prometheus", {
         "ssh": {"enabled": True, "host": "ssh.example.com", "from": CIDR, "service": {"type": "LoadBalancer"}},
         "bedrock": {"enabled": True, "groups": ["acme_bedrock"]},
         "gateway": {"prometheusUrl": "http://prometheus.monitoring.svc:9090"},
     }),
-    (SLIPWAY, "another registry", {"image": {"registry": "registry.example.com/slipway", "pullSecrets": ["pull"]}}),
-    (SLIPWAY, "AWS in workspaces", {"aws": {"enabled": True, "groups": ["acme_aws"]}}),
+    (DECKHAND, "another registry", {"image": {"registry": "registry.example.com/deckhand", "pullSecrets": ["pull"]}}),
+    (DECKHAND, "AWS in workspaces", {"aws": {"enabled": True, "groups": ["acme_aws"]}}),
     (BROKER, "defaults", {}),
     (BROKER, "any account, external database", {"allowedAccounts": ["*"], "postgres": EXTERNAL_DB}),
     (BEDROCK, "access key", {}),
@@ -60,20 +60,20 @@ GOOD = [
 
 # (chart, values, part of the message)
 BAD = [
-    (SLIPWAY, {"team": "Acme"}, "team"),
-    (SLIPWAY, {"team": "globex"}, "install team globex in namespace slipway-globex"),
-    (SLIPWAY, {"oidc": {"allowedGroups": []}}, "everyone the issuer knows"),
-    (SLIPWAY, {"oidc": {"issuerUrl": "http://sso.example.com"}}, "issuerUrl"),
-    (SLIPWAY, {"adminGroups": []}, "adminGroups"),
-    (SLIPWAY, {"network": {"routeFrom": []}}, "network.routeFrom"),
-    (SLIPWAY, {"postgres": {"bundled": False}}, "postgres.external.host"),
-    (SLIPWAY, {"ssh": {"enabled": True}}, "ssh.host"),
-    (SLIPWAY, {"ssh": {"mode": "open"}}, "mode"),
-    (SLIPWAY, {"workspaces": {"defaultPersona": "nobody"}}, "defaultPersona"),
-    (SLIPWAY, {"personaGroups": [{"group": "g", "persona": "nobody"}]}, "no persona nobody"),
-    (SLIPWAY, {"gateway": {"replica": 3}}, "replica"),  # a typo, not silence
-    (SLIPWAY, {"network": {"prometheus": [{}]}}, "prometheus"),  # an empty peer admits everyone
-    (SLIPWAY, {"aws": {"enabled": True}}, "aws.groups"),
+    (DECKHAND, {"team": "Acme"}, "team"),
+    (DECKHAND, {"team": "globex"}, "install team globex in namespace deckhand-globex"),
+    (DECKHAND, {"oidc": {"allowedGroups": []}}, "everyone the issuer knows"),
+    (DECKHAND, {"oidc": {"issuerUrl": "http://sso.example.com"}}, "issuerUrl"),
+    (DECKHAND, {"adminGroups": []}, "adminGroups"),
+    (DECKHAND, {"network": {"routeFrom": []}}, "network.routeFrom"),
+    (DECKHAND, {"postgres": {"bundled": False}}, "postgres.external.host"),
+    (DECKHAND, {"ssh": {"enabled": True}}, "ssh.host"),
+    (DECKHAND, {"ssh": {"mode": "open"}}, "mode"),
+    (DECKHAND, {"workspaces": {"defaultPersona": "nobody"}}, "defaultPersona"),
+    (DECKHAND, {"personaGroups": [{"group": "g", "persona": "nobody"}]}, "no persona nobody"),
+    (DECKHAND, {"gateway": {"replica": 3}}, "replica"),  # a typo, not silence
+    (DECKHAND, {"network": {"prometheus": [{}]}}, "prometheus"),  # an empty peer admits everyone
+    (DECKHAND, {"aws": {"enabled": True}}, "aws.groups"),
     (BROKER, {"groups": []}, "SSO groups"),
     (BROKER, {"allowedAccounts": []}, "allowedAccounts"),  # nobody opens it to every account by forgetting this
     (BROKER, {"allowedAccounts": ["1234"]}, "allowedAccounts"),
@@ -83,7 +83,7 @@ BAD = [
     (BEDROCK, {"credentials": {"type": "webIdentity"}}, "serviceAccount.annotations"),
 ]  # fmt: skip
 
-# Teams get no say over the cluster: what is cluster-wide is the platform's (scripts/slipway_platform.py).
+# Teams get no say over the cluster: what is cluster-wide is the platform's (scripts/deckhand_platform.py).
 NAMESPACED = {
     "ConfigMap", "CronJob", "Deployment", "HTTPRoute", "Ingress", "NetworkPolicy", "PersistentVolumeClaim",
     "PodDisruptionBudget", "Service", "ServiceAccount", "StatefulSet",
@@ -108,7 +108,7 @@ def merge(a: dict, b: dict) -> dict:
     }
 
 
-def helm(command: str, chart: Path, values: dict, namespace: str = "slipway-acme") -> tuple[int, str]:
+def helm(command: str, chart: Path, values: dict, namespace: str = "deckhand-acme") -> tuple[int, str]:
     with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
         yaml.safe_dump(merge(BASE[chart], values), f)
         f.flush()
@@ -131,7 +131,7 @@ def rules(name: str, chart: Path, docs: list[dict]) -> None:
         check(f"{what} is namespaced", d["kind"] in NAMESPACED, "not a kind a team's release may have")
         check(f"{what} sets no namespace", "namespace" not in d["metadata"])
         check(f"{what} holds no Secret data", d["kind"] != "Secret")
-        if chart == SLIPWAY:
+        if chart == DECKHAND:
             found = AWS.search(yaml.safe_dump(d))
             check(f"{what} knows no AWS", found is None, str(found))
         for spec in pod_specs(d):
@@ -160,10 +160,10 @@ def shared_helpers() -> None:
             m[1]: p.split("{{/*")[0].strip() for p in parts if (m := re.match(r'\{\{- define "([^"]+)"', p))
         }
 
-    theirs = blocks(*(SLIPWAY / "templates").glob("_*.tpl"))
+    theirs = blocks(*(DECKHAND / "templates").glob("_*.tpl"))
     for chart in (BEDROCK, BROKER):
         for name, text in blocks(chart / "templates/_shared.tpl").items():
-            check(f"{chart.name}/_shared.tpl: {name} agrees with charts/slipway", text == theirs.get(name))
+            check(f"{chart.name}/_shared.tpl: {name} agrees with charts/deckhand", text == theirs.get(name))
 
 
 def main() -> None:
@@ -191,7 +191,7 @@ def main() -> None:
         check(f"{chart.name} refuses {values}", code != 0 and message in text, text)
     for chart in BASE:
         code, text = helm("template", chart, {}, namespace="default")
-        check(f"{chart.name} refuses namespace default", code != 0 and "slipway-" in text, text)
+        check(f"{chart.name} refuses namespace default", code != 0 and "deckhand-" in text, text)
     shared_helpers()
     if failures:
         sys.exit(f"{len(failures)} failed")

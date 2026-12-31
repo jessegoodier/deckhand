@@ -69,7 +69,7 @@ func newAWSRig(t *testing.T) *awsRig {
 	return r
 }
 
-const awsUser = "quark8s_users,quark8s_multi_workspaces,aws_users"
+const awsUser = "deckhand_users,deckhand_multi_workspaces,aws_users"
 
 func (r *awsRig) do(method, path, groups string, form url.Values) (int, string, http.Header) {
 	r.t.Helper()
@@ -91,7 +91,7 @@ func (r *awsRig) on() []string {
 
 func TestAWSPageIsForItsGroup(t *testing.T) {
 	r := newAWSRig(t)
-	for groups, want := range map[string]int{awsUser: 200, "quark8s_users": 403, "": 403, defaultAdminGroups: 403} {
+	for groups, want := range map[string]int{awsUser: 200, "deckhand_users": 403, "": 403, defaultAdminGroups: 403} {
 		if code, _, _ := r.do("GET", "", groups, nil); code != want {
 			t.Errorf("groups %q: %d, want %d", groups, code, want)
 		}
@@ -290,7 +290,7 @@ func TestAWSEgress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(with.Rules) != len(without.Rules)+1 || with.Rules[len(with.Rules)-1].GetHttp().GetHostnames()[0] != "aws-credential-broker.slipway-acme.svc.cluster.local" {
+	if len(with.Rules) != len(without.Rules)+1 || with.Rules[len(with.Rules)-1].GetHttp().GetHostnames()[0] != "aws-credential-broker.deckhand-acme.svc.cluster.local" {
 		t.Errorf("rules: %v", with.Rules)
 	}
 	if (workspaceConfig{AWS: true}).prefix() != "" {
@@ -315,8 +315,8 @@ func TestNoteGroupsAWS(t *testing.T) {
 	r := newAWSRig(t)
 	for _, c := range []struct{ had, header, want string }{
 		{"aws_users", "", ""},
-		{"aws_users,quark8s_users", "quark8s_users", "quark8s_users"},
-		{"quark8s_users", "", "quark8s_users"},
+		{"aws_users,deckhand_users", "deckhand_users", "deckhand_users"},
+		{"deckhand_users", "", "deckhand_users"},
 	} {
 		dbtest.Exec(t, r.db, `UPDATE users SET sso_groups = $1 WHERE id = 'jane'`, c.had)
 		req := httptest.NewRequest("GET", "/", nil)

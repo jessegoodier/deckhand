@@ -3,7 +3,7 @@
 # charts). A new or mislabeled pod therefore gets nothing. NetworkPolicies are additive allow-lists, so these never
 # narrow a workload's own rules.
 #
-# Not here: slipway-<team>, whose rules are in the team's release (charts/slipway); kube-system (EKS add-ons), default (nothing runs there), ate-system (Substrate's own policies:
+# Not here: deckhand-<team>, whose rules are in the team's release (charts/deckhand); kube-system (EKS add-ons), default (nothing runs there), ate-system (Substrate's own policies:
 # default-deny-ingress plus per-component allows, applied by ate-setup; its egress is still open).
 # Kubelet probes still work: vpc-cni always admits traffic from the node. `kubectl port-forward` (just grafana)
 # enters the pod's network namespace, so NetworkPolicy doesn't apply to it.

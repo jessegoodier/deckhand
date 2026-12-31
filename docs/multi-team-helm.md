@@ -1,10 +1,10 @@
 # Multiple teams on one cluster: the design
 
-Why quark8s is split the way it is. To install it, see [install.md](install.md).
+Why deckhand is split the way it is. To install it, see [install.md](install.md).
 
 ## Goals
 
-- Install quark8s several times on one cluster, one Helm release per team.
+- Install deckhand several times on one cluster, one Helm release per team.
 - Install it on an existing cluster that already runs, or can run, Agent Substrate. On-prem comes first. Kind is the
   test target.
 - No AWS in the chart or in the services it runs. AWS becomes one optional way to build a cluster, plus an optional
@@ -21,7 +21,7 @@ Why quark8s is split the way it is. To install it, see [install.md](install.md).
 | Workers | One shared worker pool, with a workspace cap per team |
 | Deployment | Helm, or Argo CD using the same chart |
 | Access | Each team has its own hostname and SSO settings |
-| Images | `ghcr.io/jessegoodier/slipway`, overridable in the values |
+| Images | `ghcr.io/jessegoodier/deckhand`, overridable in the values |
 
 ## Layers
 
@@ -29,9 +29,9 @@ Why quark8s is split the way it is. To install it, see [install.md](install.md).
 | --- | --- | --- | --- |
 | `infra/terraform` (optional) | Cluster | Terraform | AWS only: VPC, EKS, RDS, S3, ECR, DNS, load balancer |
 | Platform | Cluster | `just platform` | Substrate, WorkerPool, cluster NetworkPolicies, shared Gateway, team list |
-| `charts/slipway` | Team | Helm or Argo CD | Gateway, credential provider, oauth2-proxy, Postgres, optional SSH, route, NetworkPolicies |
-| `charts/slipway-bedrock` (optional) | Team | Helm or Argo CD | `bedrock-finops-proxy`, which uses the team's AWS identity |
-| `charts/slipway-aws` (optional) | Team | Helm or Argo CD | `aws-credential-broker`, which keeps users' own AWS sign-ins |
+| `charts/deckhand` | Team | Helm or Argo CD | Gateway, credential provider, oauth2-proxy, Postgres, optional SSH, route, NetworkPolicies |
+| `charts/deckhand-bedrock` (optional) | Team | Helm or Argo CD | `bedrock-finops-proxy`, which uses the team's AWS identity |
+| `charts/deckhand-aws` (optional) | Team | Helm or Argo CD | `aws-credential-broker`, which keeps users' own AWS sign-ins |
 
 Substrate has no Helm chart: its `ate-setup` tool installs it. The platform layer therefore stays a script that reads
 one file, and Argo CD manages only the team charts.
@@ -43,10 +43,10 @@ ambiguity. The ID sets every name that Substrate shares across the cluster:
 
 | Object | With team `acme` |
 | --- | --- |
-| Namespace | `slipway-acme` |
+| Namespace | `deckhand-acme` |
 | Atespace | `acme-u-jane` |
-| Credential provider | `acme.quark8s.internal` |
-| Gateway SPIFFE ID | `spiffe://cluster.local/ns/slipway-acme/sa/workspace-gateway` |
+| Credential provider | `acme.deckhand.internal` |
+| Gateway SPIFFE ID | `spiffe://cluster.local/ns/deckhand-acme/sa/workspace-gateway` |
 
 - Atespace names are limited to 63 characters.
 - **Never reuse a team ID.** Substrate's permissions are keyed by atespace name, and its docs warn against reusing one.
@@ -63,9 +63,9 @@ snapshot storage and the cluster's addresses.
 1. The router's allowed clients: each team's gateway and SSH gateway.
 2. Substrate's credential provider list, one per team.
 3. The global access policy, with each team's gateway as an owner. Creating an atespace requires global owner.
-4. Each team's namespace, labeled `slipway.dev/team`, `ate.dev/api-access` and the restricted Pod Security level.
+4. Each team's namespace, labeled `deckhand.dev/team`, `ate.dev/api-access` and the restricted Pod Security level.
 
-Cluster NetworkPolicies select on the `slipway.dev/team` label and the Gateway's routes on `slipway.dev/public-routes`, so they
+Cluster NetworkPolicies select on the `deckhand.dev/team` label and the Gateway's routes on `deckhand.dev/public-routes`, so they
 don't change when a team is added.
 
 **Adding a team changes the egress gateway's arguments and restarts it.** Open outbound connections drop in every
@@ -76,7 +76,7 @@ team's workspaces. Workspaces themselves keep running. Add teams in a quiet peri
 ### Services
 
 The chart creates everything in the team's namespace, including its default-deny and DNS policies. It creates no
-cluster-scoped objects. [values.yaml](../charts/slipway/values.yaml) lists every setting.
+cluster-scoped objects. [values.yaml](../charts/deckhand/values.yaml) lists every setting.
 
 - `values.schema.json` rejects unknown fields and missing required ones.
 - oauth2-proxy is a template in this chart, so the hostname, issuer and groups are set once for it and the gateway.

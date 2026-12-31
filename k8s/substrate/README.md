@@ -13,14 +13,14 @@ documented in [VENDORED.md](VENDORED.md).
 
 Both overlays go in through the same patch, [`ate-setup-aws.patch`](patches/ate-setup-aws.patch), which gives ate-setup a profile
 that isn't GKE. Every team in `platform.yaml` becomes a router client, a credential provider and a global owner
-(`scripts/slipway_platform.py`).
+(`scripts/deckhand_platform.py`).
 
 ## Pins
 
 - **Substrate release**: [`release.json`](release.json) pins the tag (now `v1.0.1`), the commit it dereferences to, the
   sha256 digest of each released image index, the gVisor tarballs and the sha256 of every upstream file we vendor.
   Every script reads it (`scripts/substrate_release.py`): clones are checked out at the commit and refused if `HEAD` is
-  anything else, `mirror_substrate.py` copies only the pinned digests, and `install_substrate.py`, `slipway_platform.py` and `kind.py` fail if any
+  anything else, `mirror_substrate.py` copies only the pinned digests, and `install_substrate.py`, `deckhand_platform.py` and `kind.py` fail if any
   Substrate image running in `ate-system` is not a pinned digest (ate-setup resolves tags itself). `pre-commit` runs
   `scripts/substrate-bump.py --verify`, which checks the Terraform tag and the vendored files agree.
 - **Bumping**: `scripts/substrate-bump.py` pins the newest stable release at least 7 days old (the
@@ -40,7 +40,7 @@ On AWS, `scripts/install_substrate.py` clones the pinned commit, applies the pat
 
 Substrate's `podcertcontroller` requires both `PodCertificateRequest` and `ClusterTrustBundle` (`certificates.k8s.io/v1` or `v1beta1`), and kubelet must support projected `podCertificate` and `clusterTrustBundle` volumes (GA in Kubernetes 1.37). `just preflight` checks a new cluster.
 
-On EKS also (configured in `infra/terraform/envs/eks-quark8s-1/`):
+On EKS also (configured in `infra/terraform/envs/eks-deckhand-1/`):
 
 - `vpc-cni` with `enableNetworkPolicy: "true"`
 - `eks-pod-identity-agent` add-on

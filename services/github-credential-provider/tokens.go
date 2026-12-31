@@ -10,7 +10,7 @@ import (
 
 var (
 	errNotConnected = errors.New("github not connected")
-	errReauth       = errors.New("github authorization expired; reconnect at /quark8s/github/connect")
+	errReauth       = errors.New("github authorization expired; reconnect at /deckhand/github/connect")
 )
 
 // record is one user's GitHub authorization (github_tokens).

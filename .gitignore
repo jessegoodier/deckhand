@@ -4,7 +4,7 @@
 *.tfstate.*
 tfplan
 # Written by `just` while adopting ECR repositories that already exist. Not source.
-infra/terraform/envs/eks-quark8s-1/zz_ecr_import.tf
+infra/terraform/envs/eks-deckhand-1/zz_ecr_import.tf
 crash.log
 .env
 .env.local

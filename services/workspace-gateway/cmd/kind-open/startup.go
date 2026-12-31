@@ -7,7 +7,7 @@ import (
 	"workspace-gateway/internal/theme"
 )
 
-var startup = template.Must(template.New("startup").Parse(theme.Head + `<title>Connecting · quark8s</title>
+var startup = template.Must(template.New("startup").Parse(theme.Head + `<title>Connecting · deckhand</title>
 <meta http-equiv="refresh" content="3">
 <style>
 .startup{max-width:540px;margin:10vh auto;padding:28px}
@@ -23,7 +23,7 @@ var startup = template.Must(template.New("startup").Parse(theme.Head + `<title>C
 @media(prefers-reduced-motion:reduce){.startup .active::before{animation:none}}
 </style>` + theme.Bar + `
 <section class="box startup" role="status">
-<h1>Connecting to quark8s</h1>
+<h1>Connecting to deckhand</h1>
 <p class="desc">This page will open automatically when the services are ready.</p>
 <ol>
 <li class="{{if .}}done-step{{else}}active{{end}}" {{if not .}}aria-current="step"{{end}}>Connect to the cluster</li>

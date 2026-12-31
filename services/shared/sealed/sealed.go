@@ -1,4 +1,4 @@
-// Package sealed encrypts what users and admins trust slipway with (GitHub tokens, API keys, the GitHub App secret, SSH
+// Package sealed encrypts what users and admins trust deckhand with (GitHub tokens, API keys, the GitHub App secret, SSH
 // keys) before it goes into Postgres, so a database dump or backup alone reveals none of it.
 //
 // AES-256-GCM. Each value is bound to its purpose and subject (the additional data), so a value copied to another user's
@@ -77,7 +77,7 @@ func New(keys string) (*Box, error) {
 
 // bound is the additional data: both parts are length-prefixed, so no two (purpose, subject) pairs look the same.
 func bound(purpose, subject string) []byte {
-	return fmt.Appendf(nil, "slipway:%d:%s:%d:%s", len(purpose), purpose, len(subject), subject)
+	return fmt.Appendf(nil, "deckhand:%d:%s:%d:%s", len(purpose), purpose, len(subject), subject)
 }
 
 // Seal encrypts plaintext for purpose and subject (a user id; "" for install-wide values).

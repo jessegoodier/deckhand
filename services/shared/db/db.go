@@ -99,7 +99,7 @@ var (
 	}
 )
 
-// Any number unique to slipway: gateway replicas starting together migrate one after another.
+// Any number unique to deckhand: gateway replicas starting together migrate one after another.
 const migrateLock = 7233001
 
 // Migrate brings the schema up to date, then sets each login's privileges to exactly the grants above.

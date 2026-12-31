@@ -1,13 +1,13 @@
 """The pinned Agent Substrate release (k8s/substrate/release.json) and the checks every Substrate script runs on it.
 
-One file names the release quark8s runs: the tag, the commit it dereferences to, the sha256 digest of every released
+One file names the release deckhand runs: the tag, the commit it dereferences to, the sha256 digest of every released
 image index, the gVisor tarballs the SandboxConfig pins, and the sha256 of each upstream file we vendor. Scripts read
 it instead of keeping their own copies:
 
-  install_substrate.py, slipway_platform.py,     clone `commit` and refuse a checkout whose HEAD is anything else
+  install_substrate.py, deckhand_platform.py,     clone `commit` and refuse a checkout whose HEAD is anything else
   substrate_counter_demo.py
   mirror_substrate.py                            copies an image only if ghcr serves the pinned digest; gVisor as before
-  install_substrate.py, slipway_platform.py      after ate-setup, every Substrate image running in ate-system must be
+  install_substrate.py, deckhand_platform.py      after ate-setup, every Substrate image running in ate-system must be
                                                  a pinned digest (ate-setup resolves tags itself, so this is the check)
   substrate-bump.py                              writes this file, and `--verify` checks the repo agrees with it
 
@@ -45,7 +45,7 @@ IMAGES = (
 # Files that pin the worker image by digest. Each must name exactly the release's ateworker-gvisor digest.
 WORKER_POOL_FILES = ("k8s/substrate/demo/counter/workerpool.yaml",)
 # Terraform variable defaults that must equal the release tag (ate-setup's --image-tag comes from them).
-TERRAFORM_TAG_FILES = ("infra/terraform/envs/eks-quark8s-1/variables.tf",)
+TERRAFORM_TAG_FILES = ("infra/terraform/envs/eks-deckhand-1/variables.tf",)
 # Local copy -> upstream path. Vendored files must stay byte-identical to the pinned commit's; a bump that changes one
 # stops until it is re-vendored by hand (and its consumers reviewed).
 VENDORED = {

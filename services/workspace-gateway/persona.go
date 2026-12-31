@@ -80,10 +80,10 @@ func loadPersonas(dir, def string) (*personaSet, error) {
 }
 
 // defaultAdminGroups is ADMIN_GROUPS when it is unset.
-const defaultAdminGroups = "quark8s_admins"
+const defaultAdminGroups = "deckhand_admins"
 
-// adminGroups is the set of SSO groups (ADMIN_GROUPS, a comma list) whose members are quark8s admins: they open the
-// admin pages (/quark8s/admin and its Groups page) and the advanced settings (Quark app pairing,
+// adminGroups is the set of SSO groups (ADMIN_GROUPS, a comma list) whose members are deckhand admins: they open the
+// admin pages (/deckhand/admin and its Groups page) and the advanced settings (Quark app pairing,
 // extra workspaces) and may choose a primary persona. NetworkPolicy restricts ingress to oauth2-proxy, which strips client copies
 // of X-Forwarded-Groups before forwarding the authenticated user's groups.
 type adminGroups map[string]bool
@@ -111,7 +111,7 @@ func (a adminGroups) member(groupHeaders []string) bool {
 
 // defaultMultiWorkspaceGroups is MULTI_WORKSPACE_GROUPS when it is unset. It is a placeholder: nobody is in it yet.
 // It marks where non-admins get more than one workspace once that is decided (AGENTS.md).
-const defaultMultiWorkspaceGroups = "quark8s_multi_workspaces"
+const defaultMultiWorkspaceGroups = "deckhand_multi_workspaces"
 
 // extraWorkspaceAccess is who may list, open, update and delete their extra workspaces (extra.go), by SSO group.
 // Creating one is not covered: that form is on the advanced settings page, which stays admins only (AGENTS.md).
@@ -199,7 +199,7 @@ func groupList(headers []string) string {
 	return strings.Join(gs, ",")
 }
 
-// recordsGroup says whether quark8s stores that someone is in an SSO group: one its settings name, or one called quark8s_*.
+// recordsGroup says whether deckhand stores that someone is in an SSO group: one its settings name, or one called deckhand_*.
 // A person's other groups are none of its business. The Groups page shows the stored ones, and SSH's checks between browser
 // visits (ssh_policy.go) use them, so a group that isn't stored can't be switched either.
 func (g *gateway) recordsGroup(group string) bool {
@@ -214,10 +214,10 @@ func (g *gateway) recordsGroup(group string) bool {
 			return true
 		}
 	}
-	return len(g.teams.teamGroups(group)) > 0 || strings.HasPrefix(group, "quark8s_")
+	return len(g.teams.teamGroups(group)) > 0 || strings.HasPrefix(group, "deckhand_")
 }
 
-// storedGroups is the request's SSO groups that quark8s records, comma-joined.
+// storedGroups is the request's SSO groups that deckhand records, comma-joined.
 func (g *gateway) storedGroups(r *http.Request) string {
 	var out []string
 	for _, group := range strings.Split(groupList(r.Header.Values(g.groupsHeader)), ",") {

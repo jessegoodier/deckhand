@@ -7,30 +7,30 @@
 # ]
 # ///
 
-"""quark8s on a local kind cluster, without a cloud or SSO (`just kind-up` / `just kind-down`).
+"""deckhand on a local kind cluster, without a cloud or SSO (`just kind-up` / `just kind-down`).
 
 Linux: the cluster runs in the local Docker. A kind node sees the whole host, so the kubelet reserves everything above
 --cpu / --memory (by default all but 2 CPUs, and half the memory, are for pods).
-macOS: everything runs in its own Colima VM (profile `quark8s-kind`, --cpu / --memory is its size, 8 CPU / 16 GiB by
+macOS: everything runs in its own Colima VM (profile `deckhand-kind`, --cpu / --memory is its size, 8 CPU / 16 GiB by
 default), so the default Colima VM and the containers in it are left alone.
 Docker calls go to that Docker through DOCKER_HOST; the current Docker context and kubectl context are restored after
 the steps that change them (`colima start`, `kind create cluster`).
 
 up      1. macOS: starts the Colima profile if it isn't running.
-        2. Makes a cached checkout of Substrate at the pinned commit (~/.cache/quark8s/).
-        3. Creates the kind cluster `quark8s` (QUARK8S_CLUSTER; context kind-<name>) and the local registry `kind-registry`
+        2. Makes a cached checkout of Substrate at the pinned commit (~/.cache/deckhand/).
+        3. Creates the kind cluster `deckhand` (DECKHAND_CLUSTER; context kind-<name>) and the local registry `kind-registry`
            (localhost:5001) with upstream's hack/create-kind-cluster.sh, unless the cluster exists. Linux: sizes it.
         4. Installs Substrate with `ate-setup --kind deploy ate-system`, from the released multi-arch images on ghcr.io
            (no source build). The kind profile bundles Postgres and rustfs (S3 for snapshots) and uses gVisor without
            KVM. Re-running is safe (ate-setup is idempotent).
-        5. Registers the teams of QUARK8S_TEAMS (default: dev), as `just platform` does (slipway_platform.py).
-        6. For each team: its Secrets, its release of charts/slipway with k8s/kind/values.yaml, and dev-sso, which stands in
+        5. Registers the teams of DECKHAND_TEAMS (default: dev), as `just platform` does (deckhand_platform.py).
+        6. For each team: its Secrets, its release of charts/deckhand with k8s/kind/values.yaml, and dev-sso, which stands in
            for oauth2-proxy and signs every request in as one fixed identity (--email, --groups; kept across re-runs).
         Images: the services are built from this checkout, or with --chart published come from ghcr.io with the chart that
-        publish.yml pushed for this branch (else the release). Workspace images are copied from QUARK8S_IMAGES (default:
-        ghcr.io/jessegoodier/slipway) into the local registry, or built from this checkout with QUARK8S_IMAGES=local.
+        publish.yml pushed for this branch (else the release). Workspace images are copied from DECKHAND_IMAGES (default:
+        ghcr.io/jessegoodier/deckhand) into the local registry, or built from this checkout with DECKHAND_IMAGES=local.
 as      Switches a team's dev-sso to another identity (email, groups) for every browser.
-open    Serves http://localhost:8080 while reconnecting to dev-sso until Ctrl-C. QUARK8S_LISTEN=all listens on every address.
+open    Serves http://localhost:8080 while reconnecting to dev-sso until Ctrl-C. DECKHAND_LISTEN=all listens on every address.
 migrate Moves existing workspaces to the image the last `up` deployed. Files are kept; running processes end.
 policies  Applies the cluster's NetworkPolicies again, after installing monitoring.
 demo    The Substrate gate: upstream's counter demo increments an actor, sync-suspends it to rustfs, resumes it and
@@ -38,7 +38,7 @@ demo    The Substrate gate: upstream's counter demo increments an actor, sync-su
 down    Deletes the kind cluster and stops the Colima VM. --all also deletes the local registry (macOS: the whole VM),
         with every cached image.
 
-Commands for one team take --team; the default is the first of QUARK8S_TEAMS.
+Commands for one team take --team; the default is the first of DECKHAND_TEAMS.
 Settings come from .env (`just install` writes it; .env-template lists them).
 
 Needs docker, go, helm, kubectl and curl, and on macOS colima.
@@ -61,23 +61,23 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-import slipway_platform
+import deckhand_platform
 import yaml
+from deckhand_platform import ATE, RELEASE, SRC, Cluster, Platform, Team
 from rich.console import Console
-from slipway_platform import ATE, RELEASE, SRC, Cluster, Platform, Team
 
 console = Console()
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_CLUSTER = "quark8s"
-CLUSTER = os.environ.get("QUARK8S_CLUSTER") or DEFAULT_CLUSTER
+DEFAULT_CLUSTER = "deckhand"
+CLUSTER = os.environ.get("DECKHAND_CLUSTER") or DEFAULT_CLUSTER
 CONTEXT = f"kind-{CLUSTER}"
 IMAGE_REPO = "ghcr.io/agent-substrate/substrate"  # released multi-arch (amd64 + arm64) images
 IMAGE_TAG = RELEASE.version  # install_substrate() checks the digests it resolves to
 DEMO_ATESPACE, DEMO_ACTOR, DEMO_PORT = "ate-demo-counter", "kind-gate", 8000
 
 LINUX = sys.platform == "linux"  # local Docker; otherwise Colima
-MIN_MEMORY_GIB = 12  # the worker's 9 GiB plus Substrate and quark8s
+MIN_MEMORY_GIB = 12  # the worker's 9 GiB plus Substrate and deckhand
 # One worker for two workspaces of 4 GiB (k8s/kind/values.yaml). Its CPU request is low, so that it fits next to ate-system.
 WORKERS = {"replicas": 1, "cpu": 6, "cpuRequest": "500m", "memory": "9Gi"}
 
@@ -95,8 +95,8 @@ DEFAULT_CPU, DEFAULT_MEMORY_GIB = (
 CONTAINERFILE = ROOT / "images/base/Containerfile"
 REGISTRY = "localhost:5001"  # kind-registry; atelet maps it to kind-registry:5000 inside the cluster
 CRANE = "github.com/google/go-containerregistry/cmd/crane@v0.22.1"  # registry-to-registry copy (go run)
-OPEN_PORT = os.environ.get("QUARK8S_PORT") or "8080"  # http://localhost:<port>
-# QUARK8S_LISTEN -> the addresses `kind.py open` listens on. dev-sso has no login: whoever reaches the port is signed in as
+OPEN_PORT = os.environ.get("DECKHAND_PORT") or "8080"  # http://localhost:<port>
+# DECKHAND_LISTEN -> the addresses `kind.py open` listens on. dev-sso has no login: whoever reaches the port is signed in as
 # you, usually an admin. So the default is this machine only, and with "all" the host's firewall is the only guard.
 LISTEN_ADDRESSES = {
     "localhost": "localhost",
@@ -104,19 +104,19 @@ LISTEN_ADDRESSES = {
 }
 SERVICES = ("workspace-gateway", "github-credential-provider")
 AWS_BROKER = "aws-credential-broker"
-AWS_GROUPS = ["quark8s_aws"]  # not in DEFAULT_GROUPS: dev-sso has no login, so AWS is something you ask for
-DEFAULT_IMAGES = "ghcr.io/jessegoodier/slipway"  # QUARK8S_IMAGES; "local" builds from this checkout
-CHART = ROOT / "charts/slipway"
-AWS_CHART = ROOT / "charts/slipway-aws"
-PUBLISHED_CHART = f"{DEFAULT_IMAGES}/charts/slipway"  # .github/workflows/publish.yml
-DEFAULT_TEAMS = "dev"  # QUARK8S_TEAMS
-DEFAULT_GROUPS = "quark8s_users,quark8s_admins"
+AWS_GROUPS = ["deckhand_aws"]  # not in DEFAULT_GROUPS: dev-sso has no login, so AWS is something you ask for
+DEFAULT_IMAGES = "ghcr.io/jessegoodier/deckhand"  # DECKHAND_IMAGES; "local" builds from this checkout
+CHART = ROOT / "charts/deckhand"
+AWS_CHART = ROOT / "charts/deckhand-aws"
+PUBLISHED_CHART = f"{DEFAULT_IMAGES}/charts/deckhand"  # .github/workflows/publish.yml
+DEFAULT_TEAMS = "dev"  # DECKHAND_TEAMS
+DEFAULT_GROUPS = "deckhand_users,deckhand_admins"
 SSH_MODES = (
     "disabled",
     "public",
     "vpn",
     "tailscale",
-)  # QUARK8S_SSH, as services/workspace-gateway/ssh_policy.go
+)  # DECKHAND_SSH, as services/workspace-gateway/ssh_policy.go
 SSH_PORT = 2222  # where `kind.py ssh` listens, and the pod's port
 
 
@@ -185,7 +185,7 @@ def local_docker() -> dict:
 def docker_env(st: dict) -> dict:
     """Docker CLI (kind, the upstream scripts) aimed at that Docker, with an empty client config: a credHelper in
     ~/.docker/config.json (gcloud for gcr.io) makes ko fail on the public base images it pulls anonymously."""
-    cfg = Path(tempfile.mkdtemp(prefix="quark8s-kind-docker-"))
+    cfg = Path(tempfile.mkdtemp(prefix="deckhand-kind-docker-"))
     # Keep where the CLI finds its plugins (buildx: `docker build` without it is the legacy builder, which can't read
     # the services' `FROM --platform=$BUILDPLATFORM`), and nothing else.
     user_cfg = Path(os.environ.get("DOCKER_CONFIG", Path.home() / ".docker"))
@@ -324,20 +324,20 @@ def install_substrate(env: dict, teams: tuple[Team, ...]) -> None:
         "--image-tag",
         IMAGE_TAG,
         "--ingress-allowed-spiffe-ids",
-        slipway_platform.ingress_spiffe_ids(teams),
+        deckhand_platform.ingress_spiffe_ids(teams),
         "--credential-provider",
-        slipway_platform.credential_providers(teams),
+        deckhand_platform.credential_providers(teams),
         "deploy",
         "ate-system",
         "--sandbox-classes=gvisor",
     )
-    if problems := slipway_platform.substrate_release.running_image_problems(CONTEXT, RELEASE):
+    if problems := deckhand_platform.substrate_release.running_image_problems(CONTEXT, RELEASE):
         raise SystemExit("Substrate images that are not the pinned digests:\n  " + "\n  ".join(problems))
 
 
 def demo(env: dict) -> None:
     """Counter actor through the router: 3 increments, sync suspend (snapshot to rustfs), resume, 4th increment."""
-    slipway_platform.kubectl_ate()
+    deckhand_platform.kubectl_ate()
     ate_setup(env, "deploy", "demo", "counter")  # builds the demo image with ko into kind-registry
     kate = [str(ATE), "--context", CONTEXT]
     out([*kate, "delete", "actor", DEMO_ACTOR, "-a", DEMO_ATESPACE])
@@ -375,7 +375,7 @@ def demo(env: dict) -> None:
         out([*kate, "delete", "actor", DEMO_ACTOR, "-a", DEMO_ATESPACE])
 
 
-# ---- quark8s on the cluster ------------------------------------------------------------------------------------
+# ---- deckhand on the cluster ------------------------------------------------------------------------------------
 
 
 def kc(*args: str) -> list[str]:
@@ -469,12 +469,12 @@ def identity_conf(email: str, groups: str) -> str:
     )
 
 
-# QUARK8S_URL is written into nginx config too, so it gets the same treatment: https://host[:port] and nothing else.
+# DECKHAND_URL is written into nginx config too, so it gets the same treatment: https://host[:port] and nothing else.
 HTTPS_URL_RE = re.compile(r"https://([a-z0-9.-]+(:[0-9]+)?)")
 
 
 def https_redirect_conf(url: str) -> str:
-    """nginx rules that send plain-HTTP visitors to QUARK8S_URL; nothing when it isn't set.
+    """nginx rules that send plain-HTTP visitors to DECKHAND_URL; nothing when it isn't set.
 
     The gateway's cookies are Secure. Browsers keep those over plain HTTP only for localhost, so at http://<this machine>
     the first-visit notice would come back every time it is accepted.
@@ -483,12 +483,12 @@ def https_redirect_conf(url: str) -> str:
         return ""
     m = HTTPS_URL_RE.fullmatch(url.lower())
     if not m:
-        raise SystemExit(f"refusing QUARK8S_URL {url!r}: use https://host or https://host:port")
+        raise SystemExit(f"refusing DECKHAND_URL {url!r}: use https://host or https://host:port")
     return f"""\
 set $https_url "{m[0]}";
 # Browsers keep Secure cookies here.
 if ($host ~ "^(localhost|127\\.0\\.0\\.1|\\[::1\\])$") {{ set $https_url ""; }}
-# Already HTTPS: a proxy says so, or the visitor is at QUARK8S_URL itself (redirecting that would loop).
+# Already HTTPS: a proxy says so, or the visitor is at DECKHAND_URL itself (redirecting that would loop).
 if ($http_x_forwarded_proto = "https") {{ set $https_url ""; }}
 if ($http_host = "{m[1]}") {{ set $https_url ""; }}
 if ($https_url) {{ return 302 $https_url$request_uri; }}
@@ -506,7 +506,7 @@ def current_identity(team: Team) -> tuple[str, str] | None:
 
 
 def default_email() -> str:
-    """First run without --email or QUARK8S_EMAIL: git's user.email, else ask for one."""
+    """First run without --email or DECKHAND_EMAIL: git's user.email, else ask for one."""
     email = out(["git", "config", "user.email"])[1]
     if not valid_identity(email, ""):
         raise SystemExit("who are you? Run `just install`, or pass an email: just kind-up jane@example.com")
@@ -520,7 +520,7 @@ def apply_identity(team: Team, email: str, groups: str) -> None:
         "metadata": {"name": "dev-sso-identity", "namespace": team.namespace},
         "data": {
             "identity.conf": identity_conf(email, groups),
-            "https-redirect.conf": https_redirect_conf(os.environ.get("QUARK8S_URL") or ""),
+            "https-redirect.conf": https_redirect_conf(os.environ.get("DECKHAND_URL") or ""),
         },
     }
     run(kc("apply", "-f", "-"), capture=True, stdin=json.dumps(cm))
@@ -603,13 +603,13 @@ def chart_dir(chart: str, tmp: Path) -> Path:
     console.print(
         f"[green]installing the published chart {chart}[/]; changes since then in this checkout are not in it"
     )
-    return tmp / "slipway"
+    return tmp / "deckhand"
 
 
 def image_source(chart: Path) -> tuple[str, str]:
     """Where workspace images come from, and their version. This checkout's are only complete once published, so building them
     (an hour the first time) is opt-in."""
-    source = os.environ.get("QUARK8S_IMAGES") or DEFAULT_IMAGES
+    source = os.environ.get("DECKHAND_IMAGES") or DEFAULT_IMAGES
     if source == "local":
         return source, image_version(CONTAINERFILE.read_text())
     return source, yaml.safe_load((chart / "values.yaml").read_text())["workspaces"]["version"]
@@ -644,13 +644,13 @@ def copy_workspace_image(image: str, destination: str, arch: str) -> None:
         raise SystemExit(
             f"{e}\ncould not copy {image} (crane's error is above).\n"
             "Check that the image version is published and that you can read the package. "
-            "QUARK8S_IMAGES=local builds from this checkout."
+            "DECKHAND_IMAGES=local builds from this checkout."
         ) from None
 
 
 # ---- Personas (docs/personas.md): the chart's workspaces.personas, and who gets which.
 
-DEFAULT_PERSONAS = "quark8s_profile_engineering=engineering"  # QUARK8S_PERSONAS when it is empty
+DEFAULT_PERSONAS = "deckhand_profile_engineering=engineering"  # DECKHAND_PERSONAS when it is empty
 
 
 def personas(chart: Path = CHART) -> list[str]:
@@ -658,7 +658,7 @@ def personas(chart: Path = CHART) -> list[str]:
 
 
 def persona_rules_problem(rules: str, known: list[str]) -> str | None:
-    """What is wrong with a QUARK8S_PERSONAS value (group=persona,...), or None. The gateway refuses to start on a bad
+    """What is wrong with a DECKHAND_PERSONAS value (group=persona,...), or None. The gateway refuses to start on a bad
     one, so it is checked here first."""
     for rule in rules.split(","):
         group, eq, persona = rule.partition("=")
@@ -672,16 +672,16 @@ def persona_rules_problem(rules: str, known: list[str]) -> str | None:
 
 
 def persona_rules(chart: Path) -> list[dict]:
-    rules = os.environ.get("QUARK8S_PERSONAS") or DEFAULT_PERSONAS
+    rules = os.environ.get("DECKHAND_PERSONAS") or DEFAULT_PERSONAS
     if problem := persona_rules_problem(rules, personas(chart)):
-        raise SystemExit(f"QUARK8S_PERSONAS: {problem}")
+        raise SystemExit(f"DECKHAND_PERSONAS: {problem}")
     return [dict(zip(("group", "persona"), rule.split("="), strict=True)) for rule in rules.split(",")]
 
 
 def teams() -> tuple[Team, ...]:
-    found = tuple(Team(t.strip()) for t in (os.environ.get("QUARK8S_TEAMS") or DEFAULT_TEAMS).split(","))
+    found = tuple(Team(t.strip()) for t in (os.environ.get("DECKHAND_TEAMS") or DEFAULT_TEAMS).split(","))
     if len(set(found)) != len(found):
-        raise SystemExit("QUARK8S_TEAMS repeats a team")
+        raise SystemExit("DECKHAND_TEAMS repeats a team")
     return found
 
 
@@ -690,24 +690,24 @@ def one_team(name: str | None) -> Team:
 
 
 def ssh_problem(mode: str, host: str) -> str | None:
-    """What is wrong with QUARK8S_SSH and QUARK8S_SSH_HOST; None when they make sense."""
+    """What is wrong with DECKHAND_SSH and DECKHAND_SSH_HOST; None when they make sense."""
     if mode not in SSH_MODES:
-        return f"QUARK8S_SSH must be one of: {', '.join(SSH_MODES)}"
+        return f"DECKHAND_SSH must be one of: {', '.join(SSH_MODES)}"
     if mode in ("public", "vpn") and not host:
-        return f"QUARK8S_SSH={mode} needs QUARK8S_SSH_HOST, the name or address people connect to"
+        return f"DECKHAND_SSH={mode} needs DECKHAND_SSH_HOST, the name or address people connect to"
     return None
 
 
 def tailscale_host() -> str:
-    shutil.which("tailscale") or sys.exit("QUARK8S_SSH=tailscale: tailscale not found")
+    shutil.which("tailscale") or sys.exit("DECKHAND_SSH=tailscale: tailscale not found")
     code, text = out(["tailscale", "status", "--json"])
     name = json.loads(text).get("Self", {}).get("DNSName", "").rstrip(".") if code == 0 else ""
-    return name or sys.exit("QUARK8S_SSH=tailscale: Tailscale isn't running here (or set QUARK8S_SSH_HOST)")
+    return name or sys.exit("DECKHAND_SSH=tailscale: Tailscale isn't running here (or set DECKHAND_SSH_HOST)")
 
 
 def ssh_settings() -> tuple[str, str] | None:
     """.env's SSH mode and the host people connect to; None when SSH is disabled."""
-    mode, host = os.environ.get("QUARK8S_SSH") or "disabled", os.environ.get("QUARK8S_SSH_HOST") or ""
+    mode, host = os.environ.get("DECKHAND_SSH") or "disabled", os.environ.get("DECKHAND_SSH_HOST") or ""
     if problem := ssh_problem(mode, host):
         raise SystemExit(problem)
     if mode == "disabled":
@@ -733,7 +733,7 @@ def ssh_bind_address(mode: str, host: str) -> str:
 def serve_ssh(team: Team) -> None:
     settings = ssh_settings()
     if settings is None:
-        raise SystemExit("SSH is disabled: set QUARK8S_SSH (`just install`), then `just kind-up`")
+        raise SystemExit("SSH is disabled: set DECKHAND_SSH (`just install`), then `just kind-up`")
     mode, host = settings
     address = ssh_bind_address(mode, host)
     console.print(f"[green]SSH ({mode}): {host}:{SSH_PORT}, listening on {address}[/] (Ctrl-C stops)")
@@ -771,7 +771,7 @@ def migrate(team: Team) -> None:
 
 def kind_public_urls() -> list[str]:
     urls: list[str] = []
-    if extra := os.environ.get("QUARK8S_URL", "").strip():
+    if extra := os.environ.get("DECKHAND_URL", "").strip():
         urls.append(extra.rstrip("/"))
     local = f"http://localhost:{OPEN_PORT}"
     if local not in urls:
@@ -787,8 +787,8 @@ def kind_values(chart: Path, images: dict[str, dict], workspaces: dict, ssh: tup
         "extraPublicUrls": kind_public_urls(),
         "personaGroups": persona_rules(chart),
         "gateway": {
-            "githubAppName": os.environ.get("QUARK8S_GITHUB_APP") or "quark8s",
-            "githubAppOrg": os.environ.get("QUARK8S_GITHUB_ORG") or "",
+            "githubAppName": os.environ.get("DECKHAND_GITHUB_APP") or "deckhand",
+            "githubAppOrg": os.environ.get("DECKHAND_GITHUB_ORG") or "",
         },
     }
     if chart == CHART:  # a published chart may be older than this setting
@@ -807,13 +807,13 @@ def helm_install(team: Team, release: str, chart: Path, values: dict, *args: str
 
 
 def aws_values(image: dict) -> dict:
-    """charts/slipway-aws. Any account: here everyone is one person, who signs in to AWS as themselves."""
+    """charts/deckhand-aws. Any account: here everyone is one person, who signs in to AWS as themselves."""
     return {"images": {AWS_BROKER: image}, "replicas": 1, "groups": AWS_GROUPS, "allowedAccounts": ["*"]}
 
 
 def deploy_team(team: Team, chart: Path, values: dict, email: str | None, groups: str | None) -> None:
     ns = team.namespace
-    slipway_platform.ensure_secrets(Cluster(CONTEXT), team, sso=False)
+    deckhand_platform.ensure_secrets(Cluster(CONTEXT), team, sso=False)
     run([str(ROOT / "scripts/github_app_secret.py"), "apply", "--context", CONTEXT, "--namespace", ns,
          "--delete-if-unset"], capture=True)  # fmt: skip
     # dev-sso's identity, kept across re-runs unless --email/--groups.
@@ -823,7 +823,7 @@ def deploy_team(team: Team, chart: Path, values: dict, email: str | None, groups
         email or (have[0] if have else default_email()),
         groups if groups is not None else (have[1] if have else DEFAULT_GROUPS),
     )
-    helm_install(team, "slipway", chart, values, "-f", str(ROOT / "k8s/kind/values.yaml"), "--set-string", f"team={team.id}")  # fmt: skip
+    helm_install(team, "deckhand", chart, values, "-f", str(ROOT / "k8s/kind/values.yaml"), "--set-string", f"team={team.id}")  # fmt: skip
     run(kc("-n", ns, "apply", "-f", str(ROOT / "k8s/kind/dev-sso.yaml")), capture=True)
     restart_sso(team)
 
@@ -834,7 +834,7 @@ def restart_sso(team: Team) -> None:
     run(kc("-n", team.namespace, "rollout", "status", "deployment/dev-sso", "--timeout=120s"), capture=True)
 
 
-def deploy_quark8s(
+def deploy_deckhand(
     env: dict, found: tuple[Team, ...], chart: Path, email: str | None, groups: str | None
 ) -> None:
     persona_rules(chart)  # fail on a bad one before the slow steps
@@ -847,13 +847,13 @@ def deploy_quark8s(
     # A published chart already names its services' images.
     images = {n: push_service(env, n) for n in SERVICES} if chart == CHART else {}
     values = kind_values(chart, images, workspaces, ssh)
-    slipway_platform.apply_teams(Cluster(CONTEXT), platform(found))
+    deckhand_platform.apply_teams(Cluster(CONTEXT), platform(found))
     for team in found:
         deploy_team(team, chart, values, email, groups)
     if chart == CHART:
         broker = aws_values(push_service(env, AWS_BROKER))
         for team in found:  # after the gateway has made its tables
-            helm_install(team, "slipway-aws", AWS_CHART, broker)
+            helm_install(team, "deckhand-aws", AWS_CHART, broker)
     if ssh:
         console.print(f"SSH is {ssh[0]}: `just kind-ssh` serves it at {ssh[1]}:{SSH_PORT}")
     console.print(
@@ -867,9 +867,9 @@ def switch_identity(team: Team, email: str, groups: str) -> None:
 
 
 def listen_addresses(listen: str) -> str:
-    """Browser listener addresses for QUARK8S_LISTEN. Anything unknown is refused."""
+    """Browser listener addresses for DECKHAND_LISTEN. Anything unknown is refused."""
     if listen not in LISTEN_ADDRESSES:
-        raise SystemExit(f"QUARK8S_LISTEN must be one of: {', '.join(LISTEN_ADDRESSES)}")
+        raise SystemExit(f"DECKHAND_LISTEN must be one of: {', '.join(LISTEN_ADDRESSES)}")
     return LISTEN_ADDRESSES[listen]
 
 
@@ -925,7 +925,7 @@ def take_port(port: int) -> list[str]:
         time.sleep(0.5)
     start_services(services)
     raise SystemExit(
-        f"port {port} is still in use, by a container or another user's process. Stop that, or set QUARK8S_PORT."
+        f"port {port} is still in use, by a container or another user's process. Stop that, or set DECKHAND_PORT."
     )
 
 
@@ -935,20 +935,20 @@ def start_services(units: list[str]) -> None:
 
 
 def open_browser_port(team: Team, port: int) -> None:
-    listen = os.environ.get("QUARK8S_LISTEN") or "localhost"
+    listen = os.environ.get("DECKHAND_LISTEN") or "localhost"
     addresses = listen_addresses(listen)
     console.print(
-        f"[green]quark8s: http://localhost:{port}/quark8s/dashboard[/] (Chrome or Firefox; Ctrl-C stops)"
+        f"[green]deckhand: http://localhost:{port}/deckhand/dashboard[/] (Chrome or Firefox; Ctrl-C stops)"
     )
     if listen == "all":
         console.print(
             f"[yellow]Listening on every address: anyone who can reach port {port} is signed in as you, no login.[/]"
         )
-        if url := os.environ.get("QUARK8S_URL"):
+        if url := os.environ.get("DECKHAND_URL"):
             console.print(f"[dim]Other devices are sent to {url}, which must reach port {port} here.[/]")
         else:
             console.print(
-                "[dim]Other devices need an HTTPS address: set QUARK8S_URL, then `just kind-up`.[/]"
+                "[dim]Other devices need an HTTPS address: set DECKHAND_URL, then `just kind-up`.[/]"
             )
     # Keep the browser listener alive even when dev-sso or the cluster disappears.
     with tempfile.TemporaryDirectory() as tmp:
@@ -964,9 +964,9 @@ def open_browser_port(team: Team, port: int) -> None:
 def selftest() -> None:
     """Pure checks (no cluster, no AWS; CI runs them): every allow/deny boundary of the dev-sso identity guard."""
     allowed = [
-        ("jane.doe@example.org", "quark8s_users,quark8s_admins"),
+        ("jane.doe@example.org", "deckhand_users,deckhand_admins"),
         ("jane.doe@example.org", ""),
-        ("a+b_c%d-e@sub.example.org", "quark8s_profile_engineering"),
+        ("a+b_c%d-e@sub.example.org", "deckhand_profile_engineering"),
         ("x@y.io", "a,,b"),  # empty entries are dropped, not rejected
     ]
     refused = [
@@ -1079,14 +1079,14 @@ def selftest() -> None:
         'a"=base',
     ):
         assert persona_rules_problem(rules, known), rules
-    os.environ.pop("QUARK8S_PERSONAS", None)
-    assert persona_rules(CHART) == [{"group": "quark8s_profile_engineering", "persona": "engineering"}]
+    os.environ.pop("DECKHAND_PERSONAS", None)
+    assert persona_rules(CHART) == [{"group": "deckhand_profile_engineering", "persona": "engineering"}]
     for value, want in (("", ["dev"]), ("acme,globex", ["acme", "globex"])):
-        os.environ["QUARK8S_TEAMS"] = value
+        os.environ["DECKHAND_TEAMS"] = value
         assert [t.id for t in teams()] == want
     assert (one_team(None).id, one_team("globex").id) == ("acme", "globex")
-    for bad in ("Acme", "a,a", "a,", "slipway-a"):
-        os.environ["QUARK8S_TEAMS"] = bad
+    for bad in ("Acme", "a,a", "a,", "deckhand-a"):
+        os.environ["DECKHAND_TEAMS"] = bad
         try:
             teams()
         except SystemExit:
@@ -1098,7 +1098,7 @@ def selftest() -> None:
     want = (14, 14 * 2**20)
     assert same_size(want, want) and same_size((14, want[1] + 2**18), want)
     assert not any(same_size(s, want) for s in (None, (13, want[1]), (14, 13 * 2**20), (14, 15 * 2**20)))
-    assert not any(cluster_name_problem(n) for n in (DEFAULT_CLUSTER, "quark8s-2", "a"))
+    assert not any(cluster_name_problem(n) for n in (DEFAULT_CLUSTER, "deckhand-2", "a"))
     assert all(cluster_name_problem(n) for n in ("", "-a", "a-", "A", "a b", "a/b", "a" * 41))
     node_started = "2026-01-02T03:04:05.678901234Z"
     for ready, state, expected in (
@@ -1120,43 +1120,43 @@ def selftest() -> None:
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--profile", default="quark8s-kind", help="macOS: Colima profile (default: %(default)s)")
+    p.add_argument("--profile", default="deckhand-kind", help="macOS: Colima profile (default: %(default)s)")
     size = "for pods" if LINUX else "for the VM"
     # Defaults come from .env (`just install`); argparse converts these strings like it does the options.
     saved = os.environ.get
     p.add_argument(
         "--cpu",
         type=int,
-        default=saved("QUARK8S_CPU") or DEFAULT_CPU,
+        default=saved("DECKHAND_CPU") or DEFAULT_CPU,
         help=f"CPUs {size} (default: %(default)s)",
     )
     p.add_argument(
         "--memory",
         type=int,
-        default=saved("QUARK8S_MEMORY") or DEFAULT_MEMORY_GIB,
+        default=saved("DECKHAND_MEMORY") or DEFAULT_MEMORY_GIB,
         help=f"GiB {size} (default: %(default)s)",
     )
     p.add_argument("--disk", type=int, default=100, help="macOS: GiB for the VM (default: %(default)s)")
     sub = p.add_subparsers(dest="cmd", required=True)
-    up = sub.add_parser("up", help="create the cluster, install Substrate and quark8s")
+    up = sub.add_parser("up", help="create the cluster, install Substrate and deckhand")
     up.add_argument(
         "--email",
-        default=saved("QUARK8S_EMAIL") or None,
-        help="identity dev-sso signs in as (default: QUARK8S_EMAIL, else the current one, else git user.email)",
+        default=saved("DECKHAND_EMAIL") or None,
+        help="identity dev-sso signs in as (default: DECKHAND_EMAIL, else the current one, else git user.email)",
     )
     up.add_argument(
         "--groups",
-        default=saved("QUARK8S_GROUPS") or None,
-        help=f"comma-separated groups (default: QUARK8S_GROUPS, else the current ones, else {DEFAULT_GROUPS})",
+        default=saved("DECKHAND_GROUPS") or None,
+        help=f"comma-separated groups (default: DECKHAND_GROUPS, else the current ones, else {DEFAULT_GROUPS})",
     )
-    up.add_argument("--substrate-only", action="store_true", help="skip quark8s")
+    up.add_argument("--substrate-only", action="store_true", help="skip deckhand")
     up.add_argument(
         "--chart",
         default="local",
         help="local: this checkout's chart and services; published: the newest published build of this branch, else the "
         "release; or a published version (default: %(default)s)",
     )
-    team = {"default": None, "help": "default: the first of QUARK8S_TEAMS"}
+    team = {"default": None, "help": "default: the first of DECKHAND_TEAMS"}
     as_ = sub.add_parser("as", help="switch dev-sso to another identity")
     as_.add_argument("email")
     as_.add_argument("groups", nargs="?", default="", help="comma-separated (default: none)")
@@ -1165,7 +1165,7 @@ def main() -> int:
     op.add_argument("--port", type=int, default=OPEN_PORT)
     op.add_argument("--take-port", action="store_true", help="stop whatever is using the port first")
     op.add_argument("--team", **team)
-    ssh = sub.add_parser("ssh", help=f"serve SSH on port {SSH_PORT} (QUARK8S_SSH says on which address)")
+    ssh = sub.add_parser("ssh", help=f"serve SSH on port {SSH_PORT} (DECKHAND_SSH says on which address)")
     ssh.add_argument("--team", **team)
     mi = sub.add_parser("migrate", help="move existing workspaces to the image the last `up` deployed")
     mi.add_argument("--team", **team)
@@ -1182,7 +1182,7 @@ def main() -> int:
         return 0
 
     if error := cluster_name_problem(CLUSTER):
-        sys.exit(f"QUARK8S_CLUSTER {CLUSTER!r}: {error}")
+        sys.exit(f"DECKHAND_CLUSTER {CLUSTER!r}: {error}")
 
     # Commands run in several folders, so a relative KUBECONFIG (.env) must mean the same file in each.
     if kubeconfig := os.environ.get("KUBECONFIG"):
@@ -1193,7 +1193,7 @@ def main() -> int:
     if a.cmd == "down":
         st = local_docker() if LINUX else colima_status(a.profile)
         if st is not None:
-            slipway_platform.checkout()
+            deckhand_platform.checkout()
             env = docker_env(st)
             if cluster_exists(env):
                 run(kind("delete", "cluster", "--name", CLUSTER), env=env, cwd=SRC)
@@ -1214,7 +1214,7 @@ def main() -> int:
         migrate(one_team(a.team))
         return 0
     if a.cmd == "policies":
-        slipway_platform.apply_policies(Cluster(CONTEXT), platform(teams()))
+        deckhand_platform.apply_policies(Cluster(CONTEXT), platform(teams()))
         return 0
     if a.cmd == "ssh":
         serve_ssh(one_team(a.team))
@@ -1240,7 +1240,7 @@ def main() -> int:
 
     st = local_docker() if LINUX else ensure_colima(a.profile, a.cpu, a.memory, a.disk)
     env = docker_env(st)
-    slipway_platform.checkout()
+    deckhand_platform.checkout()
     if a.cmd == "up":
         if cluster_exists(env):
             console.print(f"kind cluster {CLUSTER} exists; reinstalling Substrate over it")
@@ -1256,9 +1256,9 @@ def main() -> int:
             console.print(f"[green]Substrate is up on {CONTEXT}[/]; `just kind-demo` checks it")
             return 0
         with tempfile.TemporaryDirectory() as tmp:
-            deploy_quark8s(env, found, chart_dir(a.chart, Path(tmp)), a.email, a.groups)
+            deploy_deckhand(env, found, chart_dir(a.chart, Path(tmp)), a.email, a.groups)
         console.print(
-            f"[green]quark8s is up on {CONTEXT}[/]; `just kind-open` serves it at http://localhost:{OPEN_PORT}"
+            f"[green]deckhand is up on {CONTEXT}[/]; `just kind-open` serves it at http://localhost:{OPEN_PORT}"
         )
     elif a.cmd == "demo":
         if not cluster_exists(env):

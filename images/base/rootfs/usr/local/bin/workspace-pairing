@@ -1,14 +1,14 @@
 #!/usr/bin/python3
 """Endpoints for workspace-gateway:
 POST /git-identity {"name": ..., "email": ...} -> git config --global user.name/user.email,
-POST /host-label {"label": ..., "github": ...} -> PRETTY_HOSTNAME and QUARK8S_GITHUB in
+POST /host-label {"label": ..., "github": ...} -> PRETTY_HOSTNAME and DECKHAND_GITHUB in
 ~/.local/state/workspace/machine-info, which /etc/machine-info links to: the shell prompt reads PRETTY_HOSTNAME (first
-line) live and workspace-motd reports QUARK8S_GITHUB, and
+line) live and workspace-motd reports DECKHAND_GITHUB, and
 POST /authorized-keys {"keys": [...]} -> atomically validate and write ~/.ssh/authorized_keys,
 POST /aws-profiles {"broker": ..., "profiles": [{"name", "region"}]} -> their entries in ~/.aws/config; answers
 {"skipped": [...]}, the names the user's own configuration has already,
 POST /bob-license {"accepted": true} -> licenseConsent in ~/.bob/settings/settings.json: the user accepted Bob's license on
-/quark8s/settings, and
+/deckhand/settings, and
 POST /t3-pair -> {"credential": "..."}: issue a short-lived one-time T3 Code browser pairing token.
 GET /activity -> {"busy", "waiting", "lastActivity", "nextScheduled"}, from quarkd's loopback idle probe
 or a read-only query of the selected T3 or Paperclip database, combined with
@@ -105,7 +105,7 @@ MAX_AUTHORIZED_KEYS_COUNT = 50
 MIN_SSH_KEY_BLOB_BYTES = 16
 MAX_SSH_KEY_BLOB_BYTES = 16384
 MAX_SSH_COMMENT_LEN = 256
-AUTHORIZED_KEYS_HEADER = "# Managed by quark8s \u2014 edit on /quark8s/settings\n"
+AUTHORIZED_KEYS_HEADER = "# Managed by deckhand \u2014 edit on /deckhand/settings\n"
 
 # ---- WebSocket-to-loopback TCP bridge policy (fail-closed) -------------------
 # Substrate's atenet-router only forwards HTTP and WebSocket streams inside its
@@ -368,14 +368,22 @@ def write_authorized_keys(keys: list[str], ssh_dir: str | None = None) -> str:
 
 
 # ---- AWS profiles --------------------------------------------------------------
-# The entries turned on at /quark8s/settings/aws, in a block of their own in ~/.aws/config. Each runs
+# The entries turned on at /deckhand/settings/aws, in a block of their own in ~/.aws/config. Each runs
 # workspace-aws-credentials, so no credential is stored here. The strict patterns keep a value from becoming another
 # line, section or shell word.
 AWS_PROFILE = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
 AWS_REGION = re.compile(r"[a-z]{2}(-[a-z]{2,12}){1,3}-[0-9]{1,2}")
 AWS_BROKER = re.compile(r"http://[a-z0-9.-]{1,253}:[0-9]{1,5}")
-AWS_BLOCK_START = "# quark8s: from /quark8s/settings/aws. Changes in this block are overwritten."
-AWS_BLOCK_END = "# quark8s: end"
+AWS_BLOCK_START = "# deckhand: from /deckhand/settings/aws. Changes in this block are overwritten."
+# Every first line a block has had. Homes outlive images: one we no longer knew would pass for the user's own entries, and
+# its profiles would stay after being turned off. Add the old line here whenever AWS_BLOCK_START changes.
+AWS_BLOCK_STARTS = (
+    AWS_BLOCK_START,
+    "# quark8s: from /deckhand/settings/aws. Changes in this block are overwritten.",
+    "# quark8s: from /quark8s/settings/aws. Changes in this block are overwritten.",
+)
+AWS_BLOCK_END = "# deckhand: end"
+AWS_BLOCK_ENDS = (AWS_BLOCK_END, "# quark8s: end")  # every last line a block has had, for the same reason
 AWS_BLOCK_LINE = re.compile(
     r"\s*|\[.*\]|region = .*|credential_process = /usr/local/bin/workspace-aws-credentials .*"
 )
@@ -384,18 +392,19 @@ MAX_AWS_BODY_BYTES = 64 * 1024
 
 
 def without_aws_block(text: str) -> str:
-    """text without the quark8s block. If someone removed its last line, it ends at the first line that isn't ours."""
+    """text without the deckhand block. If someone removed its last line, it ends at the first line that isn't ours."""
     out: list[str] = []
     lines = text.splitlines()
     i = 0
     while i < len(lines):
-        if lines[i] != AWS_BLOCK_START:
+        if lines[i] not in AWS_BLOCK_STARTS:
             out.append(lines[i])
             i += 1
             continue
         i += 1
-        if AWS_BLOCK_END in lines[i:]:
-            i = lines.index(AWS_BLOCK_END, i) + 1
+        end = next((j for j in range(i, len(lines)) if lines[j] in AWS_BLOCK_ENDS), None)
+        if end is not None:
+            i = end + 1
         else:
             while i < len(lines) and AWS_BLOCK_LINE.fullmatch(lines[i]):
                 i += 1
@@ -861,7 +870,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             d = os.path.dirname(MACHINE_INFO)
             os.makedirs(d, exist_ok=True)
             with tempfile.NamedTemporaryFile("w", dir=d, delete=False) as f:
-                f.write(f"PRETTY_HOSTNAME={label}\nQUARK8S_GITHUB={github}\n")
+                f.write(f"PRETTY_HOSTNAME={label}\nDECKHAND_GITHUB={github}\n")
             os.replace(f.name, MACHINE_INFO)
         except (ValueError, KeyError, TypeError) as e:
             self.send_error(400, type(e).__name__)

@@ -48,7 +48,7 @@ func TestUsageToday(t *testing.T) {
 		}}
 		srv := httptest.NewServer(f)
 		t.Cleanup(srv.Close)
-		prom, err := newPromClient(srv.URL, "acme", "slipway-acme")
+		prom, err := newPromClient(srv.URL, "acme", "deckhand-acme")
 		if err != nil {
 			t.Fatal(err)
 		}

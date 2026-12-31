@@ -118,7 +118,7 @@ func ghGet(g http.Handler, email, target string) *httptest.ResponseRecorder {
 
 func TestGitHubConnectFlow(t *testing.T) {
 	g, st, _ := githubGateway(t, onOrg, false)
-	w := ghGet(g, "a@x.com", "/quark8s/github/connect")
+	w := ghGet(g, "a@x.com", "/deckhand/github/connect")
 	if w.Code != http.StatusFound {
 		t.Fatalf("connect: %d", w.Code)
 	}
@@ -156,7 +156,7 @@ func TestGitHubConnectFlow(t *testing.T) {
 		!strings.Contains(w.Body.String(), "access_denied") {
 		t.Fatalf("declined: %d %s", w.Code, w.Body)
 	}
-	if w := ghGet(g, "", "/quark8s/github/connect"); w.Code != http.StatusUnauthorized {
+	if w := ghGet(g, "", "/deckhand/github/connect"); w.Code != http.StatusUnauthorized {
 		t.Fatalf("no identity: %d", w.Code)
 	}
 }
@@ -165,7 +165,7 @@ func TestGitHubConnectFlow(t *testing.T) {
 func connectPage(t *testing.T, installations string, samlBlocked bool) string {
 	t.Helper()
 	g, st, _ := githubGateway(t, installations, samlBlocked)
-	loc, _ := url.Parse(ghGet(g, "a@x.com", "/quark8s/github/connect").Header().Get("Location"))
+	loc, _ := url.Parse(ghGet(g, "a@x.com", "/deckhand/github/connect").Header().Get("Location"))
 	w := ghGet(g, "a@x.com", "/github/callback?code=good&state="+url.QueryEscape(loc.Query().Get("state")))
 	if w.Code != http.StatusOK || len(st.saved) != 1 {
 		t.Fatalf("callback: %d, saved %d: %s", w.Code, len(st.saved), w.Body)
@@ -233,7 +233,7 @@ func TestParsePublicURLs(t *testing.T) {
 	}
 }
 
-// The settings page offers GitHub only when it works, and links this quark8s's own app.
+// The settings page offers GitHub only when it works, and links this deckhand's own app.
 func TestSettingsGitHubSection(t *testing.T) {
 	g, _, _ := githubGateway(t, onOrg, false)
 	// The install link lives on the admin-only Advanced page, not the settings page.
@@ -247,7 +247,7 @@ func TestSettingsGitHubSection(t *testing.T) {
 		return w.Body.String()
 	}
 	page := func() string { return pageAt(settingsPath) }
-	const connect, install = `href="/quark8s/github/connect"`, `href="https://github.com/apps/my-app/installations/new"`
+	const connect, install = `href="/deckhand/github/connect"`, `href="https://github.com/apps/my-app/installations/new"`
 	if b := page(); !strings.Contains(b, connect) || strings.Contains(b, install) {
 		t.Fatalf("GitHub on: %s", b)
 	}
@@ -262,7 +262,7 @@ func TestSettingsGitHubSection(t *testing.T) {
 		t.Fatalf("no slug, advanced page: %s", b)
 	}
 	g.github = nil
-	if b := page(); strings.Contains(b, connect) || strings.Contains(b, "/installations/new") || !strings.Contains(b, "set up on this quark8s") {
+	if b := page(); strings.Contains(b, connect) || strings.Contains(b, "/installations/new") || !strings.Contains(b, "set up on this deckhand") {
 		t.Fatalf("GitHub off: %s", b)
 	}
 }
@@ -273,10 +273,10 @@ func TestGitHubConnectWhileCreating(t *testing.T) {
 	reg.mu.Lock()
 	reg.ws["a@x.com"].Status = statusCreating
 	reg.mu.Unlock()
-	if w := ghGet(g, "a@x.com", "/quark8s/github/connect"); w.Code != http.StatusFound {
+	if w := ghGet(g, "a@x.com", "/deckhand/github/connect"); w.Code != http.StatusFound {
 		t.Fatalf("connect while creating: %d", w.Code)
 	}
-	if w := ghGet(g, "nobody@x.com", "/quark8s/github/connect"); w.Code != http.StatusSeeOther || w.Header().Get("Location") != settingsPath {
+	if w := ghGet(g, "nobody@x.com", "/deckhand/github/connect"); w.Code != http.StatusSeeOther || w.Header().Get("Location") != settingsPath {
 		t.Fatalf("connect without a workspace: %d %s", w.Code, w.Header().Get("Location"))
 	}
 }

@@ -41,7 +41,7 @@ class Wrapper(unittest.TestCase):
             p.write_text(body)
             p.chmod(0o755)
         self.log = self.dir / "probes"
-        self.cache = self.dir / "cache/quark8s/kiro-api-key"
+        self.cache = self.dir / "cache/deckhand/kiro-api-key"
         self.env = {
             "PATH": f"{bin_dir}:/usr/bin:/bin",
             "HOME": str(self.dir),

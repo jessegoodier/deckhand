@@ -29,7 +29,7 @@ Checks, per image:
      codex doctor shows /etc/codex/config.toml's update check off.
      T3: `t3 policy check` reports every managed limit, `WORKSPACE_UI=t3` starts t3 serve on loopback :8083, /activity reads T3's state
      database (its internal schema, checked on every T3 bump), and T3 has Kiro and Bob seeded as providers.
-     Paperclip: `WORKSPACE_UI=paperclip` starts Paperclip on loopback :8084 with embedded PostgreSQL, answers /quark8s/ready,
+     Paperclip: `WORKSPACE_UI=paperclip` starts Paperclip on loopback :8084 with embedded PostgreSQL, answers /deckhand/ready,
      and /activity reads scheduled routine deadlines from its database.
   4. workspace-motd prints the login banner without errors (no host label: it falls back to $USER).
 
@@ -343,7 +343,7 @@ def test_motd(image: str) -> None:
         image,
     )
     check(
-        r.returncode == 0 and "Welcome to your quark8s workspace, dev" in r.stdout,
+        r.returncode == 0 and "Welcome to your deckhand workspace, dev" in r.stdout,
         "workspace-motd prints the banner",
         r.stderr.strip()[-300:],
     )
@@ -414,7 +414,7 @@ def test_paperclip(image: str) -> None:
             health = docker("exec", cid, "curl", "-fsS", "-H", "Host: workspace.example", url + "/api/health")
             if (
                 '"status":"ok"' in health.stdout
-                and docker("exec", cid, "curl", "-fsS", url + "/quark8s/ready").returncode == 0
+                and docker("exec", cid, "curl", "-fsS", url + "/deckhand/ready").returncode == 0
             ):
                 break
             time.sleep(2)
@@ -671,9 +671,11 @@ def test_entrypoint(image: str, timeout: int, sre: bool, versions: dict[str, str
         kiro = docker(
             "exec", cid, "jq", "-r", '.["chat.defaultAgent"]', "/home/dev/.kiro/settings/cli.json"
         ).stdout.strip()
-        check(kiro == "quark8s", "Kiro defaults to the quark8s agent", kiro)
-        agent = docker("exec", cid, "jq", "-r", ".name", "/home/dev/.kiro/agents/quark8s.json").stdout.strip()
-        check(agent == "quark8s", "Kiro agent is seeded", agent)
+        check(kiro == "deckhand", "Kiro defaults to the deckhand agent", kiro)
+        agent = docker(
+            "exec", cid, "jq", "-r", ".name", "/home/dev/.kiro/agents/deckhand.json"
+        ).stdout.strip()
+        check(agent == "deckhand", "Kiro agent is seeded", agent)
         bob = json.loads(docker("exec", cid, "cat", "/home/dev/.bob/settings/settings.json").stdout or "{}")
         check("licenseConsent" not in bob, "Bob license consent is left to the user")
         if not sre:

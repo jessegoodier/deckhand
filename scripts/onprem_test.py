@@ -6,14 +6,14 @@
 #     "rich>=15.0.0",
 # ]
 # ///
-"""Installs slipway as docs/install.md does on a cluster somebody else made, and signs in.
+"""Installs deckhand as docs/install.md does on a cluster somebody else made, and signs in.
 
 kind.py takes shortcuts: Substrate's kind profile, no single sign-on, and no checks of who is asking. This does not. On an
-empty kind cluster it puts an S3 server (rustfs) and an OIDC issuer (Dex), then runs `slipway_platform.py preflight
+empty kind cluster it puts an S3 server (rustfs) and an OIDC issuer (Dex), then runs `deckhand_platform.py preflight
 --network`, `up` and `secrets`, and installs the chart with its defaults, so oauth2-proxy and the ID token check are on and
 the workspace image comes from ghcr.io. The services' images are built from this checkout.
 
-Needs the cluster name quark8s (QUARK8S_CLUSTER) to be free: run `scripts/kind.py down` first. Leaves the cluster running.
+Needs the cluster name deckhand (DECKHAND_CLUSTER) to be free: run `scripts/kind.py down` first. Leaves the cluster running.
 """
 
 import argparse
@@ -28,14 +28,14 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import deckhand_platform
 import kind as kind_module
-import slipway_platform
 import yaml
-from slipway_platform import Cluster, Team
+from deckhand_platform import Cluster, Team
 from two_team_test import CONTEXT, Forward, ate, check, failures, kc, need, sh, until
 
 ROOT = Path(__file__).resolve().parent.parent
-PLATFORM = ROOT / "scripts/slipway_platform.py"
+PLATFORM = ROOT / "scripts/deckhand_platform.py"
 TEAM, HOST = Team("acme"), "acme.example.com"
 USER_EMAIL, USER_GROUP = "kilgore@kilgore.trout", "authors"  # who Dex's mock connector signs in
 DEX_IMAGE = (
@@ -45,7 +45,7 @@ DEX_IMAGE = (
 
 def storage() -> list[dict]:
     """Substrate's own rustfs manifests for kind, in a namespace of their own, as storage outside Substrate would be."""
-    text = (slipway_platform.checkout() / "manifests/ate-install/kind/rustfs.yaml").read_text()
+    text = (deckhand_platform.checkout() / "manifests/ate-install/kind/rustfs.yaml").read_text()
     docs = [d for d in yaml.safe_load_all(text) if d and d["kind"] != "NetworkPolicy"]
     docs = yaml.safe_load(yaml.safe_dump(docs).replace("rustfs.ate-system.svc", "rustfs.storage.svc"))
     for d in docs:
@@ -72,7 +72,7 @@ def dex(tmp: Path) -> tuple[list[dict], str]:
         "oauth2": {"skipApprovalScreen": True},
         "connectors": [{"type": "mockCallback", "id": "mock", "name": "mock"}],
         "staticClients": [{
-            "id": "slipway-acme", "name": "slipway", "secret": "test-client-secret",
+            "id": "deckhand-acme", "name": "deckhand", "secret": "test-client-secret",
             "redirectURIs": [f"https://{HOST}/oauth2/callback"],
         }],
     }  # fmt: skip
@@ -169,7 +169,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def platform(tmp: Path, *args: str) -> None:
     r = subprocess.run([str(PLATFORM), "-f", str(tmp / "platform.yaml"), *args], check=False)
-    need(f"slipway_platform.py {' '.join(args[:2])}", r.returncode == 0, "see above")
+    need(f"deckhand_platform.py {' '.join(args[:2])}", r.returncode == 0, "see above")
 
 
 def secret_files(ns: str, name: str, tmp: Path, data: dict[str, str]) -> None:
@@ -182,9 +182,9 @@ def secret_files(ns: str, name: str, tmp: Path, data: dict[str, str]) -> None:
 
 def install(tmp: Path) -> str:
     if error := kind_module.cluster_name_problem(kind_module.CLUSTER):
-        sys.exit(f"QUARK8S_CLUSTER {kind_module.CLUSTER!r}: {error}")
+        sys.exit(f"DECKHAND_CLUSTER {kind_module.CLUSTER!r}: {error}")
     env = kind_module.docker_env(kind_module.local_docker())
-    slipway_platform.checkout()
+    deckhand_platform.checkout()
     if kind_module.cluster_exists(env):
         sys.exit(f"a kind cluster named {kind_module.CLUSTER} exists: run `scripts/kind.py down` first")
     kind_module.create_cluster(env)
@@ -209,7 +209,7 @@ def install(tmp: Path) -> str:
     platform(tmp, "preflight", "--network")
     platform(tmp, "up")
     (tmp / "client-secret").write_text("test-client-secret")
-    platform(tmp, "secrets", TEAM.id, "--oidc-client-id", "slipway-acme", "--oidc-client-secret-file",
+    platform(tmp, "secrets", TEAM.id, "--oidc-client-id", "deckhand-acme", "--oidc-client-secret-file",
              str(tmp / "client-secret"))  # fmt: skip
     ns = TEAM.namespace
     kc("-n", ns, "create", "configmap", "issuer-ca", f"--from-file=ca.crt={tmp / 'ca.crt'}")
@@ -220,13 +220,13 @@ def install(tmp: Path) -> str:
     images["postgres"] = {"repository": "docker.io/library/postgres"}
     images["oauth2-proxy"] = {"repository": "quay.io/oauth2-proxy/oauth2-proxy"}
     (tmp / "acme.yaml").write_text(yaml.safe_dump(values(images)))
-    sh("helm", "--kube-context", CONTEXT, "upgrade", "--install", "slipway", str(ROOT / "charts/slipway"), "-n", ns,
+    sh("helm", "--kube-context", CONTEXT, "upgrade", "--install", "deckhand", str(ROOT / "charts/deckhand"), "-n", ns,
        "-f", str(tmp / "acme.yaml"), "--wait", "--timeout", "10m")  # fmt: skip
     return ca
 
 
 def use(b: Browser) -> None:
-    home = f"https://{HOST}/quark8s/settings"
+    home = f"https://{HOST}/deckhand/settings"
     code, body, url = b.send(home)
     need(
         "signing in at the issuer leads back to the team's address",
@@ -234,13 +234,13 @@ def use(b: Browser) -> None:
         f"{code} {url} {body[:500]}",
     )
     check("the first page is the notice", "I understand, continue" in body, body)
-    b.send(f"https://{HOST}/quark8s/notice", {})
+    b.send(f"https://{HOST}/deckhand/notice", {})
     code, body, _ = b.send(home)
     check("the gateway knows who signed in", code == 200 and USER_EMAIL in body, f"{code} {body}")
-    code = b.send(f"https://{HOST}/quark8s/admin")[0]
+    code = b.send(f"https://{HOST}/deckhand/admin")[0]
     check("someone outside adminGroups is not an admin", code == 403, str(code))
 
-    b.send(f"https://{HOST}/quark8s/create", {"orchestrator": "quark"})
+    b.send(f"https://{HOST}/deckhand/create", {"orchestrator": "quark"})
     pill = 'class="pill ready">Ready'
 
     def created() -> str:
@@ -249,7 +249,7 @@ def use(b: Browser) -> None:
 
     page = until(created, 900)  # the image is several GB
     need("a workspace starts from the image on ghcr.io", pill in page, page or b.send(home)[1])
-    b.send(f"https://{HOST}/quark8s/pair", {})
+    b.send(f"https://{HOST}/deckhand/pair", {})
     page = until(lambda: 'name="quark-hosted"' in b.send(f"https://{HOST}/")[1], 60)
     check("Quark answers", bool(page))
     ate("suspend", "actor", "workspace", "-a", "acme-u-kilgore")
@@ -264,7 +264,7 @@ def forged_headers() -> None:
     gateway = Forward(TEAM.namespace, "svc/workspace-gateway", 8080)
     gateway.up()
     req = urllib.request.Request(
-        f"http://127.0.0.1:{gateway.port}/quark8s/settings",
+        f"http://127.0.0.1:{gateway.port}/deckhand/settings",
         headers={
             "Host": HOST,
             "X-Forwarded-Email": USER_EMAIL,

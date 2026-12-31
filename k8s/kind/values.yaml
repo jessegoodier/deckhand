@@ -1,10 +1,10 @@
-# charts/slipway on kind (scripts/kind.py adds the images, addresses and .env's settings). One replica of everything, and no
+# charts/deckhand on kind (scripts/kind.py adds the images, addresses and .env's settings). One replica of everything, and no
 # SSO: dev-sso signs everyone in as one identity and sends no ID token to check.
 oauth2Proxy: { enabled: false }
 oidc: { enforceIdToken: false }
 route: { type: none }
-adminGroups: [quark8s_admins]
-multiWorkspaceGroups: [quark8s_multi_workspaces]
+adminGroups: [deckhand_admins]
+multiWorkspaceGroups: [deckhand_multi_workspaces]
 gateway:
   replicas: 1
   prometheusUrl: http://kube-prometheus-stack-prometheus.monitoring.svc:9090 # `just kind-monitoring`

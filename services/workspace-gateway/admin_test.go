@@ -17,14 +17,14 @@ func TestAdminDashboard(t *testing.T) {
 	pool := dbtest.New(t)
 	exec := func(sql string, args ...any) { t.Helper(); dbtest.Exec(t, pool, sql, args...) }
 	seedUser(t, pool, "jesse") // stored persona base is stale: the live template says engineering
-	exec(`UPDATE users SET email = 'admin@example.com', daily_limit_usd = 25, sso_groups = 'aaa_everyone,quark8s_admins', sso_groups_seen = $1`, now.Add(-2*time.Minute))
+	exec(`UPDATE users SET email = 'admin@example.com', daily_limit_usd = 25, sso_groups = 'aaa_everyone,deckhand_admins', sso_groups_seen = $1`, now.Add(-2*time.Minute))
 	exec(`INSERT INTO github_tokens (user_id, login, github_id, ciphertext, access_exp, refresh_exp) VALUES ('jesse', 'octocat', 1, 'SEALED', $1, $1)`, now)
 	seedUser(t, pool, "jane")
-	exec(`UPDATE users SET sso_groups = 'quark8s_admins' WHERE id = 'jane'`)
+	exec(`UPDATE users SET sso_groups = 'deckhand_admins' WHERE id = 'jane'`)
 	exec(`UPDATE workspaces SET status = 'failed', detail = '<script>boom</script>' WHERE user_id = 'jane'`)
 	seedExtra(t, pool, "jane", "kc-eng", "engineering")
 	seedUser(t, pool, "nogroups")
-	exec(`INSERT INTO visitors VALUES ('new@example.org', $1, 'quark8s_users', $1), ('jane@example.org', $1, 'stale_group', $1)`, now.Add(-30*time.Second))
+	exec(`INSERT INTO visitors VALUES ('new@example.org', $1, 'deckhand_users', $1), ('jane@example.org', $1, 'stale_group', $1)`, now.Add(-30*time.Second))
 	exec(`INSERT INTO bedrock_spend VALUES ('jesse', '2026-11-18', 1.5), ('jesse', '2026-11-17', 2)`)
 	exec(`INSERT INTO bedrock_activity VALUES ('acme-u-jesse', 'workspace', 1, $1), ('acme-u-jane', 'workspace', 3, $2)`, now.Add(-time.Minute), now.Add(-24*time.Hour))
 	for _, l := range []struct {
@@ -46,7 +46,7 @@ func TestAdminDashboard(t *testing.T) {
 	reg := newMemRegistry(nil)
 	g := newGateway("X-Forwarded-Email", reg, &fakeProv{}, 8080, nil)
 	g.personas = &personaSet{names: []string{"base", "engineering"}, def: "base"}
-	g.teams = teams{{"quark8s_admins", "engineering"}}
+	g.teams = teams{{"deckhand_admins", "engineering"}}
 	g.admin = &adminSource{db: pool, bedrock: true, cap: 4,
 		defaultLimit: 10, now: func() time.Time { return now }, templateDir: testTemplates,
 		actor: func(_ context.Context, ref actorRef) (*ateapi.Actor, error) {
@@ -60,19 +60,19 @@ func TestAdminDashboard(t *testing.T) {
 		}}
 
 	// Logged in without a workspace still reaches the page; no identity does not.
-	if rec := onboardReq(g, http.MethodGet, "/quark8s/admin", "", ""); rec.Code != http.StatusUnauthorized {
+	if rec := onboardReq(g, http.MethodGet, "/deckhand/admin", "", ""); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("no identity: %d", rec.Code)
 	}
-	rec := onboardReq(g, http.MethodGet, "/quark8s/admin", "someone@example.org", "")
+	rec := onboardReq(g, http.MethodGet, "/deckhand/admin", "someone@example.org", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("admin: %d %s", rec.Code, rec.Body)
 	}
 	body := rec.Body.String()
 	for _, want := range []string{"4 / 4", "admin@example.com", "octocat", "$1.50 / $25.00", "$0.00 / $10.00",
 		"$3.50", "claude-sonnet-5-5", "&lt;script&gt;boom", "1 running", "full", "1,234 output tokens", "90%",
-		"quark8s_admins", "→ engineering", "workspace-engineering-v1", "running", "migrate pending",
+		"deckhand_admins", "→ engineering", "workspace-engineering-v1", "running", "migrate pending",
 		"ate-workspaces/w-1 on ip-10-0-0-1", "workspace/base@sha256:", "<summary>Details</summary>",
-		"→ base", "suspended", "aaa_everyone, quark8s_admins", "groups give engineering", "groups not seen yet",
+		"→ base", "suspended", "aaa_everyone, deckhand_admins", "groups give engineering", "groups not seen yet",
 		"<h2>Extra workspaces</h2>", `<td class="mono">kc-eng</td>`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
@@ -91,9 +91,9 @@ func TestAdminDashboard(t *testing.T) {
 	// The Groups page: visitors without a workspace too, a workspace user's record winning over her visitor record.
 	rec = onboardReq(g, http.MethodGet, groupsPath, "someone@example.org", "")
 	body = rec.Body.String()
-	for _, want := range []string{"<h1>Groups</h1>", "new@example.org", `<span class="grp">quark8s_users</span>`,
-		`<b>quark8s_users</b>`, "admin@example.com, jane@example.org", "groups not seen yet", `<span class="muted">none</span>`,
-		`<th data-col="login">Last login</th>`, "<td>kc-eng</td>", `<script src="/quark8s/admin/groups.js" defer></script>`} {
+	for _, want := range []string{"<h1>Groups</h1>", "new@example.org", `<span class="grp">deckhand_users</span>`,
+		`<b>deckhand_users</b>`, "admin@example.com, jane@example.org", "groups not seen yet", `<span class="muted">none</span>`,
+		`<th data-col="login">Last login</th>`, "<td>kc-eng</td>", `<script src="/deckhand/admin/groups.js" defer></script>`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("groups page lacks %q", want)
 		}
@@ -110,7 +110,7 @@ func TestAdminDashboard(t *testing.T) {
 	}
 	// Cached: a second view inside the TTL reads nothing.
 	exec(`DELETE FROM users WHERE id = 'nogroups'`)
-	rec = onboardReq(g, http.MethodGet, "/quark8s/admin/stats.json", "someone@example.org", "")
+	rec = onboardReq(g, http.MethodGet, "/deckhand/admin/stats.json", "someone@example.org", "")
 	var st adminStats
 	if err := json.Unmarshal(rec.Body.Bytes(), &st); err != nil || len(st.Users) != 3 {
 		t.Fatalf("json %v, %d users: not from the cache", err, len(st.Users))
@@ -123,20 +123,20 @@ func TestAdminDashboard(t *testing.T) {
 		t.Errorf("days %+v", st.Days)
 	}
 
-	g.admins = parseAdminGroups("boss_group") // onboardReq sends quark8s_admins
-	for _, p := range []string{"/quark8s/admin", "/quark8s/admin/stats.json", groupsPath, groupsPath + ".js"} {
+	g.admins = parseAdminGroups("boss_group") // onboardReq sends deckhand_admins
+	for _, p := range []string{"/deckhand/admin", "/deckhand/admin/stats.json", groupsPath, groupsPath + ".js"} {
 		if rec := onboardReq(g, http.MethodGet, p, "someone@example.org", ""); rec.Code != http.StatusForbidden {
 			t.Errorf("non-admin %s: %d", p, rec.Code)
 		}
 	}
 	g.admins = parseAdminGroups(defaultAdminGroups)
-	if rec := onboardReq(g, http.MethodGet, "/quark8s/admin", "boss@example.com", ""); rec.Code != http.StatusOK {
+	if rec := onboardReq(g, http.MethodGet, "/deckhand/admin", "boss@example.com", ""); rec.Code != http.StatusOK {
 		t.Errorf("admin: %d", rec.Code)
 	}
-	if rec := onboardReq(g, http.MethodPost, "/quark8s/admin", "someone@example.org", "http://example.com"); rec.Code != http.StatusMethodNotAllowed {
+	if rec := onboardReq(g, http.MethodPost, "/deckhand/admin", "someone@example.org", "http://example.com"); rec.Code != http.StatusMethodNotAllowed {
 		t.Errorf("post: %d", rec.Code)
 	}
-	if rec := onboardReq(g, http.MethodGet, "/quark8s/admin/nope", "someone@example.org", ""); rec.Code != http.StatusNotFound {
+	if rec := onboardReq(g, http.MethodGet, "/deckhand/admin/nope", "someone@example.org", ""); rec.Code != http.StatusNotFound {
 		t.Errorf("unknown: %d", rec.Code)
 	}
 }

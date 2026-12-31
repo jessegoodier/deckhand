@@ -30,8 +30,8 @@ type gateway struct {
 	actorPort     int
 	proxy         *httputil.ReverseProxy
 	github        *githubConnect  // nil: GitHub onboarding is disabled
-	admin         *adminSource    // nil: no /quark8s/admin
-	resources     *resourceSource // nil: no Prometheus, /quark8s/admin/resources says so
+	admin         *adminSource    // nil: no /deckhand/admin
+	resources     *resourceSource // nil: no Prometheus, /deckhand/admin/resources says so
 	bob           apiKeyStore     // nil: no Bob API key form (bob.go)
 	kiro          apiKeyStore     // nil: no Kiro API key form (kiro.go)
 	openrouter    apiKeyStore     // nil: no OpenRouter API key form (openrouter.go)
@@ -188,7 +188,7 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	path := r.URL.Path
-	// GitHub connect lives at /quark8s/github/connect; its OAuth callback stays /github/callback, the URL registered
+	// GitHub connect lives at /deckhand/github/connect; its OAuth callback stays /github/callback, the URL registered
 	// on the GitHub App. Both need a claimed workspace, not a ready one (below).
 	gh := g.github != nil && (path == githubCallbackPath || strings.HasPrefix(path, platformPath+"/github/"))
 	switch {
@@ -258,8 +258,18 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	g.proxy.ServeHTTP(w, r)
 }
 
+// oldPlatformPath is the prefix before /deckhand. Bookmarks, the setup URL registered on existing GitHub Apps and the
+// links in workspace images built before the rename still use it.
+const oldPlatformPath = "/quark8s"
+
 // legacyRedirect preserves the reserved platform namespace and older bookmarks without claiming Quark routes.
 func legacyRedirect(requestPath string) string {
+	if rest, ok := strings.CutPrefix(requestPath, oldPlatformPath); ok && (rest == "" || rest[0] == '/') {
+		if rest == "" || rest == "/" {
+			return dashboardPath
+		}
+		return platformPath + rest // the page has the same name under the new prefix
+	}
 	switch {
 	case requestPath == platformPath || requestPath == platformPath+"/":
 		return dashboardPath
@@ -407,7 +417,7 @@ func updatingPage(w http.ResponseWriter, ws *workspace) {
 	w.Header().Set("Retry-After", "5")
 	w.WriteHeader(http.StatusServiceUnavailable)
 	//nolint:gosec // step is html.EscapeString'd; pageHead, pageBar, pageEnd and duration are server-controlled
-	fmt.Fprintf(w, `%s<title>Updating · quark8s</title><meta http-equiv="refresh" content="5">%s
+	fmt.Fprintf(w, `%s<title>Updating · deckhand</title><meta http-equiv="refresh" content="5">%s
 <div style="max-width:640px;margin:0 auto"><h1>Your workspace is being updated</h1>
 <div class="box"><p class="row"><span class="pill creating">%s</span> <span class="muted">started %s ago</span></p>
 <p class="muted" role="status">This usually takes a few minutes. Your files are kept. This page reloads by itself and

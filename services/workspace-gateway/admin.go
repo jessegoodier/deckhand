@@ -1,7 +1,7 @@
 package main
 
-// Admin dashboard under /quark8s/admin: workspaces, GitHub links, Bedrock spend and the request log, read straight
-// from the database. Without Bedrock (BEDROCK_ENABLED unset) it shows everything but spend. GET /quark8s/admin is the page, GET /quark8s/admin/stats.json the same data as
+// Admin dashboard under /deckhand/admin: workspaces, GitHub links, Bedrock spend and the request log, read straight
+// from the database. Without Bedrock (BEDROCK_ENABLED unset) it shows everything but spend. GET /deckhand/admin is the page, GET /deckhand/admin/stats.json the same data as
 // JSON. The old /admin paths redirect here (gateway.go).
 // Only admins (ADMIN_GROUPS, persona.go) may open it.
 // It never selects a ciphertext column (the sealed tokens and API keys).
@@ -37,7 +37,7 @@ var startedAt = time.Now()
 
 type adminSource struct {
 	db           *pgxpool.Pool
-	bedrock      bool                                                   // the slipway-bedrock add-on is installed (BEDROCK_ENABLED), so its tables are filled
+	bedrock      bool                                                   // the deckhand-bedrock add-on is installed (BEDROCK_ENABLED), so its tables are filled
 	cap          int                                                    // WORKSPACE_CAP
 	defaultLimit float64                                                // bedrock-finops-proxy's DEFAULT_DAILY_LIMIT_USD
 	templateDir  string                                                 // template-<persona>.yaml, for the current template of each persona
@@ -566,7 +566,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;bord
 th{color:var(--fg-muted);font-weight:600;font-size:12px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}`
 
-var adminPage = template.Must(template.New("admin").Funcs(adminFuncs).Parse(pageHead + `<title>Workspaces · quark8s admin</title>
+var adminPage = template.Must(template.New("admin").Funcs(adminFuncs).Parse(pageHead + `<title>Workspaces · deckhand admin</title>
 <meta http-equiv="refresh" content="60">
 <style>
 .admin{display:grid;gap:24px}.admin section{margin:0}

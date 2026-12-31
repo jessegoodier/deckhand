@@ -2,8 +2,8 @@
 # kiro-cli wrapper (base image): signs kiro-cli in with the user's saved Kiro API key, which never enters the workspace.
 # The real binary is /usr/local/libexec/kiro-cli/kiro-cli (Containerfile).
 #
-# A user saves the key on /quark8s/settings. The gateway then adds egress rules for their workspaces
-# (charts/slipway/files/workspaces/egress-rules-kiro-api-key.yaml) that replace `Authorization: Bearer <anything>` on Kiro's hosts with
+# A user saves the key on /deckhand/settings. The gateway then adds egress rules for their workspaces
+# (charts/deckhand/files/workspaces/egress-rules-kiro-api-key.yaml) that replace `Authorization: Bearer <anything>` on Kiro's hosts with
 # the real key. kiro-cli sends that header when KIRO_API_KEY is set, so this wrapper sets KIRO_API_KEY=ksk_placeholder,
 # but only when egress puts a working key in. Without the rules the placeholder would reach Kiro, which answers
 # "Invalid token", and `kiro-cli login` refuses to run while KIRO_API_KEY is set. Quark runs kiro-cli from PATH, so
@@ -11,7 +11,7 @@
 #
 # Whether a working key is put in is one request: Kiro's GetProfile with the placeholder answers 200 only then (400
 # "Invalid token" without the rules, 403 from egress if the key was just removed). us-east-1 first, then eu-central-1,
-# where a profile may live too. The answer is cached for a minute in ~/.cache/quark8s/kiro-api-key; network trouble
+# where a profile may live too. The answer is cached for a minute in ~/.cache/deckhand/kiro-api-key; network trouble
 # counts as no key.
 #
 # Left alone (no KIRO_API_KEY from here): a KIRO_API_KEY you set yourself (even empty), and commands that need no
@@ -21,7 +21,7 @@ set -uo pipefail
 
 real=${KIRO_WRAPPER_REAL:-/usr/local/libexec/kiro-cli/kiro-cli}
 placeholder=ksk_placeholder
-cache=${XDG_CACHE_HOME:-$HOME/.cache}/quark8s/kiro-api-key
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/deckhand/kiro-api-key
 ttl=60
 
 # needs_sign_in: whether the command may use the key. Anything not listed here may (chat, acp, whoami, agent, mcp, ...).

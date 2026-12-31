@@ -50,7 +50,7 @@ func (b *broker) serveCredentials(w http.ResponseWriter, r *http.Request) {
 	id, err := b.auth.verify(r.Context(), bearer(r))
 	if err != nil {
 		slog.Warn("bad actor token", "err", err)
-		http.Error(w, "not a quark8s workspace", http.StatusUnauthorized)
+		http.Error(w, "not a deckhand workspace", http.StatusUnauthorized)
 		return
 	}
 	name := r.PathValue("profile")
@@ -80,7 +80,7 @@ func (b *broker) serveCredentials(w http.ResponseWriter, r *http.Request) {
 func (b *broker) credentials(ctx context.Context, id identity, name string) (awsCreds, error) {
 	r, err := b.store.request(ctx, id, name)
 	if errors.Is(err, errNotFound) {
-		return awsCreds{}, deny("the AWS profile %s is not on for this workspace; see /quark8s/settings/aws", name)
+		return awsCreds{}, deny("the AWS profile %s is not on for this workspace; see /deckhand/settings/aws", name)
 	}
 	if err != nil {
 		return awsCreds{}, err

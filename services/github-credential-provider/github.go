@@ -25,7 +25,7 @@ type appSecretStore interface {
 }
 
 // dynamicAppSecret resolves the GitHub App OAuth client from the database first (written by
-// workspace-gateway's /quark8s/admin/github), falling back to GITHUB_APP_SECRET_DIR (flat Kubernetes Secret keys:
+// workspace-gateway's /deckhand/admin/github), falling back to GITHUB_APP_SECRET_DIR (flat Kubernetes Secret keys:
 // client-secret, client-id) plus optional GITHUB_APP_CLIENT_ID env var. Missing config is not fatal at startup;
 // refreshes pick up new credentials automatically.
 type dynamicAppSecret struct {

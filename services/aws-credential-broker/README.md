@@ -1,12 +1,12 @@
 # aws-credential-broker
 
 Gives a user's workspaces temporary AWS credentials, for the AWS CLI, SDKs and agents. It is an add-on: one per team, from
-[charts/slipway-aws](../../charts/slipway-aws/values.yaml) ([setup](../../docs/install.md#aws-in-workspaces)). It has no AWS
-identity of its own. Users sign in to AWS with theirs at `/quark8s/settings/aws` and choose which workspaces get which profile.
+[charts/deckhand-aws](../../charts/deckhand-aws/values.yaml) ([setup](../../docs/install.md#aws-in-workspaces)). It has no AWS
+identity of its own. Users sign in to AWS with theirs at `/deckhand/settings/aws` and choose which workspaces get which profile.
 
 ```
 aws --profile dev ...  --credential_process--> workspace-aws-credentials --Authorization: placeholder-->
-  atenet-egress (http rule: replace with actor JWT) --> aws-credential-broker.slipway-<team>:8080
+  atenet-egress (http rule: replace with actor JWT) --> aws-credential-broker.deckhand-<team>:8080
   (verify JWT, policy.go, mint) --> AWS STS / IAM Identity Center / sign-in
 browser --> workspace-gateway --mTLS--> :8443 (sign in, list accounts, add profiles)
 ```
@@ -63,7 +63,7 @@ stored before anything else, also when the caller has left or the pod is stoppin
 
 NetworkPolicy lets in atenet-egress (`:8080`) and the team's workspace-gateway (`:8443`, whose SPIFFE ID the broker checks as
 well), and lets the broker out to Substrate's IdP, the database and public HTTPS. When workspaces lose the open internet, add the
-AWS APIs' hosts to [egress-rules-aws.yaml](../../charts/slipway/files/workspaces/egress-rules-aws.yaml): only workspaces with a
+AWS APIs' hosts to [egress-rules-aws.yaml](../../charts/deckhand/files/workspaces/egress-rules-aws.yaml): only workspaces with a
 profile get those rules.
 
 ## Tests

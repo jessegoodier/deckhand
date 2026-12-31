@@ -1,6 +1,6 @@
 package main
 
-// AWS access from workspaces: /quark8s/settings/aws, with the slipway-aws add-on (WORKSPACE_AWS_ENABLED) and for the SSO
+// AWS access from workspaces: /deckhand/settings/aws, with the deckhand-aws add-on (WORKSPACE_AWS_ENABLED) and for the SSO
 // groups in WORKSPACE_AWS_GROUPS. Being an admin is not enough.
 //
 // The user signs in to AWS here (IAM Identity Center, `aws login`, an IAM key), makes named profiles, and turns each on
@@ -674,7 +674,7 @@ const awsEnds = `<div class="field"><label for="ends">Sign out after</label><sel
 <option value="0">When AWS ends it</option><option value="28800">8 hours</option><option value="86400">24 hours</option>
 <option value="604800">7 days</option><option value="2592000">30 days</option></select></div>`
 
-var awsPage = template.Must(template.New("aws").Parse(pageHead + `<title>AWS · quark8s</title>
+var awsPage = template.Must(template.New("aws").Parse(pageHead + `<title>AWS · deckhand</title>
 <style>` + wsTableCSS + `
 .box h3{margin:0 0 8px;font-size:14px}.pill.reauth{color:var(--attention)}.pill.write{color:var(--attention)}.pill.read{color:var(--success)}
 .box label.check+label.check{margin-top:4px}.wrapany{overflow-wrap:anywhere}
@@ -687,7 +687,7 @@ var awsPage = template.Must(template.New("aws").Parse(pageHead + `<title>AWS · 
 <code>SignInLocalDevelopmentAccess</code>. AWS ends this sign-in after 12 hours at most.</p>
 {{else if eq .Kind "key"}}<p class="desc">For an IAM user. The key stays outside your workspaces, encrypted; they get temporary credentials made from it.</p>
 {{else}}<p class="desc">The sign-in your organization calls SSO or the AWS access portal.</p>{{end}}
-<div class="box"><form method="post" action="/quark8s/settings/aws/connect" autocomplete="off">
+<div class="box"><form method="post" action="` + awsPath + `/connect" autocomplete="off">
 <input type="hidden" name="kind" value="{{.Kind}}">
 {{if .Connection.ID}}<input type="hidden" name="replaces" value="{{.Connection.ID}}">
 <p class="muted wrapany">{{.Connection.KindName}}{{if .Connection.Account}}, account {{.Connection.Account}}{{else}}, {{.Connection.Identity}}{{end}}. Its profiles stay as they are.</p>
@@ -699,19 +699,19 @@ var awsPage = template.Must(template.New("aws").Parse(pageHead + `<title>AWS · 
 {{if eq .Kind "key"}}<div class="field"><label for="kid">Access key ID</label><input id="kid" name="key_id" class="mono" required maxlength="20" placeholder="AKIA…"></div>
 <div class="field"><label for="ksec">Secret access key</label><input id="ksec" name="key_secret" type="password" required maxlength="40" autocomplete="off"></div>{{end}}
 ` + awsEnds + `
-<button class="btn primary">{{if eq .Kind "key"}}Save{{else}}Continue{{end}}</button> <a class="btn" href="/quark8s/settings/aws">Cancel</a></form></div>
+<button class="btn primary">{{if eq .Kind "key"}}Save{{else}}Continue{{end}}</button> <a class="btn" href="` + awsPath + `">Cancel</a></form></div>
 </section>
 
 {{else if eq .Step "approve"}}
 <section>
 <h2>Approve it at AWS</h2>
 <div class="box">
-<p>Open AWS, check that it shows this code, and approve <b>quark8s</b>:</p>
+<p>Open AWS, check that it shows this code, and approve <b>deckhand</b>:</p>
 <p class="mono" style="font-size:24px;margin:8px 0 16px">{{.Code}}</p>
 <div class="row"><a class="btn primary" href="{{.URL}}" target="_blank" rel="noopener noreferrer" aria-label="Open AWS (opens in a new tab)">Open AWS <span aria-hidden="true">↗</span></a>
-<form class="inline" id="approve" method="post" action="/quark8s/settings/aws/approve"><input type="hidden" name="connection" value="{{.Pending}}">
+<form class="inline" id="approve" method="post" action="` + awsPath + `/approve"><input type="hidden" name="connection" value="{{.Pending}}">
 <input type="hidden" name="url" value="{{.URL}}"><input type="hidden" name="code" value="{{.Code}}"><button class="btn">I approved it</button></form>
-<a class="btn" href="/quark8s/settings/aws">Cancel</a></div>
+<a class="btn" href="` + awsPath + `">Cancel</a></div>
 <p class="muted" id="wait" role="status">This page continues by itself once you have.</p></div>
 <script>
 const form=document.getElementById('approve'),wait=document.getElementById('wait');
@@ -729,9 +729,9 @@ setTimeout(ask,4000)};setTimeout(ask,4000);
 <div class="box">
 <ol><li>Open AWS and sign in, or choose the session to use.</li><li>Copy the code AWS shows at the end.</li><li>Paste it here.</li></ol>
 <p>{{if .URL}}<a class="btn primary" href="{{.URL}}" target="_blank" rel="noopener noreferrer" aria-label="Open AWS (opens in a new tab)">Open AWS <span aria-hidden="true">↗</span></a>{{end}}</p>
-<form method="post" action="/quark8s/settings/aws/paste" autocomplete="off"><input type="hidden" name="connection" value="{{.Pending}}"><input type="hidden" name="url" value="{{.URL}}">
+<form method="post" action="` + awsPath + `/paste" autocomplete="off"><input type="hidden" name="connection" value="{{.Pending}}"><input type="hidden" name="url" value="{{.URL}}">
 <div class="field"><label for="code">Code from AWS</label><textarea id="code" name="code" class="mono" required maxlength="8192" rows="4"></textarea></div>
-<button class="btn primary">Finish</button> <a class="btn" href="/quark8s/settings/aws">Cancel</a></form></div>
+<button class="btn primary">Finish</button> <a class="btn" href="` + awsPath + `">Cancel</a></form></div>
 </section>
 
 {{else if eq .Step "profile"}}
@@ -740,11 +740,11 @@ setTimeout(ask,4000)};setTimeout(ask,4000);
 <p class="desc">A profile is one role in one account. Workspaces use it as <code>aws --profile name</code>, or without a flag when it is named <code>default</code>.</p>
 <div class="box">
 {{if and (eq .Connection.Kind "sso") (not .Account)}}
-{{if .Accounts}}<form method="get" action="/quark8s/settings/aws/profile"><input type="hidden" name="connection" value="{{.Connection.ID}}">
+{{if .Accounts}}<form method="get" action="` + awsPath + `/profile"><input type="hidden" name="connection" value="{{.Connection.ID}}">
 <div class="field"><label for="acct">Account</label><select id="acct" name="account" required>{{range .Accounts}}<option value="{{.ID}}">{{.Name}} ({{.ID}})</option>{{end}}</select></div>
-<button class="btn primary">Continue</button> <a class="btn" href="/quark8s/settings/aws">Cancel</a></form>
-{{else}}<p>This sign-in reaches no account that quark8s may use. Ask an admin.</p><a class="btn" href="/quark8s/settings/aws">Back</a>{{end}}
-{{else}}<form method="post" action="/quark8s/settings/aws/profile" autocomplete="off"><input type="hidden" name="connection" value="{{.Connection.ID}}">
+<button class="btn primary">Continue</button> <a class="btn" href="` + awsPath + `">Cancel</a></form>
+{{else}}<p>This sign-in reaches no account that deckhand may use. Ask an admin.</p><a class="btn" href="` + awsPath + `">Back</a>{{end}}
+{{else}}<form method="post" action="` + awsPath + `/profile" autocomplete="off"><input type="hidden" name="connection" value="{{.Connection.ID}}">
 {{if eq .Connection.Kind "sso"}}<input type="hidden" name="account" value="{{.Account}}"><input type="hidden" name="access" value="read">
 <div class="field"><label for="role">Permission set in {{.Account}}</label><select id="role" name="role" required>{{range .Roles}}<option value="{{.Name}}"{{if eq .Access "read"}} selected{{end}}>{{.Name}}{{if eq .Access "read"}} (read-only){{end}}</option>{{end}}</select></div>
 {{else}}
@@ -760,12 +760,12 @@ They are renewed when used. This is how long they work after you turn the profil
 {{end}}
 <div class="field"><label for="name">Profile name</label><input id="name" name="name" class="mono" required maxlength="32" pattern="[a-z0-9][a-z0-9_\-]*" value="{{.Suggest}}" placeholder="prod-read"></div>
 <div class="field"><label for="region">Region</label><input id="region" name="region" class="mono" required maxlength="32" value="{{.Connection.Region}}"></div>
-<button class="btn primary">Add profile</button> <a class="btn" href="/quark8s/settings/aws">Cancel</a></form>{{end}}
+<button class="btn primary">Add profile</button> <a class="btn" href="` + awsPath + `">Cancel</a></form>{{end}}
 </div></section>
 
 {{else}}
 <p class="desc">Use the <code>aws</code> command line and AWS SDKs in your workspaces. You sign in here; workspaces only get temporary credentials,
-for the profiles you turn on. They stop when you have not opened quark8s for a day.</p>
+for the profiles you turn on. They stop when you have not opened deckhand for a day.</p>
 
 <section id="sign-ins">
 <h2>Sign-ins</h2>
@@ -773,15 +773,15 @@ for the profiles you turn on. They stop when you have not opened quark8s for a d
 <thead><tr><th scope="col">Sign-in</th><th scope="col">Status</th><th scope="col" class="act">Actions</th></tr></thead><tbody>
 {{range .Connections}}<tr><td><b>{{.Label}}</b> <span class="muted small">{{.KindName}}</span><br><span class="mono muted wrapany">{{.Identity}}</span></td>
 <td>{{if eq .Status "ok"}}<span class="pill ready">Signed in</span>{{if not .Ends.IsZero}}<br><span class="muted small nw">until {{.Ends.UTC.Format "2006-01-02 15:04 UTC"}}</span>{{end}}{{else}}<span class="pill reauth">Sign in again</span>{{end}}</td>
-<td class="act">{{if eq .Status "ok"}}<a class="btn primary" href="/quark8s/settings/aws/profile?connection={{.ID}}">Add profile</a> {{end}}
-<a class="btn{{if ne .Status "ok"}} primary{{end}}" href="/quark8s/settings/aws/connect?replaces={{.ID}}">Sign in again</a>
-<form class="inline" method="post" action="/quark8s/settings/aws/disconnect"><input type="hidden" name="connection" value="{{.ID}}">
+<td class="act">{{if eq .Status "ok"}}<a class="btn primary" href="` + awsPath + `/profile?connection={{.ID}}">Add profile</a> {{end}}
+<a class="btn{{if ne .Status "ok"}} primary{{end}}" href="` + awsPath + `/connect?replaces={{.ID}}">Sign in again</a>
+<form class="inline" method="post" action="` + awsPath + `/disconnect"><input type="hidden" name="connection" value="{{.ID}}">
 <button class="btn danger" onclick="return confirm('Remove this sign-in and its {{.Profiles}} profile(s)?')">Remove</button></form></td></tr>
 {{end}}</tbody></table></div>{{end}}
 <div class="box"><h3>{{if .Connections}}Add another{{else}}Sign in to AWS with{{end}}</h3><div class="row">
-<a class="btn{{if not .Connections}} primary{{end}}" href="/quark8s/settings/aws/connect?kind=sso">IAM Identity Center</a>
-<a class="btn" href="/quark8s/settings/aws/connect?kind=login">AWS console sign-in</a>
-<a class="btn" href="/quark8s/settings/aws/connect?kind=key">Access key</a></div></div>
+<a class="btn{{if not .Connections}} primary{{end}}" href="` + awsPath + `/connect?kind=sso">IAM Identity Center</a>
+<a class="btn" href="` + awsPath + `/connect?kind=login">AWS console sign-in</a>
+<a class="btn" href="` + awsPath + `/connect?kind=key">Access key</a></div></div>
 </section>
 
 {{if .Connections}}<section id="profiles">
@@ -791,7 +791,7 @@ for the profiles you turn on. They stop when you have not opened quark8s for a d
 {{range .Profiles}}<tr><td class="mono"><b>{{.Name}}</b><br><span class="muted">{{.Region}}</span></td>
 <td><span class="mono">{{.Account}}</span><br><span class="muted small wrapany">{{or .Role "the signed-in identity"}} · {{.Label}}</span></td>
 <td><span class="pill {{.Access}}">{{if .Write}}Can make changes{{else}}Read-only{{end}}</span><br><span class="muted small">{{.Lasts}}</span></td>
-<td class="act"><form class="inline" method="post" action="/quark8s/settings/aws/profile/remove"><input type="hidden" name="name" value="{{.Name}}"><button class="btn danger">Remove</button></form></td></tr>
+<td class="act"><form class="inline" method="post" action="` + awsPath + `/profile/remove"><input type="hidden" name="name" value="{{.Name}}"><button class="btn danger">Remove</button></form></td></tr>
 {{end}}</tbody></table></div>
 {{else}}<div class="box muted">None yet. Add one from a sign-in above.</div>{{end}}
 </section>{{end}}
@@ -799,7 +799,7 @@ for the profiles you turn on. They stop when you have not opened quark8s for a d
 {{if .Profiles}}<section id="workspaces">
 <h2>Workspaces</h2>
 <p class="desc">A profile works only in the workspaces it is on for. Anything running there can use it, coding agents included.</p>
-{{range .Machines}}<div class="box"><form method="post" action="/quark8s/settings/aws/workspace#workspaces"><input type="hidden" name="workspace" value="{{.Name}}">
+{{range .Machines}}<div class="box"><form method="post" action="` + awsPath + `/workspace#workspaces"><input type="hidden" name="workspace" value="{{.Name}}">
 <h3>{{.Label}}</h3>
 {{range .Profiles}}<label class="check"><input type="checkbox" name="profile" value="{{.Name}}"{{if .On}} checked{{end}}> <span class="mono">{{.Name}}</span> <span class="pill {{.Access}}">{{if .Write}}Can make changes{{else}}Read-only{{end}}</span></label>
 {{end}}{{if .AnyWrite}}<label class="check" style="margin-top:12px"><input type="checkbox" name="confirm" value="1"> Agents in this workspace may change things in AWS with the profiles marked so.</label>{{end}}

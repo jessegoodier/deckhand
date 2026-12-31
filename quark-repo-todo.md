@@ -1,6 +1,6 @@
-# Quark changes for Quark8s
+# Quark changes for deckhand
 
-Quark8s is a greenfield deployment. Each workspace actor runs one Quark daemon and its local workers. The platform owns
+deckhand is a greenfield deployment. Each workspace actor runs one Quark daemon and its local workers. The platform owns
 identity, actor routing, workspace lifecycle and managed credentials. This list tracks what has to change in the Quark
 repository, plus the few platform changes the first test depends on.
 
@@ -155,7 +155,7 @@ phone client today. Decide that first.
 ## Platform changes the first test needs
 
 - [x] **P1. Open the workspace at `/`.** Done: the gateway only holds `/` for the first-visit notice, Open and
-  `/quark8s/pair` go straight to `/`, and desktop app pairing says it isn't available yet (Q12–Q14).
+  `/deckhand/pair` go straight to `/`, and desktop app pairing says it isn't available yet (Q12–Q14).
 - [x] **P2. Build the Quark image.** Done: `images/base/scripts/build-quark.sh` builds quarkd and the web app from
   `QUARK_REPO` at `QUARK_REF` in the Containerfile's `quark-build` stage, `bd` and `dolt` come from mise,
   the entrypoint runs `quarkd serve --hosted-listen 0.0.0.0:8080`, and `scripts/image-build-test.py` probes `/v1/health`.

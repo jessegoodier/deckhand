@@ -1,6 +1,6 @@
 package main
 
-// Shared look for every quark8s page (AGENTS.md: all of them live under /quark8s/): the GitHub-dark (Primer) palette
+// Shared look for every deckhand page (AGENTS.md: all of them live under /deckhand/): the GitHub-dark (Primer) palette
 // and wheel logo of the landing page (website/public/index.html, favicon.svg), laid out like GitHub's settings pages.
 
 import (
@@ -14,18 +14,19 @@ import (
 	"workspace-gateway/internal/theme"
 )
 
-// quark8s's own pages. Everything else on the host is the user's Quark, which owns /settings/* and friends.
+// deckhand's own pages. Everything else on the host is the user's Quark, which owns /settings/* and friends.
 const (
-	platformPath    = "/quark8s"
+	platformPath    = theme.PlatformPath
 	dashboardPath   = theme.DashboardPath        // the signed-in user's home: their workspaces and updates (dashboard.go)
 	updatePath      = dashboardPath + "/update"  // review and confirm a workspace update (dashboard.go)
 	settingsPath    = theme.SettingsPath         // the signed-in user's workspace setup
-	advancedPath    = settingsPath + "/advanced" // Quark app pairing, extra workspaces; quark8s_admins only (onboard.go)
+	advancedPath    = settingsPath + "/advanced" // Quark app pairing, extra workspaces; deckhand_admins only (onboard.go)
 	adminPath       = platformPath + "/admin"    // admin.go
 	groupsPath      = adminPath + "/groups"      // groups.go (resourcesPath: resources.go)
 	githubAdminPath = adminPath + "/github"      // github_app.go
 	githubPath      = platformPath + "/github/connect"
-	healthPath      = platformPath + "/healthz"
+	// The probe in the chart. Not a page, so it keeps its name when the pages move: old and new releases both answer it.
+	healthPath = "/deckhand/healthz"
 )
 
 const (
@@ -35,7 +36,7 @@ const (
 	pageEnd  = theme.End
 )
 
-// navBar renders the shared top header and <main> wrapper so every page under /quark8s/ shows the same navigation links
+// navBar renders the shared top header and <main> wrapper so every page under /deckhand/ shows the same navigation links
 // (Dashboard and Settings for all users, plus Workspaces, Resources, and Groups for admins) with aria-current on the
 // active section.
 func navBar(current string, admin, wide bool) template.HTML {
@@ -57,8 +58,8 @@ func navBar(current string, admin, wide bool) template.HTML {
 	}
 	//nolint:gosec // static nav paths, labels, logoSVG and cls constants only
 	return template.HTML(`</head><body>
-<header class="top"><a class="brand" href="` + dashboardPath + `">` + logoSVG + `quark8s</a>
-<nav class="topnav" aria-label="quark8s">` + nav.String() + `</nav></header>
+<header class="top"><a class="brand" href="` + dashboardPath + `">` + logoSVG + `deckhand</a>
+<nav class="topnav" aria-label="deckhand">` + nav.String() + `</nav></header>
 <main class="` + cls + `">`)
 }
 
@@ -71,7 +72,7 @@ func shell(w http.ResponseWriter, code int, title, bodyHTML string) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(code)
 	t := html.EscapeString(title)
-	fmt.Fprintf(w, "%s<title>%s · quark8s</title>%s<div style=\"max-width:640px;margin:0 auto\"><h1>%s</h1>%s"+
+	fmt.Fprintf(w, "%s<title>%s · deckhand</title>%s<div style=\"max-width:640px;margin:0 auto\"><h1>%s</h1>%s"+
 		"<p class=\"muted\"><a href=\"%s\">Back to settings</a></p></div>%s",
 		pageHead, t, pageBar, t, bodyHTML, settingsPath, pageEnd)
 }

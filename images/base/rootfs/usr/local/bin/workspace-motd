@@ -20,7 +20,7 @@ gib() { awk -v k="$1" 'BEGIN { printf "%.1f GiB", k / 1048576 }'; }
 row() { printf '  %s%-9s%s %s\n' "$D" "$1" "$R" "$2"; }
 
 label=$(info PRETTY_HOSTNAME)
-github=$(info QUARK8S_GITHUB)
+github=$(info DECKHAND_GITHUB)
 who=$github; [[ -z "$who" && "$label" == *@* ]] && who=${label%%@*}
 
 # Home disk use: du over a big home is slow, so show the cached number and refresh it in the background hourly.
@@ -55,7 +55,7 @@ fi
 git_email=$(git config --global user.email 2>/dev/null)
 if [ -n "$git_email" ]; then git_status="${G}$(git config --global user.name) <$git_email>$R"; else git_status="${Y}no identity set$R"; fi
 
-printf '\n  %sWelcome to your quark8s workspace, %s%s%s\n' "$B" "$C" "${who:-$USER}" "$R"
+printf '\n  %sWelcome to your deckhand workspace, %s%s%s\n' "$B" "$C" "${who:-$USER}" "$R"
 [ -n "$label" ] && printf '  %s%s%s\n' "$D" "$label" "$R"
 echo
 row image "$(ver image)  ${D}quarkd$R $(ver quarkd)"

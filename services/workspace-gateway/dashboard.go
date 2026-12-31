@@ -1,6 +1,6 @@
 package main
 
-// /quark8s/dashboard: the signed-in user's home page (/quark8s redirects here). One card per workspace (the main one,
+// /deckhand/dashboard: the signed-in user's home page (/deckhand redirects here). One card per workspace (the main one,
 // then the extra ones for those who may use them, mayUseExtraWorkspaces) with its persona, the version it runs and the
 // latest one, and the changelog as drawers (changelog.go).
 //
@@ -120,13 +120,13 @@ const changeDrawers = `{{define "drawers"}}{{range .}}
 // versionTip explains the backend settings version (vNUMBER) next to the target version.
 const versionTip = `{{define "versionTip"}}<span class="tip-wrap"><button type="button" class="tip-btn" aria-label="About this version"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7v4" stroke-linecap="round"/><circle cx="8" cy="4.75" r=".75" fill="currentColor" stroke="none"/></svg></button><span class="tip" role="tooltip">This is the backend settings version. If the image is current, you can generally ignore backend settings changes unless your workspace is experiencing a problem.</span></span>{{end}}`
 
-var dashboardPage = template.Must(template.New("d").Funcs(adminFuncs).Parse(changeDrawers + versionTip + pageHead + `<title>Dashboard · quark8s</title>
+var dashboardPage = template.Must(template.New("d").Funcs(adminFuncs).Parse(changeDrawers + versionTip + pageHead + `<title>Dashboard · deckhand</title>
 {{if .Refresh}}<meta http-equiv="refresh" content="5">{{end}}
 <style>` + dashboardCSS + choiceCSS + `</style>{{.Nav}}
 <div class="user"><div class="avatar" aria-hidden="true">{{.Initial}}</div><div><b>{{.Email}}</b><span>Your workspaces</span></div></div>
 {{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 {{if .Notice}}<div class="flash ok" role="status">{{.Notice}}</div>{{end}}
-<h1 class="row">Dashboard{{if and .Admin .Status}}<a style="margin-left:auto" class="btn" href="/quark8s/settings/advanced#new-workspace">+ New workspace</a>{{end}}</h1>
+<h1 class="row">Dashboard{{if and .Admin .Status}}<a style="margin-left:auto" class="btn" href="` + advancedPath + `#new-workspace">+ New workspace</a>{{end}}</h1>
 {{if not .Status}}
 <div class="box"><p>You don't have a workspace yet. It's a persistent Linux environment with your choice of orchestrator.</p>
 <a class="btn primary" href="` + setupPath + `">Set up your workspace</a></div>
@@ -135,7 +135,7 @@ var dashboardPage = template.Must(template.New("d").Funcs(adminFuncs).Parse(chan
 {{range .Cards}}
 <article class="box ws-card" aria-labelledby="ws-{{.Label}}">
 <div class="ws-head">
-<img width="34" height="34" alt="" src="{{if eq .Orchestrator "t3"}}/quark8s/static/t3.png{{else if eq .Orchestrator "paperclip"}}/quark8s/static/paperclip.svg{{else}}/quark8s/static/quark.svg{{end}}"><div class="who"><h2 id="ws-{{.Label}}">{{.Label}}{{if .Current}}<span class="tag">this browser</span>{{end}}</h2><span class="mono muted">{{.Ref}}</span></div>
+<img width="34" height="34" alt="" src="{{if eq .Orchestrator "t3"}}` + platformPath + `/static/t3.png{{else if eq .Orchestrator "paperclip"}}` + platformPath + `/static/paperclip.svg{{else}}` + platformPath + `/static/quark.svg{{end}}"><div class="who"><h2 id="ws-{{.Label}}">{{.Label}}{{if .Current}}<span class="tag">this browser</span>{{end}}</h2><span class="mono muted">{{.Ref}}</span></div>
 <span class="pill {{.Status}}">{{.StatusLabel}}</span>
 {{if eq .Status "ready"}}<a class="btn primary" href="{{.Open}}" target="_blank" rel="noopener" aria-label="Open {{.Label}} (opens in a new tab)">Open {{.UIName}} <span aria-hidden="true">↗</span></a>{{if .Current}}<a class="btn" target="_blank" rel="noopener" href="/code/">VSCodium ↗</a>{{end}}{{end}}
 </div>
@@ -154,7 +154,7 @@ var dashboardPage = template.Must(template.New("d").Funcs(adminFuncs).Parse(chan
 {{else if eq .State "unknown"}}<div class="state unknown"><div class="what">Its version can't be read right now. Reload in a minute.</div></div>{{end}}
 {{if and (eq .Status "ready") .Detail}}<div class="state unknown"><div class="what">{{.Detail}}</div></div>
 {{else if eq .Status "updating"}}<div class="state update"><div class="what"><b>Updating</b> <span class="muted">{{or .Detail "Preparing the update"}}. Your files are kept; this page refreshes by itself.</span></div></div>
-{{else if eq .Status "creating"}}<div class="state unknown"><div class="what">Creating your workspace. This takes about a minute. <a href="/quark8s/settings#github">Connect GitHub while you wait</a>.</div></div>
+{{else if eq .Status "creating"}}<div class="state unknown"><div class="what">Creating your workspace. This takes about a minute. <a href="` + settingsPath + `#github">Connect GitHub while you wait</a>.</div></div>
 {{else if eq .Status "failed"}}<div class="state unknown"><div class="what">Creating it failed. <a href="` + settingsPath + `#workspace">Try again in Settings</a>.</div></div>{{end}}
 </article>
 {{end}}
@@ -180,7 +180,7 @@ var dashboardPage = template.Must(template.New("d").Funcs(adminFuncs).Parse(chan
 {{end}}
 {{end}}` + pageEnd))
 
-var updatePage = template.Must(template.New("u").Parse(changeDrawers + versionTip + pageHead + `<title>Update {{.Card.Label}} · quark8s</title>
+var updatePage = template.Must(template.New("u").Parse(changeDrawers + versionTip + pageHead + `<title>Update {{.Card.Label}} · deckhand</title>
 <style>` + dashboardCSS + `</style>{{.Nav}}
 <div style="max-width:760px;margin:0 auto">
 {{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
@@ -197,7 +197,7 @@ var updatePage = template.Must(template.New("u").Parse(changeDrawers + versionTi
 fixes and tool updates without user-facing changes.</div>{{end}}
 <h2 class="sub">What happens</h2>
 <div class="box"><ul class="plain">
-<li>quark8s saves a snapshot of your workspace and stops it. Open {{.Card.UIName}}, editor and terminal sessions disconnect.</li>
+<li>deckhand saves a snapshot of your workspace and stops it. Open {{.Card.UIName}}, editor and terminal sessions disconnect.</li>
 <li>It switches to the new image. That takes a few minutes; your workspace shows its progress meanwhile.</li>
 <li><b>Kept:</b> everything in your home directory (<code>/home/dev</code>): repositories, settings, agent and {{.Card.UIName}} history.</li>
 <li><b>Not kept:</b> anything outside it, like system packages you installed, files in <code>/tmp</code>, and running processes.</li>

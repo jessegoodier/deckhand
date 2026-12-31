@@ -46,7 +46,7 @@ type verifiedToken struct {
 //  6. The token's email equals the header's, ignoring case and surrounding space.
 //  7. Every group oauth2-proxy forwarded (X-Forwarded-Groups) is in the token's groups claim. The gateway grants admin
 //     and picks personas from that header, so a caller holding any user's real token must not be able to add
-//     quark8s_admins to it. oauth2-proxy takes the session's groups from the same claim, so it never forwards one the
+//     deckhand_admins to it. oauth2-proxy takes the session's groups from the same claim, so it never forwards one the
 //     token lacks. Fewer forwarded groups than the token has is fine: it only grants less.
 //
 // It is pure: the clock, the header values and the verification function come in as arguments.

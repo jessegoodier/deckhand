@@ -4,15 +4,15 @@
 
 Design and reasons: docs/multi-team-helm.md. Installing: docs/install.md.
 
-- **`charts/slipway` is one team.** It creates only namespaced objects, never generates a Secret, and neither it nor the services
-  it runs may use a cloud provider. `scripts/chart_test.py` enforces this. AWS belongs in `charts/slipway-bedrock`,
-  `services/bedrock-finops-proxy`, `charts/slipway-aws`, `services/aws-credential-broker`, `infra/terraform` and the recipes that use Terraform's outputs.
-- **`scripts/slipway_platform.py` is the cluster**: Substrate, team registration, the worker pool and cluster NetworkPolicies,
+- **`charts/deckhand` is one team.** It creates only namespaced objects, never generates a Secret, and neither it nor the services
+  it runs may use a cloud provider. `scripts/chart_test.py` enforces this. AWS belongs in `charts/deckhand-bedrock`,
+  `services/bedrock-finops-proxy`, `charts/deckhand-aws`, `services/aws-credential-broker`, `infra/terraform` and the recipes that use Terraform's outputs.
+- **`scripts/deckhand_platform.py` is the cluster**: Substrate, team registration, the worker pool and cluster NetworkPolicies,
   from `platform.yaml`. Anything cluster-scoped goes there, not in a chart.
 - **Every name that Substrate shares across the cluster comes from the team id**: namespace, atespace, credential host, SPIFFE id.
-  Use `services/shared/team` in Go and `Team` in slipway_platform.py; they must agree. Code that takes an atespace or a SPIFFE id
+  Use `services/shared/team` in Go and `Team` in deckhand_platform.py; they must agree. Code that takes an atespace or a SPIFFE id
   from outside must refuse other teams'.
-- **Images default to `ghcr.io/jessegoodier/slipway`** and every one can be overridden in values.
+- **Images default to `ghcr.io/jessegoodier/deckhand`** and every one can be overridden in values.
 - `platform.yaml` and `teams/` are the operator's and git-ignored. Don't commit them.
 - The database schema is `services/shared/db/migrations`, owned by workspace-gateway. Add a migration, never edit one. Each login's
   rights are in `services/shared/db/db.go`. Secrets are stored only through `services/shared/sealed`.
@@ -25,53 +25,56 @@ Design and reasons: docs/multi-team-helm.md. Installing: docs/install.md.
 Never call a Bedrock model directly or through a system profile (`us.`/`global.`). Every call goes through a
 tagged application inference profile, so cost is attributed by tag:
 
-- `owner=engineering`, `workload=quark8s`, `github-org=<your GitHub org>`
-- copied from the `global.` system profile; name `anthropic-<family>-engineering-quark8s-t4`
+- `owner=engineering`, `workload=deckhand`, `github-org=<your GitHub org>`
+- copied from the `global.` system profile; name `anthropic-<family>-engineering-deckhand-t4`
 
 Create a missing one with `scripts/aws-create-inference-profiles.py` (one `--model` per model), e.g.:
 
 ```
 ./scripts/aws-create-inference-profiles.py --github-org my-org --owner engineering \
-  --workload quark8s-t4 --geo global --model global.anthropic.claude-haiku-5-5 --profile default
+  --workload deckhand-t4 --geo global --model global.anthropic.claude-haiku-5-5 --profile default
 ```
 
-Then add the family to `bedrock_families` (infra/terraform/envs/eks-quark8s-1/bedrock_models.tf) and its price to
+Then add the family to `bedrock_families` (infra/terraform/envs/eks-deckhand-1/bedrock_models.tf) and its price to
 `services/bedrock-finops-proxy/meter.go`. The proxy rejects any model without both, and IAM only allows the profiles.
 
-## quark8s pages: under /quark8s/, in the settings theme
+## deckhand pages: under /deckhand/, in the settings theme
 
-Every page quark8s serves itself (settings, admin, notices, errors, anything new) follows these rules:
+Every page deckhand serves itself (settings, admin, notices, errors, anything new) follows these rules:
 
-- **Path:** under `/quark8s/` (`/quark8s/settings`, `/quark8s/admin`, ...). The rest of the host
+- **Path:** under `/deckhand/` (`/deckhand/settings`, `/deckhand/admin`, ...). The rest of the host
   belongs to the selected orchestrator, which owns `/settings/*` and other top-level paths. When a page moves, add its old path to
   `legacyRedirect` (services/workspace-gateway/gateway.go). The one exception is a URL registered with an outside
   service, like the GitHub App's `/github/callback`; leave it where it is and note why next to the route.
-- **Theme:** the one `/quark8s/settings` uses, from services/workspace-gateway/ui.go: `pageHead` + `pageBar` (or
+  In the gateway, build paths from `platformPath` (`PlatformPath` in internal/theme/theme.go) and the constants in ui.go;
+  don't spell the prefix out. It was `/quark8s/` before, which `legacyRedirect` still sends on. The probes `/deckhand/healthz`
+  (gateway) and `/deckhand/ready` (workspace image) aren't pages.
+- **Theme:** the one `/deckhand/settings` uses, from services/workspace-gateway/ui.go: `pageHead` + `pageBar` (or
   `adminBar(<path>)` for admin pages) + content + `pageEnd`, with `pageCSS` classes (`.box`, `.btn`, `.flash`, `.pill`,
   `.desc`, ...) and the Primer dark palette variables, not a page-local palette. Page-specific CSS may add layout but uses
   those variables.
 - **Admin pages** check `isAdmin` in the gateway: membership in an `ADMIN_GROUPS` SSO group (`adminGroups` in the
   chart; oauth2-proxy's `allowedGroups` let others in too, so being signed in is not enough).
   They get a link in the Admin section of the settings nav and in `adminBar`.
-- **Advanced settings** (`/quark8s/settings/advanced`: Quark app pairing, creating extra workspaces, SSH keys) are admins
+- **Advanced settings** (`/deckhand/settings/advanced`: Quark app pairing, creating extra workspaces, SSH keys) are admins
   only, the same `isAdmin` check (`adminGroups`, services/workspace-gateway/persona.go). Whether to open app pairing to all
-  users (`quark8s_users`) is TBD; don't widen or drop that gate until it is decided.
+  users (`deckhand_users`) is TBD; don't widen or drop that gate until it is decided.
 - **Extra workspaces** that already exist (listing, opening, updating, deleting) follow `mayUseExtraWorkspaces`
   (`extraWorkspaceAccess`, persona.go): admins, plus `MULTI_WORKSPACE_GROUPS` (`multiWorkspaceGroups` in the chart). Code that lists or acts on a user's workspaces must handle more than one for any user, not only admins.
-- **AWS** (`/quark8s/settings/aws`, services/workspace-gateway/aws.go) is for `aws.groups` only; being an admin is not enough.
+- **AWS** (`/deckhand/settings/aws`, services/workspace-gateway/aws.go) is for `aws.groups` only; being an admin is not enough.
   A profile is off in every workspace until its user turns it on, and one that can write needs their agreement for each
   workspace. The rules are in services/aws-credential-broker/policy.go, which decides again on every request. Long-term AWS
   secrets never enter a workspace.
-- **Dashboard** (`/quark8s/dashboard`, where `/quark8s` lands): each workspace's orchestrator, tools, persona and version, and a self-service
+- **Dashboard** (`/deckhand/dashboard`, where `/deckhand` lands): each workspace's orchestrator, tools, persona and version, and a self-service
   update to the version its persona pins (services/workspace-gateway/dashboard.go). Its notes come from
-  `charts/slipway/files/workspaces/changelog.yaml` (drafted by `scripts/image-changelog.py` in each image bump; edit it for users)
+  `charts/deckhand/files/workspaces/changelog.yaml` (drafted by `scripts/image-changelog.py` in each image bump; edit it for users)
   and the chart's `workspaces.version` (written by `scripts/image-pin.py`).
 - **SSH gateway access** also requires admin membership. Group and user settings can further restrict access.
   `ssh.enabled` in the chart turns it on (off by default), and `ssh.service` and `ssh.from` decide who can connect.
 
 ## Provisioning rules
 
-- New users land on `/quark8s/setup`. Require an explicit `quark`, `t3` or `paperclip` orchestrator for **every** new
+- New users land on `/deckhand/setup`. Require an explicit `quark`, `t3` or `paperclip` orchestrator for **every** new
   workspace, including admin-created extras. Store it per workspace. Start only the selected orchestrator.
   Switch from Dashboard or Settings with a same-origin POST, the existing update lock and a durable home.
   Preserve the choice on retries, image updates and persona changes. Only T3 needs browser pairing.
@@ -81,12 +84,12 @@ Every page quark8s serves itself (settings, admin, notices, errors, anything new
 - Bedrock is a separate SSO grant. At claim time check `BEDROCK_GROUPS` against authenticated groups,
   default deny. Only granted workspaces get both `bedrock-env.yaml` and `egress-rules-bedrock.yaml`.
   Never infer a grant from admin access, tool selection, a submitted form or an orchestrator.
-- Every persona's template is rendered from `charts/slipway/files/workspaces/template.yaml`, and its name ends in a checksum of
+- Every persona's template is rendered from `charts/deckhand/files/workspaces/template.yaml`, and its name ends in a checksum of
   the result, so any change gives a new name. The gateway adds a variant prefix: optional `t3-` or `paperclip-`, then optional
   `br-`. See docs/personas.md.
 - Paperclip runs privately on loopback with its own embedded PostgreSQL under the workspace home.
   Keep the read-only probe in `images/base/paperclip/activity.mjs` aligned with the pinned server.
-  Use `/quark8s/ready` for Paperclip readiness. Verify wake deadlines with the image smoke test. Send only aggregate activity and deadlines to
+  Use `/deckhand/ready` for Paperclip readiness. Verify wake deadlines with the image smoke test. Send only aggregate activity and deadlines to
   the gateway. A failed probe must prevent idle suspension. Clear stale wakes on orchestrator switches.
 
 ## Workspace telemetry: off
@@ -122,7 +125,7 @@ workload:
   network or namespace unless the comment says why (Prometheus scraping, API-server webhooks). Update the caller's egress rule
   too: both ends must allow a flow.
 - **Cluster-wide rules** are in k8s/platform/network-policy. `KUBE_API` and `CLUSTER_NETWORK` in them are placeholders that
-  slipway_platform.py fills in.
+  deckhand_platform.py fills in.
 - **Third-party chart:** its rules go in k8s/platform/network-policy/. Find what it dials before writing them (netstat
   from an ephemeral container in the pod, as scripts/netpol-probe.py does) and note the date you observed it.
 - **Ports are the pod's container port,** not the Service port (`idp:443` is pod `:8443`). CNIs differ in
@@ -135,13 +138,13 @@ workload:
   denies that matter (it is the policy written as tests); change the table with the policy, never to make a run pass.
   It needs a live cluster, so it is not in CI.
 - **Public routes:** the edge Gateway is in k8s/platform/edge/gateway.yaml. It admits namespaces labelled
-  `slipway.dev/public-routes: "true"`, which makes their routes public: give them their own auth, and add a new backend to
+  `deckhand.dev/public-routes: "true"`, which makes their routes public: give them their own auth, and add a new backend to
   the `edge-proxy` egress rule.
 
-## CI runners: self-hosted, `[self-hosted, quark8s-builder]`
+## CI runners: self-hosted, `[self-hosted, deckhand-builder]`
 
 Every workflow runs on the self-hosted runners from github.com/jessegoodier/gh-hosted-runner (private; one always-on VM,
-16 CPUs). A new job uses `runs-on: [self-hosted, quark8s-builder]`, not `ubuntu-*`. What differs from GitHub-hosted:
+16 CPUs). A new job uses `runs-on: [self-hosted, deckhand-builder]`, not `ubuntu-*`. What differs from GitHub-hosted:
 
 - **No sudo, no apt.** Jobs run as an unprivileged user inside rootless Docker's namespaces. Install tools with a setup
   action or a checksummed download into `$RUNNER_TEMP`; ask for a host package in gh-hosted-runner's `config.env`.
@@ -182,14 +185,14 @@ CI scans Git history. Run that scan locally with `uvx pre-commit run gitleaks-hi
   not killed (systemd would restart it), and started again at the end. `kind-open` takes no port; it fails if it is in use.
 - **A 503 on every page** is kind-open's own "waiting" answer: it can't reach `dev-sso`. A few seconds of it after each
   kind-up is normal. If it stays, something may be running an old copy of kind-open: compare
-  `go version -m <binary>` and its `--namespace` (`slipway-<team>`) with `services/workspace-gateway/cmd/kind-open`.
-- **Who sent a page?** `kubectl --context kind-quark8s -n slipway-<team> logs deploy/dev-sso` lists every request. If a
+  `go version -m <binary>` and its `--namespace` (`deckhand-<team>`) with `services/workspace-gateway/cmd/kind-open`.
+- **Who sent a page?** `kubectl --context kind-deckhand -n deckhand-<team> logs deploy/dev-sso` lists every request. If a
   browser's isn't there, it opened another address or port. T3 Code running on the same machine (its own port, or the
-  tailnet name without quark8s's port) shows its own `/pair` page; the gateway sends only T3 workspaces to `/pair`, always
+  tailnet name without deckhand's port) shows its own `/pair` page; the gateway sends only T3 workspaces to `/pair`, always
   with a `#token`.
-- **AWS** is installed with this checkout's chart, for the group `quark8s_aws`: add it to `QUARK8S_GROUPS`. dev-sso has no login,
-  so with `QUARK8S_LISTEN=all` whoever reaches the port can use the AWS sign-ins you make there.
-- **Everyone is one identity** (`QUARK8S_EMAIL`), so a workspace made while testing is the user's: they get no orchestrator
+- **AWS** is installed with this checkout's chart, for the group `deckhand_aws`: add it to `DECKHAND_GROUPS`. dev-sso has no login,
+  so with `DECKHAND_LISTEN=all` whoever reaches the port can use the AWS sign-ins you make there.
+- **Everyone is one identity** (`DECKHAND_EMAIL`), so a workspace made while testing is the user's: they get no orchestrator
   choice. Test as someone else (`just kind-as`, then switch back), or say what you left.
 - `kind-monitoring` downloads its chart from GitHub on every run. A timeout there is the network; run it again.
 - Match processes by pid or exact name, not `pkill -f`: the pattern also matches the shell that runs it.
@@ -209,7 +212,7 @@ and verify the local tip matches the final PR head or that its changes are inclu
 
 - **The EKS API is private by default.** `just kubeconfig` sets up a context that tunnels through SSM (scripts/eks_tunnel.py; needs
   `session-manager-plugin`). If the tunnel fails, fix it; don't open a public endpoint for operators. `api_public_cidrs` is only for a read-only scanner's fixed addresses.
-- **Cluster asleep?** `aws eks describe-cluster --name eks-quark8s-1` says ResourceNotFound. A fresh worktree has no
+- **Cluster asleep?** `aws eks describe-cluster --name eks-deckhand-1` says ResourceNotFound. A fresh worktree has no
   `.terraform/`: run `just tf-init` first (state is in S3). Before `just wake yes`, review
   `terraform plan -var hibernate=false`; `yes` auto-approves both applies.
 - **Service and chart changes:** `publish.yml` publishes them after the merge. Then `just team-deploy <team>` per team. To

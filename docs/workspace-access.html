@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>quark8s workspace access</title>
+  <title>deckhand workspace access</title>
   <style>
     :root {
       color-scheme: dark;
@@ -115,7 +115,7 @@
 <body>
 <main>
   <header>
-    <h1>quark8s workspace access</h1>
+    <h1>deckhand workspace access</h1>
     <p>Proposed architecture for browser, iPhone, and desktop access to the same workspace.</p>
   </header>
 
@@ -171,7 +171,7 @@
       <h2 id="mobile-heading" tabindex="-1">iOS with public HTTPS and Quark pairing</h2>
       <p>Each workspace gets a dedicated public app hostname, such as <code>w7k2.app.quark.example.com</code>. The phone connects over Wi-Fi or cellular. Ongoing access uses a Quark device session and works without a VPN, a Quark Connect account, or an SSO cookie in the native app.</p>
       <ol>
-        <li>An eligible user signs in on the browser route and opens advanced settings. quark8s issues a short-lived, one-time pairing link or QR code for the user’s workspace on its dedicated app hostname.</li>
+        <li>An eligible user signs in on the browser route and opens advanced settings. deckhand issues a short-lived, one-time pairing link or QR code for the user’s workspace on its dedicated app hostname.</li>
         <li>The native app scans the QR code or opens the link. The same public ALB and AWS WAF handle this request. Envoy routes the app hostname to a dedicated app gateway.</li>
         <li>The app gateway resolves the hostname through a server-side workspace mapping and verifies enrollment or device access before asking <code>atenet-router</code> to resume the actor. Quark exchanges the code for a device session and authenticates later HTTP and WebSocket traffic.</li>
       </ol>
@@ -194,14 +194,14 @@
       <details>
         <summary>Network direction, revocation, and recording</summary>
         <p>The EKS worker initiates the persistent connection to HCP on outbound TCP <code>9202</code>. Restrict the gateway’s ingress to the worker pods. This transport uses a private Service and adds no public SSH listener.</p>
-        <p>Boundary can audit and terminate the TCP session. The workspace SSH payload stays encrypted, so terminal recording and credential injection are outside this design. quark8s also rechecks open SSH connections every minute.</p>
+        <p>Boundary can audit and terminate the TCP session. The workspace SSH payload stays encrypted, so terminal recording and credential injection are outside this design. deckhand also rechecks open SSH connections every minute.</p>
       </details>
     </section>
 
     <section id="identity" class="panel" aria-labelledby="identity-heading">
       <h2 id="identity-heading" tabindex="-1">Shared identity provider, separate sessions</h2>
       <ol>
-        <li><strong>Browser.</strong> <code>oauth2-proxy</code> has its own OIDC client and maintains the corporate browser session. Authenticated browser visits refresh quark8s’s recorded SSO freshness.</li>
+        <li><strong>Browser.</strong> <code>oauth2-proxy</code> has its own OIDC client and maintains the corporate browser session. Authenticated browser visits refresh deckhand’s recorded SSO freshness.</li>
         <li><strong>Desktop.</strong> Boundary has its own OIDC client and evaluates its managed group at sign-in. Boundary login leaves the browser freshness timestamp untouched. The current SSH gateway requires a browser SSO visit within the configured window, which defaults to 24 hours.</li>
         <li><strong>iOS.</strong> The SSO-protected settings page issues the initial pairing link. Quark issues and verifies the native app’s device session over public HTTPS.</li>
       </ol>

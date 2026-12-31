@@ -144,7 +144,7 @@ type pgRegistry struct {
 	// bedrock: the team has Bedrock (BEDROCK_ENABLED). Without it every workspace reads as not granted, so the next update
 	// takes Bedrock out of one that was. Its record keeps the grant, for when the team has Bedrock again.
 	bedrock bool
-	// aws: the team has the slipway-aws add-on (WORKSPACE_AWS_ENABLED). Without it no workspace may reach the broker.
+	// aws: the team has the deckhand-aws add-on (WORKSPACE_AWS_ENABLED). Without it no workspace may reach the broker.
 	aws bool
 }
 

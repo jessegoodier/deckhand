@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>quark8s build service</title>
+  <title>deckhand build service</title>
   <style>
     :root {
       color-scheme: dark;
@@ -114,7 +114,7 @@
 <body>
 <main>
   <header>
-    <h1>quark8s build service</h1>
+    <h1>deckhand build service</h1>
     <p>Container image builds from workspaces, on shared BuildKit builders with a warm cache and native amd64 and arm64
       nodes, pushing to an in-cluster Harbor. The workspace runs only the buildx client and holds no registry credential.</p>
     <span class="status">proposed · not built</span>
@@ -165,7 +165,7 @@
     <p class="lead">No Docker daemon in the workspace. buildx's <code>remote</code> driver talks to the builders, sends
       each platform to its native node, then pushes one multi-arch index.</p>
 <pre><code>workspace-build-login          # actor JWT → 12 h client certificate for this user's build group
-docker buildx build --builder quark8s --platform linux/amd64,linux/arm64 \
+docker buildx build --builder deckhand --platform linux/amd64,linux/arm64 \
   --sbom=true --provenance=mode=max \
   -t harbor.&lt;domain&gt;/&lt;group&gt;/&lt;name&gt;:&lt;tag&gt; --push .</code></pre>
   </section>
@@ -352,7 +352,7 @@ docker buildx build --builder quark8s --platform linux/amd64,linux/arm64 \
           <li>new <code>build-system</code> and <code>harbor</code> namespaces, default deny</li></ul></div>
       <div class="card" style="--c: var(--muted-text)"><span class="tag">changed</span><h3>workspace-gateway</h3>
         <ul><li><code>BUILD_GROUPS</code>: SSO group → build group</li>
-          <li><code>/quark8s/admin/builds</code>: groups, builders, recent builds, kill switch (<code>isAdmin</code>)</li></ul></div>
+          <li><code>/deckhand/admin/builds</code>: groups, builders, recent builds, kill switch (<code>isAdmin</code>)</li></ul></div>
     </div>
   </section>
 
@@ -377,7 +377,7 @@ docker buildx build --builder quark8s --platform linux/amd64,linux/arm64 \
         <ul><li>no registry credential in the workspace: per-user robot injected at egress, secret rotated every 12 h</li>
           <li>bearer tokens scoped to the group's project, ~30 min</li>
           <li>scan on push; block pulls above a severity; SBOM and provenance stored with the image</li>
-          <li>quotas, retention, tag immutability; quark8s never deploys from it</li></ul></div>
+          <li>quotas, retention, tag immutability; deckhand never deploys from it</li></ul></div>
       <div class="card"><span class="tag">platform</span><h3>Caller identity on every hop</h3>
         <ul><li>actor JWT for certs and registry tokens</li>
           <li>mTLS end to end through egress</li>

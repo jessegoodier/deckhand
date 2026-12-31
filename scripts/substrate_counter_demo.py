@@ -8,7 +8,7 @@
 # ]
 # ///
 
-"""Prove Substrate end to end with the upstream counter demo on eks-quark8s-1.
+"""Prove Substrate end to end with the upstream counter demo on eks-deckhand-1.
 
 Applies k8s/substrate/demo/counter (WorkerPool pinned to the gVisor nodes + ActorTemplate with the
 ECR images), creates an actor, increments it through `kubectl ate proxy`, suspends it synchronously,
@@ -34,7 +34,7 @@ from rich.console import Console
 console = Console()
 ROOT = Path(__file__).resolve().parent.parent
 DEMO = ROOT / "k8s/substrate/demo/counter"
-TF_DIR = ROOT / "infra/terraform/envs/eks-quark8s-1"
+TF_DIR = ROOT / "infra/terraform/envs/eks-deckhand-1"
 COMMIT = substrate_release.load().commit  # k8s/substrate/release.json
 ATESPACE = "ate-demo-counter"
 ACTOR = "demo-actor"
@@ -63,13 +63,13 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--profile", default="default")
     p.add_argument("--region", default="us-east-1")
-    p.add_argument("--context", default="eks-quark8s-1")
+    p.add_argument("--context", default="eks-deckhand-1")
     p.add_argument("--kubectl-ate", help="path to a kubectl-ate binary")
     p.add_argument("--keep", action="store_true", help="keep the actor afterwards")
     a = p.parse_args()
 
     outputs = json.loads(sh(["terraform", f"-chdir={TF_DIR}", "output", "-json"]))
-    registry = os.environ.get("QUARK8S_ECR_REGISTRY") or outputs["ecr_registry"]["value"]
+    registry = os.environ.get("DECKHAND_ECR_REGISTRY") or outputs["ecr_registry"]["value"]
     bucket = outputs["substrate_snapshot_bucket"]["value"]
 
     ate = a.kubectl_ate
@@ -95,7 +95,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="substrate-counter-") as d:
         rendered = Path(d)
         for name in ("workerpool.yaml", "template.yaml"):
-            (rendered / name).write_text((DEMO / name).read_text().replace("QUARK8S_ECR_REGISTRY", registry))
+            (rendered / name).write_text((DEMO / name).read_text().replace("DECKHAND_ECR_REGISTRY", registry))
         sh([*kc, "apply", "-f", str(rendered / "workerpool.yaml")])
         sh(
             [

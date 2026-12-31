@@ -3,10 +3,10 @@ package main
 // The SSH gateway: `workspace-gateway ssh`, its own Deployment and ServiceAccount (k8s/platform/ssh-gateway), so raw
 // SSH traffic never reaches the process that is a Substrate owner. It is an SSH jump host without a shell:
 //
-//   ssh -J jane-doe@<SSH_HOST> dev@workspace.quark8s     the main workspace
-//   ssh -J jane-doe@<SSH_HOST> dev@<name>.quark8s        an extra one
+//   ssh -J jane-doe@<SSH_HOST> dev@workspace.deckhand     the main workspace
+//   ssh -J jane-doe@<SSH_HOST> dev@<name>.deckhand        an extra one
 //
-// The client authenticates as its quark8s user id with a key saved in settings, then asks to be forwarded to a workspace by
+// The client authenticates as its deckhand user id with a key saved in settings, then asks to be forwarded to a workspace by
 // name. ssh_policy.go decides. The bytes go through atenet-router (which resumes a suspended workspace) to
 // workspace-pairing's GET /tcp/2222 WebSocket, because the router carries only HTTP and WebSocket, and on to sshd there.
 // The inner SSH session is end to end: sshd checks the key again, and this process sees only ciphertext.
@@ -71,10 +71,10 @@ type sshDeny string
 
 func (e sshDeny) Error() string { return string(e) }
 
-const userExt, keyExt = "quark8s-user", "quark8s-key-fingerprint"
+const userExt, keyExt = "deckhand-user", "deckhand-key-fingerprint"
 
 func (g *sshGateway) config() *ssh.ServerConfig {
-	c := &ssh.ServerConfig{MaxAuthTries: 6, ServerVersion: "SSH-2.0-quark8s", PublicKeyCallback: g.authenticate}
+	c := &ssh.ServerConfig{MaxAuthTries: 6, ServerVersion: "SSH-2.0-deckhand", PublicKeyCallback: g.authenticate}
 	c.AddHostKey(g.hostKey)
 	return c
 }
@@ -116,7 +116,7 @@ func (g *sshGateway) authorize(ctx context.Context, user, fingerprint string) (*
 		return nil, sshDeny(why)
 	}
 	if !sshFresh(owner.SSOSeen, g.now(), g.staleAfter) {
-		return nil, sshDeny("Your sign-in is too old. Open quark8s in your browser, then connect again.")
+		return nil, sshDeny("Your sign-in is too old. Open deckhand in your browser, then connect again.")
 	}
 	return owner, nil
 }

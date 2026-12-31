@@ -1,6 +1,6 @@
 # Orchestrators, tools and access
 
-Open **Dashboard** and choose **Quark**, **T3 Code** or **Paperclip** at `/quark8s/setup`. All three use the same persistent
+Open **Dashboard** and choose **Quark**, **T3 Code** or **Paperclip** at `/deckhand/setup`. All three use the same persistent
 Linux home and VSCodium editor. You must pick one, including when creating an extra workspace.
 The dashboard shows the selected app, installed tools, image and update status.
 
@@ -15,7 +15,7 @@ A persona selects the installed tools. Your SSO groups determine your team defau
 | Persona | Assigned to | Tools |
 | --- | --- | --- |
 | `base` | Everyone else | Claude Code, Codex, Kiro, Bob, VSCodium |
-| `engineering` | `quark8s_profile_engineering` | Same tools as `base` |
+| `engineering` | `deckhand_profile_engineering` | Same tools as `base` |
 | `sre` | Admin-created extras only | Base plus Pi, Google Cloud CLI and Azure CLI. Bring your own credentials. |
 
 Sign in from the workspace with `claude auth login`, `codex login --device-auth` and `kiro-cli login`. SRE
@@ -61,41 +61,41 @@ An admin can choose a persona when creating a main workspace, and add extra work
 
 ## Make someone an admin
 
-Admin rights are separate from personas. They come from the group `quark8s_admins`, and joining or leaving it doesn't change
+Admin rights are separate from personas. They come from the group `deckhand_admins`, and joining or leaving it doesn't change
 anyone's workspace: an admin's persona comes from their other groups, like anyone else's.
 
 | Groups                                                           | Admin? | Persona       |
 | ---------------------------------------------------------------- | ------ | ------------- |
-| `quark8s_users`                                                  | no     | `base`        |
-| `quark8s_users`, `quark8s_admins`                                | yes    | `base`        |
-| `quark8s_users`, `quark8s_profile_engineering`                   | no     | `engineering` |
-| `quark8s_users`, `quark8s_profile_engineering`, `quark8s_admins` | yes    | `engineering` |
+| `deckhand_users`                                                  | no     | `base`        |
+| `deckhand_users`, `deckhand_admins`                                | yes    | `base`        |
+| `deckhand_users`, `deckhand_profile_engineering`                   | no     | `engineering` |
+| `deckhand_users`, `deckhand_profile_engineering`, `deckhand_admins` | yes    | `engineering` |
 
-- **Local cluster:** put `quark8s_admins` in `QUARK8S_GROUPS` in `.env`, then run `just kind-up`.
+- **Local cluster:** put `deckhand_admins` in `DECKHAND_GROUPS` in `.env`, then run `just kind-up`.
 - **Hosted:** the groups are the team's `adminGroups`. Add people to one in your SSO. It takes effect when their sign-in refreshes
   (about 30 minutes), or sooner if they sign in again.
 
-Don't write a persona rule for `quark8s_admins`: that would tie the two together again.
+Don't write a persona rule for `deckhand_admins`: that would tie the two together again.
 
 ## Change the rules on a local cluster
 
-The rules are `QUARK8S_PERSONAS` in `.env`: `group=persona`, separated by commas.
+The rules are `DECKHAND_PERSONAS` in `.env`: `group=persona`, separated by commas.
 
 ```sh
-QUARK8S_PERSONAS=quark8s_profile_engineering=engineering,data_team=base
+DECKHAND_PERSONAS=deckhand_profile_engineering=engineering,data_team=base
 ```
 
 Set them with `just install` (under advanced settings) or edit `.env`, then run `just kind-up`.
 
-A local cluster has no real sign-in: everyone who opens it is the one person in `QUARK8S_EMAIL`, in the groups in
-`QUARK8S_GROUPS`. An admin can create a separate `sre` workspace under **Advanced settings → New workspace**.
+A local cluster has no real sign-in: everyone who opens it is the one person in `DECKHAND_EMAIL`, in the groups in
+`DECKHAND_GROUPS`. An admin can create a separate `sre` workspace under **Advanced settings → New workspace**.
 
-To see what someone else would get, `just kind-as jane@example.com quark8s_profile_engineering` signs you in as them until
+To see what someone else would get, `just kind-as jane@example.com deckhand_profile_engineering` signs you in as them until
 the next `just kind-up`.
 
 ## Hosted
 
-Each team has its own rules, in its values for [charts/slipway](../charts/slipway/values.yaml) (`teams/<team>.yaml`). Nothing is
+Each team has its own rules, in its values for [charts/deckhand](../charts/deckhand/values.yaml) (`teams/<team>.yaml`). Nothing is
 inferred from a group's name.
 
 | Value | Decides |
@@ -107,7 +107,7 @@ inferred from a group's name.
 | `multiWorkspaceGroups` | Who else may use extra workspaces |
 | `bedrock.groups` | Whose new workspaces may use Bedrock |
 
-`just team-deploy <team>` applies them. Groups and their members are managed in your SSO, not in quark8s. **Admin → Groups**
+`just team-deploy <team>` applies them. Groups and their members are managed in your SSO, not in deckhand. **Admin → Groups**
 shows who was in what when they last visited.
 
 ## Add, change or remove a persona
@@ -118,7 +118,7 @@ A persona is a name and the image it runs, under `workspaces` in the team's valu
 workspaces:
   personas: { base: base, engineering: base, sre: sre, data: data }
   images:
-    data: { repository: registry.example.com/slipway/workspace-data, digest: "sha256:..." }
+    data: { repository: registry.example.com/deckhand/workspace-data, digest: "sha256:..." }
 personaGroups:
   - { group: data_team, persona: data }
 ```
@@ -127,14 +127,14 @@ personaGroups:
 2. Add the persona's tools to the summary in `services/workspace-gateway/setup.go` and test all three orchestrators.
 3. Run `just team-deploy <team>`, then `just team-migrate <team>` for workspaces already on a persona you changed.
 
-The chart renders each persona's template from one file, `charts/slipway/files/workspaces/template.yaml`. Leave its `volumes`
+The chart renders each persona's template from one file, `charts/deckhand/files/workspaces/template.yaml`. Leave its `volumes`
 and `volumeMounts` alone, or workspaces can't move between personas. On a local cluster, add the persona to the chart's own
 `values.yaml` and run `just kind-up`.
 
 Before removing a persona, remove its rules and move its workspaces to another:
 
 ```sh
-kubectl -n slipway-<team> exec deployment/workspace-gateway -- /workspace-gateway migrate -assign OLD=NEW
+kubectl -n deckhand-<team> exec deployment/workspace-gateway -- /workspace-gateway migrate -assign OLD=NEW
 ```
 
 This keeps the files in `/home/dev` and stops anything running in the workspace.

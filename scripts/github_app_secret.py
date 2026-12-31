@@ -3,10 +3,10 @@
 # requires-python = ">=3.12"
 # dependencies = []
 # ///
-"""Sync optional GitHub App OAuth credentials from .env to Secret slipway-github-app in a team's namespace.
+"""Sync optional GitHub App OAuth credentials from .env to Secret deckhand-github-app in a team's namespace.
 
-workspace-gateway and github-credential-provider mount it if it exists (charts/slipway, githubApp.existingSecret: keys slug,
-client-id, client-secret). An app set up at /quark8s/admin/github, kept encrypted in the database, comes before it.
+workspace-gateway and github-credential-provider mount it if it exists (charts/deckhand, githubApp.existingSecret: keys slug,
+client-id, client-secret). An app set up at /deckhand/admin/github, kept encrypted in the database, comes before it.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ENV_FILE = ROOT / ".env"
-SECRET_NAME = "slipway-github-app"
+SECRET_NAME = "deckhand-github-app"
 
 
 def parse_env_file(path: Path) -> dict[str, str]:
@@ -55,9 +55,9 @@ def resolve_credentials(
     def get(key: str) -> str:
         return (env.get(key) or file_vals.get(key) or "").strip()
 
-    slug = get("QUARK8S_GITHUB_APP_SLUG")
-    client_id = get("QUARK8S_GITHUB_APP_CLIENT_ID")
-    client_secret = get("QUARK8S_GITHUB_APP_CLIENT_SECRET")
+    slug = get("DECKHAND_GITHUB_APP_SLUG")
+    client_id = get("DECKHAND_GITHUB_APP_CLIENT_ID")
+    client_secret = get("DECKHAND_GITHUB_APP_CLIENT_SECRET")
 
     if not any((slug, client_id, client_secret)):
         return None
@@ -65,8 +65,8 @@ def resolve_credentials(
     missing = [
         k
         for k, v in (
-            ("QUARK8S_GITHUB_APP_CLIENT_ID", client_id),
-            ("QUARK8S_GITHUB_APP_CLIENT_SECRET", client_secret),
+            ("DECKHAND_GITHUB_APP_CLIENT_ID", client_id),
+            ("DECKHAND_GITHUB_APP_CLIENT_SECRET", client_secret),
         )
         if not v
     ]
@@ -127,18 +127,18 @@ def selftest() -> int:
         assert resolve_credentials({}, ef) is None
 
         ef.write_text(
-            "QUARK8S_GITHUB_APP_SLUG=my-app\n"
-            "QUARK8S_GITHUB_APP_CLIENT_ID=Iv23li123\n"
-            "QUARK8S_GITHUB_APP_CLIENT_SECRET=sec_456\n"
+            "DECKHAND_GITHUB_APP_SLUG=my-app\n"
+            "DECKHAND_GITHUB_APP_CLIENT_ID=Iv23li123\n"
+            "DECKHAND_GITHUB_APP_CLIENT_SECRET=sec_456\n"
         )
         got = resolve_credentials({}, ef)
         assert got == {"slug": "my-app", "client_id": "Iv23li123", "client_secret": "sec_456"}, got
-        m = secret_manifest("slipway-dev", got)
-        assert m["metadata"] == {"name": "slipway-github-app", "namespace": "slipway-dev"}
+        m = secret_manifest("deckhand-dev", got)
+        assert m["metadata"] == {"name": "deckhand-github-app", "namespace": "deckhand-dev"}
         decoded = {k: base64.b64decode(v).decode() for k, v in m["data"].items()}
         assert decoded == {"slug": "my-app", "client-id": "Iv23li123", "client-secret": "sec_456"}, decoded
 
-        ef.write_text("QUARK8S_GITHUB_APP_CLIENT_ID=Iv23li123\n")
+        ef.write_text("DECKHAND_GITHUB_APP_CLIENT_ID=Iv23li123\n")
         try:
             resolve_credentials({}, ef)
             raise AssertionError("expected SystemExit on partial .env")
@@ -150,13 +150,13 @@ def selftest() -> int:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
-    ap = sub.add_parser("apply", help="Apply Secret/slipway-github-app if configured in .env")
+    ap = sub.add_parser("apply", help="Apply Secret/deckhand-github-app if configured in .env")
     ap.add_argument("--context", required=True, help="kubectl context")
-    ap.add_argument("--namespace", required=True, help="slipway-<team>")
+    ap.add_argument("--namespace", required=True, help="deckhand-<team>")
     ap.add_argument(
         "--delete-if-unset",
         action="store_true",
-        help="Delete Secret/slipway-github-app when QUARK8S_GITHUB_APP_* is unset in .env",
+        help="Delete Secret/deckhand-github-app when DECKHAND_GITHUB_APP_* is unset in .env",
     )
     sub.add_parser("selftest", help="Run offline self-tests")
     args = p.parse_args()

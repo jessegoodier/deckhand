@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   kind:
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     # The runners share one Docker daemon, and kind's container names and registry port are fixed: one cluster at a time.
     concurrency:
       group: kind-pre-release
@@ -36,7 +36,7 @@ jobs:
           fi
           command -v kubectl
           docker info >/dev/null
-          if docker container inspect quark8s-control-plane >/dev/null 2>&1 ||
+          if docker container inspect deckhand-control-plane >/dev/null 2>&1 ||
              docker container inspect kind-registry >/dev/null 2>&1; then
             echo "::error::Use a clean runner without a competing kind cluster or registry."
             exit 1
@@ -49,12 +49,12 @@ jobs:
       - name: Start two teams from this checkout
         id: start
         env: &env
-          QUARK8S_TEAMS: acme,globex
-          QUARK8S_SSH: vpn
-          QUARK8S_SSH_HOST: 127.0.0.1
-          XDG_CONFIG_HOME: ${{ runner.temp }}/quark8s-config
-          KUBECONFIG: ${{ runner.temp }}/quark8s-kubeconfig
-        run: scripts/kind.py --cpu 8 --memory 12 up --email jane@example.org --groups quark8s_users,quark8s_admins
+          DECKHAND_TEAMS: acme,globex
+          DECKHAND_SSH: vpn
+          DECKHAND_SSH_HOST: 127.0.0.1
+          XDG_CONFIG_HOME: ${{ runner.temp }}/deckhand-config
+          KUBECONFIG: ${{ runner.temp }}/deckhand-kubeconfig
+        run: scripts/kind.py --cpu 8 --memory 12 up --email jane@example.org --groups deckhand_users,deckhand_admins
 
       - name: Test the two teams
         env: *env
@@ -62,15 +62,15 @@ jobs:
 
       - name: Probe the network policies
         env: *env
-        run: scripts/netpol-probe.py --context kind-quark8s
+        run: scripts/netpol-probe.py --context kind-deckhand
 
       - name: Show cluster status on failure
         if: failure()
         env: *env
         run: &status |
-          kubectl --context kind-quark8s get pods -A -o wide
-          for ns in $(kubectl --context kind-quark8s get namespaces -l slipway.dev/team -o name); do
-            kubectl --context kind-quark8s -n "${ns#namespace/}" logs deploy/workspace-gateway --tail=100 || true
+          kubectl --context kind-deckhand get pods -A -o wide
+          for ns in $(kubectl --context kind-deckhand get namespaces -l deckhand.dev/team -o name); do
+            kubectl --context kind-deckhand -n "${ns#namespace/}" logs deploy/workspace-gateway --tail=100 || true
           done
 
       - name: Delete the two-team cluster

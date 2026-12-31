@@ -45,7 +45,7 @@ env:
 jobs:
   build:
     name: Workspace images (${{ matrix.arch }})
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 180 # arm64 runs under QEMU
     permissions:
       contents: read
@@ -138,7 +138,7 @@ jobs:
     name: Publish the multi-arch tags
     needs: build
     if: github.event_name != 'pull_request'
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 10
     permissions:
       contents: read

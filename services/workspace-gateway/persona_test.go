@@ -14,18 +14,18 @@ func TestPersonaGroups(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tm, err := parseTeams("quark8s_profile_engineering=engineering", ps)
+	tm, err := parseTeams("deckhand_profile_engineering=engineering", ps)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for groups, want := range map[string]string{
-		"quark8s_profile_bedrock_users":                             "base",
-		"quark8s_profile_engineering":                               "engineering",
-		"quark8s_profile_engineering,quark8s_profile_bedrock_users": "engineering", // independent of Bedrock
-		"quark8s_admins":                                            "base",        // admin rights (ADMIN_GROUPS), not a persona
-		"quark8s_admins,quark8s_profile_engineering":                "engineering",
-		"quark8s_users":                                             "base",
-		"quark8s_claude":                                            "base", // unmapped group falls back to default
+		"deckhand_profile_bedrock_users":                              "base",
+		"deckhand_profile_engineering":                                "engineering",
+		"deckhand_profile_engineering,deckhand_profile_bedrock_users": "engineering", // independent of Bedrock
+		"deckhand_admins":                                             "base",        // admin rights (ADMIN_GROUPS), not a persona
+		"deckhand_admins,deckhand_profile_engineering":                "engineering",
+		"deckhand_users":                                              "base",
+		"deckhand_claude":                                             "base", // unmapped group falls back to default
 	} {
 		if got := tm.pick([]string{groups}, ps.def); got != want {
 			t.Errorf("groups %s: persona %q, want %q", groups, got, want)
@@ -39,13 +39,13 @@ func TestAdvancedPagePersonaRules(t *testing.T) {
 	g := newGateway("X-Forwarded-Email", newMemRegistry(map[string]string{email: "jane-doe"}), &fakeProv{}, 8080, &routerDialer{})
 	g.personas = &personaSet{names: []string{"base", "data", "engineering"}, def: "base"}
 	var err error
-	if g.teams, err = parseTeams("data_team=data,quark8s_profile_engineering=engineering", g.personas); err != nil {
+	if g.teams, err = parseTeams("data_team=data,deckhand_profile_engineering=engineering", g.personas); err != nil {
 		t.Fatal(err)
 	}
 	b := onboardReq(g, http.MethodGet, advancedPath, email, "").Body.String()
 	want := []string{`id="personas"`,
 		`<td>1</td><td class="mono">data_team</td><td class="nw">data</td>`,
-		`<td>2</td><td class="mono">quark8s_profile_engineering</td><td class="nw">engineering</td>`,
+		`<td>2</td><td class="mono">deckhand_profile_engineering</td><td class="nw">engineering</td>`,
 		`<td class="muted">else</td><td class="muted">anyone else</td><td class="nw">base</td>`}
 	at := 0
 	for _, w := range want {
@@ -81,7 +81,7 @@ func TestT3Pairing(t *testing.T) {
 	g := newGateway("X-Forwarded-Email", reg, prov, 8080, &routerDialer{})
 	g.personas = ps
 
-	rec := onboardReq(g, http.MethodPost, "/quark8s/pair", email, "https://t4.example")
+	rec := onboardReq(g, http.MethodPost, "/deckhand/pair", email, "https://t4.example")
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("pairBrowser status = %d, want 303", rec.Code)
 	}
@@ -93,7 +93,7 @@ func TestT3Pairing(t *testing.T) {
 	}
 
 	prov.t3Err = fmt.Errorf("workspace endpoint /t3-pair: HTTP 404: %w", errT3PairUnsupported)
-	rec = onboardReq(g, http.MethodPost, "/quark8s/pair", email, "https://t4.example")
+	rec = onboardReq(g, http.MethodPost, "/deckhand/pair", email, "https://t4.example")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("pairBrowser 404 status = %d, want 200", rec.Code)
 	}
@@ -107,8 +107,8 @@ func TestRecordsGroup(t *testing.T) {
 		multi: parseAdminGroups("acme_multi"), bedrockGroups: parseAdminGroups("acme_bedrock"),
 		teams: teams{{group: "acme_eng", persona: "engineering"}}}
 	for group, want := range map[string]bool{
-		"acme_users": true, "acme_admins": true, "acme_multi": true, "acme_bedrock": true, "acme_eng": true, "quark8s_x": true,
-		"": false, "hr": false, "acme": false, "ACME_USERS": false, "xquark8s_users": false, "globex_users": false,
+		"acme_users": true, "acme_admins": true, "acme_multi": true, "acme_bedrock": true, "acme_eng": true, "deckhand_x": true,
+		"": false, "hr": false, "acme": false, "ACME_USERS": false, "xdeckhand_users": false, "globex_users": false,
 	} {
 		if got := g.recordsGroup(group); got != want {
 			t.Errorf("recordsGroup(%q) = %v, want %v", group, got, want)

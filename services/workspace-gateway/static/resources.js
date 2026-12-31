@@ -1,17 +1,17 @@
-// /quark8s/admin/resources (resources.go): charts (uPlot), the workspaces table and storage. Everything comes from the
+// /deckhand/admin/resources (resources.go): charts (uPlot), the workspaces table and storage. Everything comes from the
 // three JSON endpoints next to the page. Names in the data are put on the page with textContent only.
 (() => {
   const $ = id => document.getElementById(id);
   if (!$('window')) return; // Prometheus isn't set up
-  const base = '/quark8s/admin/resources/';
+  const base = document.currentScript.src.replace(/\.js$/, '/'); // <page>.js -> <page>/, wherever the gateway serves it
   const el = (tag, props, ...kids) => {
     const e = Object.assign(document.createElement(tag), props);
     e.append(...kids);
     return e;
   };
   const store = {
-    get(k, def) { try { return JSON.parse(localStorage.getItem('quark8s.admin.resources.' + k)) ?? def; } catch { return def; } },
-    set(k, v) { try { localStorage.setItem('quark8s.admin.resources.' + k, JSON.stringify(v)); } catch { /* private window */ } },
+    get(k, def) { try { return JSON.parse(localStorage.getItem('deckhand.admin.resources.' + k)) ?? def; } catch { return def; } },
+    set(k, v) { try { localStorage.setItem('deckhand.admin.resources.' + k, JSON.stringify(v)); } catch { /* private window */ } },
   };
 
   // ---- Formats
@@ -365,7 +365,7 @@
       return '"' + v.replaceAll('"', '""') + '"';
     };
     const text = [out.map(c => quote(c.label)), ...rows.map(r => out.map(c => quote(c.key === 'Fit' ? fitOf(r) : [r[c.key] ?? ''].flat().join(' '))))].map(l => l.join(',')).join('\r\n');
-    const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: `quark8s-workspaces-${state.window}.csv` });
+    const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: `deckhand-workspaces-${state.window}.csv` });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   });

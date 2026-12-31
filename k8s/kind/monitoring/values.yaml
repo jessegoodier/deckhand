@@ -1,7 +1,7 @@
 # kube-prometheus-stack on kind (`just kind-monitoring`, included in `just kind-up-all`), on top of
 # k8s/platform/monitoring/values.yaml: the same metrics, Prometheus Service name, and Grafana resource/usage
 # dashboards, sized for a laptop. Reach Grafana with `just kind-grafana` and the built-in admin view at
-# /quark8s/admin/resources.
+# /deckhand/admin/resources.
 grafana:
   enabled: true
   resources:

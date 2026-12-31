@@ -35,7 +35,7 @@ FILES = {"license.txt", "non_ibm_license.txt", "notices.txt"}
 
 
 def fetch(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "quark8s-image-bump"})
+    req = urllib.request.Request(url, headers={"User-Agent": "deckhand-image-bump"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 

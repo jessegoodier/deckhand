@@ -10,7 +10,7 @@ package main
 // switching: openExtra sets extraCookie and pairs the browser with it, and from then on the gateway proxies the whole
 // host to that workspace (ServeHTTP) until the user switches back. Quark can't run under a sub path, so it's one workspace
 // per browser at a time. They are created under New workspace on the advanced page, and listed, opened (through the
-// switch page) and deleted in Your workspaces on /quark8s/settings (workspaces.go).
+// switch page) and deleted in Your workspaces on /deckhand/settings (workspaces.go).
 
 import (
 	"context"
@@ -27,11 +27,11 @@ import (
 // workspaceName is an extra workspace's name: one DNS label, as it is the actor name and becomes its hostnames.
 var workspaceName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,28}[a-z0-9]$`)
 
-// reservedNames are labels quark8s's own hosts use or may use; an extra workspace can't take them.
+// reservedNames are labels deckhand's own hosts use or may use; an extra workspace can't take them.
 var reservedNames = map[string]bool{
 	actorName: true, // the main workspace's actor
 	"ws":      true, "vpn": true, "www": true, "api": true, "admin": true, "auth": true, "oauth2": true, "login": true,
-	"sso": true, "quark8s": true, "github": true, "status": true,
+	"sso": true, "deckhand": true, "github": true, "status": true,
 	"t4": true, "t4-stage": true, "t4-prod": true, "mail": true,
 }
 

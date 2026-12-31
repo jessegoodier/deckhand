@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	kiroURI     = "ate-secret://acme.quark8s.internal/kiro/api-key"
+	kiroURI     = "ate-secret://acme.deckhand.internal/kiro/api-key"
 	testKiroKey = "ksk_synthetic0123456789abcdef"
 )
 
@@ -157,7 +157,7 @@ func TestPutEgressPolicy(t *testing.T) {
 }
 
 func kiroForm(g http.Handler, email, origin string, v url.Values) *httptest.ResponseRecorder {
-	r := httptest.NewRequest(http.MethodPost, "/quark8s/kiro", strings.NewReader(v.Encode()))
+	r := httptest.NewRequest(http.MethodPost, "/deckhand/kiro", strings.NewReader(v.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	r.Host = "t4.example"
 	r.Header.Set("X-Forwarded-Email", email)
@@ -180,7 +180,7 @@ func TestKiroKeyForm(t *testing.T) {
 	_ = reg.SetExtraStatus(context.Background(), x.User, x.Name, statusReady, "")
 	reg.ws[email].Persona = "engineering"
 
-	if w := onboardReq(g, http.MethodGet, "/quark8s/settings", email, ""); strings.Contains(w.Body.String(), "Kiro API key") {
+	if w := onboardReq(g, http.MethodGet, "/deckhand/settings", email, ""); strings.Contains(w.Body.String(), "Kiro API key") {
 		t.Fatal("form shown without a key store")
 	}
 	if w := kiroForm(g, email, origin, url.Values{"key": {testKiroKey}}); w.Code != http.StatusForbidden {
@@ -188,8 +188,8 @@ func TestKiroKeyForm(t *testing.T) {
 	}
 	st := &memAPIKeys{keys: map[string]string{}}
 	g.kiro = st
-	if w := onboardReq(g, http.MethodGet, "/quark8s/settings", email, ""); !strings.Contains(w.Body.String(), "Kiro API key") ||
-		!strings.Contains(w.Body.String(), `href="/quark8s/settings#kiro"`) {
+	if w := onboardReq(g, http.MethodGet, "/deckhand/settings", email, ""); !strings.Contains(w.Body.String(), "Kiro API key") ||
+		!strings.Contains(w.Body.String(), `href="/deckhand/settings#kiro"`) {
 		t.Fatalf("no form: %s", w.Body)
 	}
 	if w := kiroForm(g, email, "https://evil.example", url.Values{"key": {testKiroKey}}); w.Code != http.StatusForbidden {

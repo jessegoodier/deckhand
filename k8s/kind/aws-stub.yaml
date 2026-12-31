@@ -1,4 +1,4 @@
-# Kind only: services/aws-credential-broker/cmd/fake-aws, so scripts/two_team_test.py can test charts/slipway-aws without AWS.
+# Kind only: services/aws-credential-broker/cmd/fake-aws, so scripts/two_team_test.py can test charts/deckhand-aws without AWS.
 # It accepts every sign-in and hands out made-up credentials. AWS_STUB_IMAGE is filled in by the test.
 apiVersion: apps/v1
 kind: Deployment

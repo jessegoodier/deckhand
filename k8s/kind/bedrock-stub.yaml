@@ -1,4 +1,4 @@
-# Kind only: answers as AWS STS and Bedrock do, so scripts/two_team_test.py can test charts/slipway-bedrock without AWS.
+# Kind only: answers as AWS STS and Bedrock do, so scripts/two_team_test.py can test charts/deckhand-bedrock without AWS.
 # STS hands out made-up credentials; every model call is answered "ok" for 1000 tokens in and 1000 out.
 apiVersion: v1
 kind: ConfigMap

@@ -15,7 +15,7 @@ function activate(context) {
       fs.writeFileSync(activityFile, "", { mode: 0o600 });
       lastWrite = now;
     } catch (error) {
-      console.error("Could not record quark8s editor activity", error);
+      console.error("Could not record deckhand editor activity", error);
     }
   }
 
