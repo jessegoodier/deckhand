@@ -7,12 +7,12 @@ GitHub shows `.html` files as source. Use the **View** link to open the rendered
 
 | Page | View | Source |
 | --- | --- | --- |
-| Workspace access | [View](https://htmlpreview.github.io/?https://github.com/jessegoodier/quark8s/blob/main/docs/workspace-access.html) | [workspace-access.html](workspace-access.html) |
+| Workspace access | [View](https://htmlpreview.github.io/?https://github.com/jessegoodier/deckhand/blob/main/docs/workspace-access.html) | [workspace-access.html](workspace-access.html) |
 
 ## Markdown
 
 - [Architecture deep dive](architecture.md)
-- [Install quark8s](install.md): any cluster, Argo CD, AWS, databases, SSH, Bedrock
+- [Install deckhand](install.md): any cluster, Argo CD, AWS, databases, SSH, Bedrock
 - [Deployment options](deployment-options.md)
 - [Multiple teams on one cluster: the design](multi-team-helm.md)
 - [GitHub App for agent workspaces](github-app.md)

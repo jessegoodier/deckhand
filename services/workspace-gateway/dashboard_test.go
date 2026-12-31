@@ -21,7 +21,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-const testMulti = "quark8s_users," + defaultMultiWorkspaceGroups
+const testMulti = "deckhand_users," + defaultMultiWorkspaceGroups
 
 // Every allow/deny boundary of the extra workspace policy.
 func TestExtraWorkspaceAccess(t *testing.T) {
@@ -30,11 +30,11 @@ func TestExtraWorkspaceAccess(t *testing.T) {
 		groups []string
 		want   bool
 	}{
-		{[]string{"quark8s_admins"}, true},
-		{[]string{"quark8s_users,quark8s_multi_workspaces"}, true},
-		{[]string{"quark8s_users", "quark8s_multi_workspaces"}, true}, // several header values
-		{[]string{"quark8s_users"}, false},
-		{[]string{"quark8s_multi_workspaces_x", "xquark8s_admins"}, false}, // exact names only
+		{[]string{"deckhand_admins"}, true},
+		{[]string{"deckhand_users,deckhand_multi_workspaces"}, true},
+		{[]string{"deckhand_users", "deckhand_multi_workspaces"}, true}, // several header values
+		{[]string{"deckhand_users"}, false},
+		{[]string{"deckhand_multi_workspaces_x", "xdeckhand_admins"}, false}, // exact names only
 		{nil, false},           // no groups header: fail closed
 		{[]string{""}, false},  // empty header
 		{[]string{","}, false}, // no group in it
@@ -43,7 +43,7 @@ func TestExtraWorkspaceAccess(t *testing.T) {
 			t.Errorf("%q: %v, want %v", c.groups, got, c.want)
 		}
 	}
-	if (extraWorkspaceAccess{}).allows([]string{"quark8s_admins"}) {
+	if (extraWorkspaceAccess{}).allows([]string{"deckhand_admins"}) {
 		t.Error("no groups configured allowed someone")
 	}
 }

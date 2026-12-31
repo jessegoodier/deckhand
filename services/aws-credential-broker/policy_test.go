@@ -40,7 +40,7 @@ func TestMayUseAWS(t *testing.T) {
 		"signed in over a day ago":    {person{[]string{"aws_users"}, t0.Add(-24*time.Hour - time.Second)}, false},
 		"never signed in":             {person{[]string{"aws_users"}, time.Time{}}, false},
 		"not in the group":            {person{[]string{"everyone"}, t0}, false},
-		"an admin, not in the group":  {person{[]string{"quark8s_admins"}, t0}, false},
+		"an admin, not in the group":  {person{[]string{"deckhand_admins"}, t0}, false},
 		"no groups":                   {person{nil, t0}, false},
 		"an empty group name":         {person{[]string{""}, t0}, false},
 		"a group whose name contains": {person{[]string{"aws_users2"}, t0}, false},

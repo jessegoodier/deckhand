@@ -20,7 +20,7 @@ spec:
         # Every team's gateway checks the admin group and sends only its own fixed queries.
         - namespaceSelector:
             matchExpressions:
-              - { key: slipway.dev/team, operator: Exists }
+              - { key: deckhand.dev/team, operator: Exists }
           podSelector:
             matchLabels:
               app: workspace-gateway

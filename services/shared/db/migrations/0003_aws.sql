@@ -1,4 +1,4 @@
--- AWS access from workspaces, used only with the slipway-aws add-on (services/aws-credential-broker). The broker writes
+-- AWS access from workspaces, used only with the deckhand-aws add-on (services/aws-credential-broker). The broker writes
 -- connections and profiles; workspace-gateway chooses which workspaces a profile is on, and deletes.
 
 -- One sign-in to AWS. ciphertext holds what mints credentials (an IAM key, a refresh token), sealed for the user; only

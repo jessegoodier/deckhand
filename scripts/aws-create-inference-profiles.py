@@ -25,7 +25,7 @@ credentials default to this repo's us-east-1 / default, never the ambient shell 
 
 Example (one per model; repeat --model):
   ./scripts/aws-create-inference-profiles.py \\
-    --github-org my-org --owner engineering --workload quark8s-t4 \\
+    --github-org my-org --owner engineering --workload deckhand-t4 \\
     --geo global --model global.anthropic.claude-haiku-5-5 --profile default
 """
 
@@ -308,7 +308,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="preferred system profile prefix when several match, such as us or global (default: from --region)",
     )
     parser.add_argument("--owner", default="engineering")
-    parser.add_argument("--workload", default="quark8s-t4")
+    parser.add_argument("--workload", default="deckhand-t4")
     parser.add_argument(
         "--github-org",
         required=True,

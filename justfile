@@ -1,6 +1,6 @@
 set dotenv-load
 
-# slipway on any cluster: platform.just. On this machine: kind.just. The recipes here, and in ate.just and edge.just, build an
+# deckhand on any cluster: platform.just. On this machine: kind.just. The recipes here, and in ate.just and edge.just, build an
 # EKS cluster in AWS for it (infra/terraform). Start with docs/install.md.
 
 # Optional tfvars file outside tf_dir (e.g. `just tf_vars=temp/new-poc/terraform.tfvars up` or `TF_VARS=...`).
@@ -9,7 +9,7 @@ tf_vars := env("TF_VARS", "")
 _tf_vars_abs := if tf_vars != "" { absolute_path(tf_vars) } else { "" }
 export TF_VARS := _tf_vars_abs
 
-tf_dir := "infra/terraform/envs/eks-quark8s-1"
+tf_dir := "infra/terraform/envs/eks-deckhand-1"
 
 _tfvars_read := '''
 k="$1"; dir="$2"; explicit="$3"
@@ -38,7 +38,7 @@ export AWS_PROFILE := if _profile_from_vars != "" { _profile_from_vars } else { 
 export AWS_REGION := if _region_from_vars != "" { _region_from_vars } else { "us-east-1" }
 export AWS_DEFAULT_REGION := AWS_REGION
 
-cluster := if _cluster_from_vars != "" { _cluster_from_vars } else { "eks-quark8s-1" }
+cluster := if _cluster_from_vars != "" { _cluster_from_vars } else { "eks-deckhand-1" }
 
 import? 'images/images.just'
 import 'ate.just'
@@ -65,8 +65,8 @@ _aws-login:
 _tf-state-bucket:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [[ -n "${QUARK8S_STATE_BUCKET:-}" ]]; then
-        printf '%s\n' "$QUARK8S_STATE_BUCKET"
+    if [[ -n "${DECKHAND_STATE_BUCKET:-}" ]]; then
+        printf '%s\n' "$DECKHAND_STATE_BUCKET"
     else
         account=$(aws sts get-caller-identity --query Account --output text)
         [[ "$account" =~ ^[0-9]{12}$ ]]
@@ -251,11 +251,11 @@ aws-config: _aws-login
     echo "wrote $PLATFORM and teams/*.aws.yaml"
 
 # Create the AWS infrastructure and kubeconfig; nothing in the cluster (`just up-all` does both). Your tfvars:
-# infra/terraform/envs/eks-quark8s-1/example.tfvars.
+# infra/terraform/envs/eks-deckhand-1/example.tfvars.
 [doc("Create the AWS infrastructure and kubeconfig, nothing in the cluster.")]
 up: _aws-login tf-bootstrap tf-init tf-plan tf-apply kubeconfig verify-k8s-apis
 
-# Terraform, then everything slipway needs in the cluster: edge, Substrate, the teams, monitoring, website and DNS. Teams without
+# Terraform, then everything deckhand needs in the cluster: edge, Substrate, the teams, monitoring, website and DNS. Teams without
 # values or an OIDC client are named, not deployed. Each Terraform apply asks first; `just up-all yes` skips those prompts.
 [doc("Create the AWS infrastructure and deploy everything on it. `just up-all yes` skips Terraform prompts.")]
 up-all approve="": _check-tf-vars _aws-login
@@ -316,7 +316,7 @@ _teams-restore what: _aws-login
     aws s3 cp --recursive --only-show-errors "$(just _team-state-url)" "$d"
     for team in $({{_platform}} show teams); do
         [ -f "$d/$team.secrets.json" ] || { echo "$team: nothing saved, so it starts empty"; continue; }
-        if [ {{what}} = restore-db ] && ! { [ -f "$d/$team.dump" ] && kubectl --context {{cluster}} -n "slipway-$team" get deployment workspace-gateway >/dev/null 2>&1; }; then
+        if [ {{what}} = restore-db ] && ! { [ -f "$d/$team.dump" ] && kubectl --context {{cluster}} -n "deckhand-$team" get deployment workspace-gateway >/dev/null 2>&1; }; then
             echo "$team: no database to restore"; continue
         fi
         scripts/team_state.py --context {{cluster}} {{what}} "$d" "$team"
@@ -342,8 +342,8 @@ sleep: _aws-login
     lbs=$(aws resourcegroupstaggingapi get-resources --resource-type-filters elasticloadbalancing:loadbalancer \
         --tag-filters Key=agent-platform/edge,Values={{cluster}} --query 'ResourceTagMappingList[].ResourceARN' --output text)
     $kc -n envoy-gateway-system delete gateway edge --ignore-not-found --wait
-    teams=$($kc get namespaces -l slipway.dev/team -o jsonpath='{.items[*].metadata.labels.slipway\.dev/team}')
-    for team in $teams; do $kc -n "slipway-$team" delete service ssh-gateway --ignore-not-found --wait; done # its NLB too
+    teams=$($kc get namespaces -l deckhand.dev/team -o jsonpath='{.items[*].metadata.labels.deckhand\.dev/team}')
+    for team in $teams; do $kc -n "deckhand-$team" delete service ssh-gateway --ignore-not-found --wait; done # its NLB too
     for _ in $(seq 60); do
         n=$($kc get svc -A -o json | jq '[.items[] | select(.spec.type == "LoadBalancer")] | length')
         [ "$n" -eq 0 ] && break
@@ -357,14 +357,14 @@ sleep: _aws-login
     d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
     url=$(just _team-state-url)
     for team in $teams; do
-        secrets=$($kc -n "slipway-$team" get secrets --field-selector type=Opaque -o name)
+        secrets=$($kc -n "deckhand-$team" get secrets --field-selector type=Opaque -o name)
         [ -n "$secrets" ] || { echo "$team: nothing to save"; continue; }
         scripts/team_state.py --context {{cluster}} save "$d" "$team"
         for f in "$d/$team".*; do aws s3 cp --only-show-errors "$f" "$url/"; done
     done
     # 5. EBS volumes, deleted while the CSI driver still runs, or they outlive the cluster. Prometheus' history is lost.
     $kc delete namespace monitoring --ignore-not-found --wait
-    for team in $teams; do $kc delete namespace "slipway-$team" --wait; done
+    for team in $teams; do $kc delete namespace "deckhand-$team" --wait; done
     # 6. Destroy the compute.
     var_file=()
     [ -n "${TF_VARS:-}" ] && var_file=(-var-file="$TF_VARS")

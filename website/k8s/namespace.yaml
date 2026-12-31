@@ -3,4 +3,4 @@ kind: Namespace
 metadata:
   name: website
   labels:
-    slipway.dev/public-routes: "true" # the edge Gateway accepts its HTTPRoute (k8s/platform/edge/gateway.yaml)
+    deckhand.dev/public-routes: "true" # the edge Gateway accepts its HTTPRoute (k8s/platform/edge/gateway.yaml)

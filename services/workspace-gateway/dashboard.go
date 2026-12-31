@@ -120,7 +120,7 @@ const changeDrawers = `{{define "drawers"}}{{range .}}
 // versionTip explains the backend settings version (vNUMBER) next to the target version.
 const versionTip = `{{define "versionTip"}}<span class="tip-wrap"><button type="button" class="tip-btn" aria-label="About this version"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7v4" stroke-linecap="round"/><circle cx="8" cy="4.75" r=".75" fill="currentColor" stroke="none"/></svg></button><span class="tip" role="tooltip">This is the backend settings version. If the image is current, you can generally ignore backend settings changes unless your workspace is experiencing a problem.</span></span>{{end}}`
 
-var dashboardPage = template.Must(template.New("d").Funcs(adminFuncs).Parse(changeDrawers + versionTip + pageHead + `<title>Dashboard · quark8s</title>
+var dashboardPage = template.Must(template.New("d").Funcs(adminFuncs).Parse(changeDrawers + versionTip + pageHead + `<title>Dashboard · deckhand</title>
 {{if .Refresh}}<meta http-equiv="refresh" content="5">{{end}}
 <style>` + dashboardCSS + choiceCSS + `</style>{{.Nav}}
 <div class="user"><div class="avatar" aria-hidden="true">{{.Initial}}</div><div><b>{{.Email}}</b><span>Your workspaces</span></div></div>
@@ -180,7 +180,7 @@ var dashboardPage = template.Must(template.New("d").Funcs(adminFuncs).Parse(chan
 {{end}}
 {{end}}` + pageEnd))
 
-var updatePage = template.Must(template.New("u").Parse(changeDrawers + versionTip + pageHead + `<title>Update {{.Card.Label}} · quark8s</title>
+var updatePage = template.Must(template.New("u").Parse(changeDrawers + versionTip + pageHead + `<title>Update {{.Card.Label}} · deckhand</title>
 <style>` + dashboardCSS + `</style>{{.Nav}}
 <div style="max-width:760px;margin:0 auto">
 {{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
@@ -197,7 +197,7 @@ var updatePage = template.Must(template.New("u").Parse(changeDrawers + versionTi
 fixes and tool updates without user-facing changes.</div>{{end}}
 <h2 class="sub">What happens</h2>
 <div class="box"><ul class="plain">
-<li>quark8s saves a snapshot of your workspace and stops it. Open {{.Card.UIName}}, editor and terminal sessions disconnect.</li>
+<li>deckhand saves a snapshot of your workspace and stops it. Open {{.Card.UIName}}, editor and terminal sessions disconnect.</li>
 <li>It switches to the new image. That takes a few minutes; your workspace shows its progress meanwhile.</li>
 <li><b>Kept:</b> everything in your home directory (<code>/home/dev</code>): repositories, settings, agent and {{.Card.UIName}} history.</li>
 <li><b>Not kept:</b> anything outside it, like system packages you installed, files in <code>/tmp</code>, and running processes.</li>

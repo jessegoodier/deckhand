@@ -23,12 +23,12 @@ An "allow" expectation needs open/refused; "deny" needs blocked. New pods wait 2
 allows all traffic until it has programmed the pod's policies.
 
 The tables below are the network policy, written as tests: the cluster's (k8s/platform/network-policy/) and each team's
-(charts/slipway/templates/networkpolicies.yaml), for every namespace labelled slipway.dev/team. Change them with the
+(charts/deckhand/templates/networkpolicies.yaml), for every namespace labelled deckhand.dev/team. Change them with the
 policies, never to make a run pass. Optional components that aren't installed are skipped, and listed.
 
 Examples:
   ./scripts/netpol-probe.py
-  ./scripts/netpol-probe.py --context kind-quark8s
+  ./scripts/netpol-probe.py --context kind-deckhand
   ./scripts/netpol-probe.py --only workspaces      # sources whose spec contains "workspaces"
 """
 
@@ -149,8 +149,8 @@ CLUSTER_PROBES: list[Probe] = [
 
 
 def team_probes(team: str, others: list[str]) -> list[Probe]:
-    """One team's namespace (charts/slipway/templates/networkpolicies.yaml), and what it must not reach in the others'."""
-    ns = f"slipway-{team}"
+    """One team's namespace (charts/deckhand/templates/networkpolicies.yaml), and what it must not reach in the others'."""
+    ns = f"deckhand-{team}"
     new = f"new:{ns}"
     gateway, gateway_t = f"pod:{ns}/app=workspace-gateway", f"svc:{ns}/workspace-gateway:8080"
     creds, creds_t = f"pod:{ns}/app=github-credential-provider", f"svc:{ns}/github-credential-provider:50051"
@@ -215,14 +215,14 @@ def team_probes(team: str, others: list[str]) -> list[Probe]:
         (creds, IMDS, "deny", "node credentials"),
         (creds, ATE_API, "deny", "default deny"),
         (creds, gateway_t, "deny", "default deny"),
-        # bedrock-finops-proxy (charts/slipway-bedrock).
+        # bedrock-finops-proxy (charts/deckhand-bedrock).
         (bedrock, postgres_t, "allow", "limits and spend"),
         (bedrock, INTERNET, "allow", "Bedrock"),
         (bedrock, IDP, "allow", "actor JWT JWKS"),
         (bedrock, KUBE_API, "deny", "default deny"),
         (bedrock, ATE_API, "deny", "default deny"),
         (bedrock, gateway_t, "deny", "default deny"),
-        # aws-credential-broker (charts/slipway-aws): users' sign-ins to AWS.
+        # aws-credential-broker (charts/deckhand-aws): users' sign-ins to AWS.
         (broker, postgres_t, "allow", "the sign-ins it keeps"),
         (broker, INTERNET, "allow", "AWS STS, sign-in and IAM Identity Center"),
         (broker, INTERNET_80, "deny", "HTTPS only"),
@@ -247,7 +247,7 @@ def team_probes(team: str, others: list[str]) -> list[Probe]:
     ]
     # Another team's namespace is out of reach for every service, whichever of them is compromised.
     for other in others:
-        their = f"slipway-{other}"
+        their = f"deckhand-{other}"
         for source in (gateway, creds, sso, ssh, bedrock, broker, postgres):
             for target in (
                 f"svc:{their}/workspace-gateway:8080",
@@ -391,8 +391,8 @@ def run_source(source: str, dials: list[tuple[str, str]]) -> dict[str, str]:
 
 
 def teams() -> list[str]:
-    found = json.loads(kubectl("get", "namespaces", "-l", "slipway.dev/team", "-o", "json"))["items"]
-    return sorted(n["metadata"]["labels"]["slipway.dev/team"] for n in found)
+    found = json.loads(kubectl("get", "namespaces", "-l", "deckhand.dev/team", "-o", "json"))["items"]
+    return sorted(n["metadata"]["labels"]["deckhand.dev/team"] for n in found)
 
 
 def present(spec: str) -> bool:
@@ -412,15 +412,15 @@ def present(spec: str) -> bool:
 def choose(only: str) -> list[Probe]:
     ids = teams()
     if not ids:
-        sys.exit("no namespace has the label slipway.dev/team: register the teams first")
+        sys.exit("no namespace has the label deckhand.dev/team: register the teams first")
     probes = [*CLUSTER_PROBES]
     for team in ids:
         probes += team_probes(team, [t for t in ids if t != team])
         for app in REQUIRED:
-            if not present(f"pod:slipway-{team}/app={app}"):
+            if not present(f"pod:deckhand-{team}/app={app}"):
                 sys.exit(f"team {team}: {app} is not running")
-        if present(f"pod:slipway-{team}/{DEV_SSO}"):  # kind's stand-in has no issuer to reach
-            probes = [p for p in probes if p[:2] != (f"pod:slipway-{team}/app=oauth2-proxy", INTERNET)]
+        if present(f"pod:deckhand-{team}/{DEV_SSO}"):  # kind's stand-in has no issuer to reach
+            probes = [p for p in probes if p[:2] != (f"pod:deckhand-{team}/app=oauth2-proxy", INTERNET)]
     probes = [p for p in probes if only in p[0]]
     specs = sorted({spec for p in probes for spec in p[:2]})
     with ThreadPoolExecutor(8) as ex:

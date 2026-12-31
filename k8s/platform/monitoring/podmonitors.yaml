@@ -2,7 +2,7 @@
 # /deckhand/admin/resources (services/workspace-gateway/resources.go).
 #
 # atelet is the only per-workspace source: ate_actor_stats_{memory_working_set_bytes,cpu_time_seconds_total}, one series
-# per template. quark8s's templates live in each user's atespace, so a series is one user and persona. cAdvisor can't
+# per template. deckhand's templates live in each user's atespace, so a series is one user and persona. cAdvisor can't
 # tell workspaces apart: it sees the worker pod that hosts up to 19 of them.
 #
 # No NetworkPolicy to add: Substrate's ate-system-observability admits port `prometheus` on every ate-system pod, and

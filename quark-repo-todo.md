@@ -1,6 +1,6 @@
-# Quark changes for Quark8s
+# Quark changes for deckhand
 
-Quark8s is a greenfield deployment. Each workspace actor runs one Quark daemon and its local workers. The platform owns
+deckhand is a greenfield deployment. Each workspace actor runs one Quark daemon and its local workers. The platform owns
 identity, actor routing, workspace lifecycle and managed credentials. This list tracks what has to change in the Quark
 repository, plus the few platform changes the first test depends on.
 

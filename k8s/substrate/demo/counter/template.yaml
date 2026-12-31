@@ -10,7 +10,7 @@ workerSelector:
     workload: counter
 containers:
 - name: counter
-  image: QUARK8S_ECR_REGISTRY/substrate-demo/counter@sha256:9a8768590b1e3162923b9551ad612dc2e8e0d0355f91676cfbcb44198e02cdda
+  image: DECKHAND_ECR_REGISTRY/substrate-demo/counter@sha256:9a8768590b1e3162923b9551ad612dc2e8e0d0355f91676cfbcb44198e02cdda
   command:
   - /ko-app/counter
   - --extra-port=9090

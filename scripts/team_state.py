@@ -16,7 +16,7 @@ restore-config  Recreates the Secrets and ConfigMaps that are missing, before th
 restore-db      Replaces the database with the dump, after the release is installed. Refuses if the database already has users,
                 unless --replace. --dump takes another file, such as one of the backup job's.
 
-Example: scripts/team_state.py --context my-cluster save ~/slipway-state acme globex
+Example: scripts/team_state.py --context my-cluster save ~/deckhand-state acme globex
 """
 
 import argparse
@@ -27,8 +27,8 @@ import sys
 import time
 from pathlib import Path
 
+from deckhand_platform import Cluster, Team
 from rich.console import Console
-from slipway_platform import Cluster, Team
 
 console = Console()
 # Everything that connects to the database. Stopped while it is replaced.
@@ -43,7 +43,7 @@ SECRET_TYPES = {"Opaque", "kubernetes.io/tls", "kubernetes.io/dockerconfigjson"}
 
 
 def ours(doc: dict) -> bool:
-    """Created by a person or `slipway_platform.py secrets`: not by Helm, a controller or Kubernetes itself."""
+    """Created by a person or `deckhand_platform.py secrets`: not by Helm, a controller or Kubernetes itself."""
     meta = doc["metadata"]
     if meta.get("ownerReferences") or meta.get("labels", {}).get("app.kubernetes.io/managed-by"):
         return False
@@ -83,7 +83,7 @@ def database(c: Cluster, team: Team) -> str:
     """The database's name, from the gateway's environment."""
     spec = c.json("-n", team.namespace, "get", "deployment", "workspace-gateway")["spec"]["template"]["spec"]
     env = {e["name"]: e.get("value") for x in spec["containers"] for e in x.get("env", [])}
-    return env.get("PGDATABASE") or "slipway"
+    return env.get("PGDATABASE") or "deckhand"
 
 
 def bundled(c: Cluster, team: Team) -> bool:
@@ -167,10 +167,10 @@ def selftest() -> None:
             **extra,
         }  # type: ignore[arg-type]
 
-    assert ours(obj("Secret", "slipway-encryption", type="Opaque"))
+    assert ours(obj("Secret", "deckhand-encryption", type="Opaque"))
     assert ours(obj("ConfigMap", "issuer-ca"))
     assert not ours(obj("ConfigMap", "kube-root-ca.crt"))
-    assert not ours(obj("Secret", "sh.helm.release.v1.slipway.v1", type="helm.sh/release.v1"))
+    assert not ours(obj("Secret", "sh.helm.release.v1.deckhand.v1", type="helm.sh/release.v1"))
     assert not ours(obj("ConfigMap", "postgres", meta={"labels": {"app.kubernetes.io/managed-by": "Helm"}}))
     assert not ours(obj("Secret", "x", type="Opaque", meta={"ownerReferences": [{}]}))
     assert portable(obj("Secret", "a", type="Opaque", data={"k": "dg=="})) == {

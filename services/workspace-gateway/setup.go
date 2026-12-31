@@ -77,7 +77,7 @@ type setupView struct {
 	Bedrock               bool
 }
 
-var setupPage = template.Must(template.New("setup").Parse(pageHead + `<title>Create workspace · quark8s</title><style>` + choiceCSS + `</style>{{.Nav}}
+var setupPage = template.Must(template.New("setup").Parse(pageHead + `<title>Create workspace · deckhand</title><style>` + choiceCSS + `</style>{{.Nav}}
 <div class="setup"><span class="muted">{{.Email}}</span>
 <h1>Create your workspace</h1>
 <p class="desc">Your orchestrator opens when you launch your workspace. You can switch later and keep your files.</p>

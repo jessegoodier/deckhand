@@ -2,5 +2,5 @@
 # No nodeSelector: the gVisor workers are tainted, so this lands on the system nodes.
 serviceAccount:
   create: true
-  name: aws-load-balancer-controller # Pod Identity association in infra/terraform/envs/eks-quark8s-1/edge.tf
+  name: aws-load-balancer-controller # Pod Identity association in infra/terraform/envs/eks-deckhand-1/edge.tf
 replicaCount: 2

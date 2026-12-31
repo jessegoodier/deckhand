@@ -162,7 +162,7 @@ def main() -> int:
     p.add_argument("command", choices=["backup", "restore"])
     p.add_argument("--profile", default="default")
     p.add_argument("--region", default="us-east-1")
-    p.add_argument("--context", default="eks-quark8s-1")
+    p.add_argument("--context", default="eks-deckhand-1")
     a = p.parse_args()
 
     sm = boto3.Session(profile_name=a.profile, region_name=a.region).client("secretsmanager")

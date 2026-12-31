@@ -1,7 +1,7 @@
 package main
 
 // What's new in the workspace images, for the dashboard (dashboard.go): changelog.yaml beside the persona templates
-// (WORKSPACE_TEMPLATE_DIR, from charts/slipway/files/workspaces), one entry per image version (IMAGE_VERSION,
+// (WORKSPACE_TEMPLATE_DIR, from charts/deckhand/files/workspaces), one entry per image version (IMAGE_VERSION,
 // images/base/Containerfile), newest first. scripts/image-changelog.py drafts it in the bump PR; people edit it.
 //
 // A workspace runs a template, whose name carries its image version (imageOf), so the dashboard knows which entries an
@@ -68,7 +68,7 @@ func readYAML(path string, v any) error {
 	return nil
 }
 
-// templateNumber is the chart's template number (charts/slipway/templates/_workspaces.tpl): the image version as
+// templateNumber is the chart's template number (charts/deckhand/templates/_workspaces.tpl): the image version as
 // MAJOR*10000+MINOR*100+PATCH, then a 5-digit checksum of the template.
 var templateNumber = regexp.MustCompile(`^workspace-[a-z0-9-]+-v(\d{6,})$`)
 

@@ -1,0 +1,21 @@
+{{- include "deckhand.validate" . }}
+# What workspace-gateway makes workspaces from: a template per persona, egress rules and the dashboard's "what's new".
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: workspace-manifests
+  labels:
+    {{- include "deckhand.labels" (dict "root" . "name" "workspace-gateway") | nindent 4 }}
+data:
+  {{- range $persona, $_ := .Values.workspaces.personas }}
+  template-{{ $persona }}.yaml: |
+    {{- include "deckhand.workspaceTemplate" (dict "root" $ "persona" $persona) | nindent 4 }}
+  {{- end }}
+  {{- range $path, $_ := .Files.Glob "files/workspaces/*.yaml" }}
+  {{- $file := base $path }}
+  {{- $off := or (and (contains "bedrock" $file) (not $.Values.bedrock.enabled)) (and (contains "aws" $file) (not $.Values.aws.enabled)) }}
+  {{- if and (ne $file "template.yaml") (not $off) }}
+  {{ $file }}: |
+    {{- include "deckhand.fill" (dict "root" $ "text" ($.Files.Get $path)) | nindent 4 }}
+  {{- end }}
+  {{- end }}

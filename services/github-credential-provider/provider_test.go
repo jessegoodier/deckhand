@@ -81,49 +81,49 @@ func TestFetchSecret(t *testing.T) {
 		return string(r.GetOpaqueBytes()), status.Code(err)
 	}
 	jesse := "spiffe://substrate-actor.local/actor/acme-u-jesse/workspace"
-	if got, c := fetch(jesse, "ate-secret://acme.quark8s.internal/user-token/api"); c != codes.OK || got != "ghu_jesse" {
+	if got, c := fetch(jesse, "ate-secret://acme.deckhand.internal/user-token/api"); c != codes.OK || got != "ghu_jesse" {
 		t.Errorf("api: %q %v", got, c)
 	}
-	got, c := fetch(jesse, "ate-secret://acme.quark8s.internal/user-token/git-basic")
+	got, c := fetch(jesse, "ate-secret://acme.deckhand.internal/user-token/git-basic")
 	dec, _ := base64.StdEncoding.DecodeString(got)
 	if c != codes.OK || string(dec) != "x-access-token:ghu_jesse" {
 		t.Errorf("git-basic: %q %v", dec, c)
 	}
-	if got, c := fetch(jesse, "ate-secret://acme.quark8s.internal/bob/api-key"); c != codes.OK || got != "bob_jesse" {
+	if got, c := fetch(jesse, "ate-secret://acme.deckhand.internal/bob/api-key"); c != codes.OK || got != "bob_jesse" {
 		t.Errorf("bob: %q %v", got, c)
 	}
-	if got, c := fetch(jesse, "ate-secret://acme.quark8s.internal/kiro/api-key"); c != codes.OK || got != "ksk_jesse" {
+	if got, c := fetch(jesse, "ate-secret://acme.deckhand.internal/kiro/api-key"); c != codes.OK || got != "ksk_jesse" {
 		t.Errorf("kiro: %q %v", got, c)
 	}
-	if got, c := fetch(jesse, "ate-secret://acme.quark8s.internal/anthropic/api-key"); c != codes.OK || got != "ant_jesse" {
+	if got, c := fetch(jesse, "ate-secret://acme.deckhand.internal/anthropic/api-key"); c != codes.OK || got != "ant_jesse" {
 		t.Errorf("anthropic: %q %v", got, c)
 	}
-	if got, c := fetch(jesse, "ate-secret://acme.quark8s.internal/openai/api-key"); c != codes.OK || got != "oai_jesse" {
+	if got, c := fetch(jesse, "ate-secret://acme.deckhand.internal/openai/api-key"); c != codes.OK || got != "oai_jesse" {
 		t.Errorf("openai: %q %v", got, c)
 	}
 	cases := []struct {
 		actor, uri string
 		want       codes.Code
 	}{
-		{"spiffe://substrate-actor.local/actor/acme-u-other/workspace", "ate-secret://acme.quark8s.internal/bob/api-key", codes.NotFound},
-		{"spiffe://substrate-actor.local/actor/team-x/workspace", "ate-secret://acme.quark8s.internal/bob/api-key", codes.PermissionDenied},
-		{"spiffe://substrate-actor.local/actor/acme-u-nobody/workspace", "ate-secret://acme.quark8s.internal/kiro/api-key", codes.NotFound},
-		{"spiffe://substrate-actor.local/actor/team-x/workspace", "ate-secret://acme.quark8s.internal/kiro/api-key", codes.PermissionDenied},
-		{"spiffe://substrate-actor.local/actor/acme-u-nobody/workspace", "ate-secret://acme.quark8s.internal/anthropic/api-key", codes.NotFound},
-		{"spiffe://substrate-actor.local/actor/team-x/workspace", "ate-secret://acme.quark8s.internal/anthropic/api-key", codes.PermissionDenied},
-		{"spiffe://substrate-actor.local/actor/acme-u-nobody/workspace", "ate-secret://acme.quark8s.internal/openai/api-key", codes.NotFound},
-		{"spiffe://substrate-actor.local/actor/team-x/workspace", "ate-secret://acme.quark8s.internal/openai/api-key", codes.PermissionDenied},
-		{jesse, "ate-secret://acme.quark8s.internal/kiro/other", codes.NotFound},
-		{"spiffe://cluster.local/ns/agent-system/sa/workspace-gateway", "ate-secret://acme.quark8s.internal/user-token/api", codes.PermissionDenied},
-		{"spiffe://substrate-actor.local/actor/team-x/workspace", "ate-secret://acme.quark8s.internal/user-token/api", codes.PermissionDenied},
-		{"spiffe://substrate-actor.local/actor/acme-u-nobody/workspace", "ate-secret://acme.quark8s.internal/user-token/api", codes.NotFound},
-		{jesse, "ate-secret://acme.quark8s.internal/user/other/api", codes.NotFound},
-		{"spiffe://substrate-actor.local/actor/globex-u-jesse/workspace", "ate-secret://acme.quark8s.internal/user-token/api", codes.PermissionDenied},
-		{jesse, "ate-secret://globex.quark8s.internal/user-token/api", codes.NotFound},
-		{jesse, "ate-secret://acme.quark8s.internal.evil/user-token/api", codes.NotFound},
+		{"spiffe://substrate-actor.local/actor/acme-u-other/workspace", "ate-secret://acme.deckhand.internal/bob/api-key", codes.NotFound},
+		{"spiffe://substrate-actor.local/actor/team-x/workspace", "ate-secret://acme.deckhand.internal/bob/api-key", codes.PermissionDenied},
+		{"spiffe://substrate-actor.local/actor/acme-u-nobody/workspace", "ate-secret://acme.deckhand.internal/kiro/api-key", codes.NotFound},
+		{"spiffe://substrate-actor.local/actor/team-x/workspace", "ate-secret://acme.deckhand.internal/kiro/api-key", codes.PermissionDenied},
+		{"spiffe://substrate-actor.local/actor/acme-u-nobody/workspace", "ate-secret://acme.deckhand.internal/anthropic/api-key", codes.NotFound},
+		{"spiffe://substrate-actor.local/actor/team-x/workspace", "ate-secret://acme.deckhand.internal/anthropic/api-key", codes.PermissionDenied},
+		{"spiffe://substrate-actor.local/actor/acme-u-nobody/workspace", "ate-secret://acme.deckhand.internal/openai/api-key", codes.NotFound},
+		{"spiffe://substrate-actor.local/actor/team-x/workspace", "ate-secret://acme.deckhand.internal/openai/api-key", codes.PermissionDenied},
+		{jesse, "ate-secret://acme.deckhand.internal/kiro/other", codes.NotFound},
+		{"spiffe://cluster.local/ns/agent-system/sa/workspace-gateway", "ate-secret://acme.deckhand.internal/user-token/api", codes.PermissionDenied},
+		{"spiffe://substrate-actor.local/actor/team-x/workspace", "ate-secret://acme.deckhand.internal/user-token/api", codes.PermissionDenied},
+		{"spiffe://substrate-actor.local/actor/acme-u-nobody/workspace", "ate-secret://acme.deckhand.internal/user-token/api", codes.NotFound},
+		{jesse, "ate-secret://acme.deckhand.internal/user/other/api", codes.NotFound},
+		{"spiffe://substrate-actor.local/actor/globex-u-jesse/workspace", "ate-secret://acme.deckhand.internal/user-token/api", codes.PermissionDenied},
+		{jesse, "ate-secret://globex.deckhand.internal/user-token/api", codes.NotFound},
+		{jesse, "ate-secret://acme.deckhand.internal.evil/user-token/api", codes.NotFound},
 		{jesse, "/user-token/api", codes.NotFound},
 		{jesse, "ate-secret://k8s.io/default/ns/s/k", codes.NotFound},
-		{"spiffe://substrate-actor.local/actor/acme-u-broken/workspace", "ate-secret://acme.quark8s.internal/user-token/api", codes.Unavailable},
+		{"spiffe://substrate-actor.local/actor/acme-u-broken/workspace", "ate-secret://acme.deckhand.internal/user-token/api", codes.Unavailable},
 	}
 	for _, tc := range cases {
 		if got, c := fetch(tc.actor, tc.uri); c != tc.want || got != "" {

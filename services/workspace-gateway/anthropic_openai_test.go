@@ -34,7 +34,7 @@ func TestAnthropicEgressPolicyRules(t *testing.T) {
 	}
 	hdrs := r.GetEffects().GetReplaceHeaders()
 	if len(hdrs) != 1 || hdrs[0].Header != "x-api-key" || hdrs[0].Prefix != "" ||
-		hdrs[0].CredentialUri != "ate-secret://acme.quark8s.internal/anthropic/api-key" {
+		hdrs[0].CredentialUri != "ate-secret://acme.deckhand.internal/anthropic/api-key" {
 		t.Fatalf("unexpected anthropic replaceHeaders: %+v", hdrs)
 	}
 }
@@ -59,7 +59,7 @@ func TestOpenAIEgressPolicyRules(t *testing.T) {
 	}
 	hdrs := r.GetEffects().GetReplaceHeaders()
 	if len(hdrs) != 1 || hdrs[0].Header != "Authorization" || hdrs[0].Prefix != "Bearer " ||
-		hdrs[0].CredentialUri != "ate-secret://acme.quark8s.internal/openai/api-key" {
+		hdrs[0].CredentialUri != "ate-secret://acme.deckhand.internal/openai/api-key" {
 		t.Fatalf("unexpected openai replaceHeaders: %+v", hdrs)
 	}
 }

@@ -233,7 +233,7 @@ func TestParsePublicURLs(t *testing.T) {
 	}
 }
 
-// The settings page offers GitHub only when it works, and links this quark8s's own app.
+// The settings page offers GitHub only when it works, and links this deckhand's own app.
 func TestSettingsGitHubSection(t *testing.T) {
 	g, _, _ := githubGateway(t, onOrg, false)
 	// The install link lives on the admin-only Advanced page, not the settings page.
@@ -262,7 +262,7 @@ func TestSettingsGitHubSection(t *testing.T) {
 		t.Fatalf("no slug, advanced page: %s", b)
 	}
 	g.github = nil
-	if b := page(); strings.Contains(b, connect) || strings.Contains(b, "/installations/new") || !strings.Contains(b, "set up on this quark8s") {
+	if b := page(); strings.Contains(b, connect) || strings.Contains(b, "/installations/new") || !strings.Contains(b, "set up on this deckhand") {
 		t.Fatalf("GitHub off: %s", b)
 	}
 }

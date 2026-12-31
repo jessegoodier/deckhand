@@ -33,7 +33,7 @@ concurrency:
 jobs:
   go:
     name: Go (${{ matrix.service }})
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -90,7 +90,7 @@ jobs:
 
   python:
     name: Python and pre-commit
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 10
     steps:
       - name: Check out repository
@@ -120,7 +120,7 @@ jobs:
 
   terraform:
     name: Terraform
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 10
     env:
       TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform-plugin-cache
@@ -142,16 +142,16 @@ jobs:
           key: terraform-providers-${{ hashFiles('infra/terraform/**/.terraform.lock.hcl') }}
       - name: Check terraform fmt
         run: terraform fmt -check -recursive -diff infra/terraform
-      - name: Validate and test the eks-quark8s-1 environment
+      - name: Validate and test the eks-deckhand-1 environment
         run: |
           mkdir -p "$TF_PLUGIN_CACHE_DIR"
-          terraform -chdir=infra/terraform/envs/eks-quark8s-1 init -backend=false -input=false
-          terraform -chdir=infra/terraform/envs/eks-quark8s-1 validate
-          terraform -chdir=infra/terraform/envs/eks-quark8s-1 test
+          terraform -chdir=infra/terraform/envs/eks-deckhand-1 init -backend=false -input=false
+          terraform -chdir=infra/terraform/envs/eks-deckhand-1 validate
+          terraform -chdir=infra/terraform/envs/eks-deckhand-1 test
 
   kubernetes:
     name: Kubernetes manifests
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 5
     steps:
       - name: Check out repository
@@ -173,7 +173,7 @@ jobs:
         env:
           HELM_VERSION: "4.3.3"
         run: .github/scripts/install-helm.sh
-      # k8s/substrate/overlay is copied into the upstream checkout by slipway_platform.py, so it can't render alone.
+      # k8s/substrate/overlay is copied into the upstream checkout by deckhand_platform.py, so it can't render alone.
       - name: Render and validate every kustomization
         run: |
           for dir in k8s/platform/*/ website/; do
@@ -191,7 +191,7 @@ jobs:
   # The workspace images under images/ are multi-GB and stay in ci-workspace-image-build.
   containers:
     name: Container (${{ matrix.service }})
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -226,7 +226,7 @@ jobs:
 
   lint:
     name: Containerfiles, workflows, shell
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 5
     steps:
       - name: Check out repository

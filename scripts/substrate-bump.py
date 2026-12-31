@@ -59,7 +59,7 @@ GVISOR_URL = re.compile(r"gs://gvisor/releases/release/(\d+\.\d+)/(x86_64|aarch6
 
 
 def get(url: str, headers: dict | None = None) -> bytes:
-    headers = {"User-Agent": "quark8s-substrate-bump", **(headers or {})}
+    headers = {"User-Agent": "deckhand-substrate-bump", **(headers or {})}
     if url.startswith("https://api.github.com/") and (token := os.environ.get("GITHUB_TOKEN")):
         headers["Authorization"] = f"Bearer {token}"
     with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:

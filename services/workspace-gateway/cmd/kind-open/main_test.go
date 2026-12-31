@@ -19,7 +19,7 @@ func TestBrowserPage(t *testing.T) {
 		{"GET", "/", "text/html", "", "", true},
 		{"GET", "/deckhand/settings", "text/html", "empty", "", false},
 		{"GET", "/deckhand/dashboard", "application/json", "", "", false},
-		{"GET", "/quark8s/healthz", "text/html", "", "", false},
+		{"GET", "/deckhand/healthz", "text/html", "", "", false},
 		{"GET", "/github/callback", "text/html", "", "", false},
 		{"GET", "/deckhand/github/connect", "text/html", "", "", false},
 		{"GET", "/", "text/html", "", "websocket", false},

@@ -5,7 +5,7 @@ Every option installs the same charts and the same Substrate release. They diffe
 | | Any cluster, such as on-prem | AWS (`infra/terraform`) | Local kind |
 | --- | --- | --- | --- |
 | Kubernetes | Yours, 1.37 or later | EKS on EC2, private API reached through an SSM tunnel | kind on Docker, with Colima on macOS |
-| Teams | `platform.yaml` | `teams` in your tfvars | `QUARK8S_TEAMS` in `.env` |
+| Teams | `platform.yaml` | `teams` in your tfvars | `DECKHAND_TEAMS` in `.env` |
 | Browser access | Your Gateway or Ingress controller | Network Load Balancer, Route 53, ACM and Envoy Gateway | Port-forward to localhost |
 | Sign-in | Each team's OIDC issuer | Each team's OIDC issuer | `dev-sso` signs everyone in as one identity |
 | Substrate's database | PostgreSQL in the cluster | RDS, or PostgreSQL in the cluster | PostgreSQL in the cluster |

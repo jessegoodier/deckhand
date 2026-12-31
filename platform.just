@@ -1,14 +1,14 @@
-# slipway on any Kubernetes cluster that meets `just preflight` (docs/install.md). Imported by the root justfile.
-# platform.yaml describes the cluster and lists the teams; teams/<team>.yaml has a team's values for charts/slipway, and
-# teams/<team>-bedrock.yaml and teams/<team>-aws.yaml, if there are any, for charts/slipway-bedrock and charts/slipway-aws.
+# deckhand on any Kubernetes cluster that meets `just preflight` (docs/install.md). Imported by the root justfile.
+# platform.yaml describes the cluster and lists the teams; teams/<team>.yaml has a team's values for charts/deckhand, and
+# teams/<team>-bedrock.yaml and teams/<team>-aws.yaml, if there are any, for charts/deckhand-bedrock and charts/deckhand-aws.
 # Git ignores all of them. On EKS from
 # infra/terraform, `just aws-config` writes platform.yaml and the *.aws.yaml files next to yours.
 
 # Another file: PLATFORM=other.yaml just ...
 export PLATFORM := env("PLATFORM", "platform.yaml")
-_platform := "scripts/slipway_platform.py -f " + quote(PLATFORM)
+_platform := "scripts/deckhand_platform.py -f " + quote(PLATFORM)
 
-# Check that the cluster can run Substrate and slipway. `just preflight --network` also tests NetworkPolicy with two pods.
+# Check that the cluster can run Substrate and deckhand. `just preflight --network` also tests NetworkPolicy with two pods.
 preflight *args:
     {{_platform}} preflight {{args}}
 
@@ -50,15 +50,15 @@ team-deploy team *args:
         local release=$1 chart=$2 name=$3 f files=(); shift 3
         for f in "teams/$name.aws.yaml" "teams/$name.yaml"; do [ ! -f "$f" ] || files+=(-f "$f"); done
         [ ${#files[@]} -gt 0 ] || return 1
-        helm --kube-context "$context" upgrade --install "$release" "$chart" -n slipway-{{team}} "${files[@]}" --wait --timeout 10m "$@"
+        helm --kube-context "$context" upgrade --install "$release" "$chart" -n deckhand-{{team}} "${files[@]}" --wait --timeout 10m "$@"
     }
     [ -f teams/{{team}}.yaml ] || { echo "write teams/{{team}}.yaml first: docs/install.md" >&2; exit 1; }
-    deploy slipway charts/slipway {{team}} {{args}}
+    deploy deckhand charts/deckhand {{team}} {{args}}
     if [ -f teams/{{team}}-bedrock.yaml ] || [ -f teams/{{team}}-bedrock.aws.yaml ]; then
-        deploy slipway-bedrock charts/slipway-bedrock {{team}}-bedrock
+        deploy deckhand-bedrock charts/deckhand-bedrock {{team}}-bedrock
     fi
     if [ -f teams/{{team}}-aws.yaml ]; then
-        deploy slipway-aws charts/slipway-aws {{team}}-aws
+        deploy deckhand-aws charts/deckhand-aws {{team}}-aws
     fi
 
 # Install or upgrade every team that has values and an OIDC client, and say what the others need.
@@ -69,7 +69,7 @@ teams-deploy:
     for team in $({{_platform}} show teams); do
         if [ ! -f "teams/$team.yaml" ]; then
             echo "$team: not deployed. Write teams/$team.yaml (docs/install.md), then: just team-secrets $team ... && just team-deploy $team" >&2
-        elif ! kubectl --context "$context" -n "slipway-$team" get secret slipway-oidc >/dev/null 2>&1; then
+        elif ! kubectl --context "$context" -n "deckhand-$team" get secret deckhand-oidc >/dev/null 2>&1; then
             echo "$team: not deployed. It needs its Secrets: just team-secrets $team --oidc-client-id <id> --oidc-client-secret-file <file>" >&2
         else
             just team-secrets "$team"
@@ -79,13 +79,13 @@ teams-deploy:
 
 # Move a team's workspaces to the images its release deploys. Files are kept; anything running in them stops.
 team-migrate team:
-    kubectl --context "$({{_platform}} show context)" -n slipway-{{team}} exec deployment/workspace-gateway -- /workspace-gateway migrate
+    kubectl --context "$({{_platform}} show context)" -n deckhand-{{team}} exec deployment/workspace-gateway -- /workspace-gateway migrate
 
 # What turning on oidc.enforceIdToken would have refused, and how old forwarded tokens got (docs/id-token-enforcement.md).
 team-id-token-report team since="24h":
     #!/usr/bin/env bash
     set -euo pipefail
-    kc="kubectl --context $({{_platform}} show context) -n slipway-{{team}}"
+    kc="kubectl --context $({{_platform}} show context) -n deckhand-{{team}}"
     gw=$($kc logs -l app=workspace-gateway --since={{since}} --tail=-1 --max-log-requests=10)
     op=$($kc logs -l app=oauth2-proxy --since={{since}} --tail=-1 --max-log-requests=10)
     # Go durations (1h2m3.5s, -4m0s) in seconds.
@@ -127,7 +127,7 @@ charts-test:
 # Two teams on the local cluster: both work, and neither reaches the other (scripts/two_team_test.py). Makes the cluster.
 [doc("End-to-end test of two teams on kind, with NetworkPolicy probes.")]
 kind-test:
-    QUARK8S_TEAMS=acme,globex QUARK8S_SSH=vpn QUARK8S_SSH_HOST=127.0.0.1 scripts/kind.py up --email jane@example.org --groups quark8s_users,quark8s_admins
+    DECKHAND_TEAMS=acme,globex DECKHAND_SSH=vpn DECKHAND_SSH_HOST=127.0.0.1 scripts/kind.py up --email jane@example.org --groups deckhand_users,deckhand_admins
     scripts/two_team_test.py
     scripts/netpol-probe.py --context {{quote(kind_context)}}
 

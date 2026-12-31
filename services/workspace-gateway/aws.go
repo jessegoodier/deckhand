@@ -1,6 +1,6 @@
 package main
 
-// AWS access from workspaces: /deckhand/settings/aws, with the slipway-aws add-on (WORKSPACE_AWS_ENABLED) and for the SSO
+// AWS access from workspaces: /deckhand/settings/aws, with the deckhand-aws add-on (WORKSPACE_AWS_ENABLED) and for the SSO
 // groups in WORKSPACE_AWS_GROUPS. Being an admin is not enough.
 //
 // The user signs in to AWS here (IAM Identity Center, `aws login`, an IAM key), makes named profiles, and turns each on
@@ -674,7 +674,7 @@ const awsEnds = `<div class="field"><label for="ends">Sign out after</label><sel
 <option value="0">When AWS ends it</option><option value="28800">8 hours</option><option value="86400">24 hours</option>
 <option value="604800">7 days</option><option value="2592000">30 days</option></select></div>`
 
-var awsPage = template.Must(template.New("aws").Parse(pageHead + `<title>AWS · quark8s</title>
+var awsPage = template.Must(template.New("aws").Parse(pageHead + `<title>AWS · deckhand</title>
 <style>` + wsTableCSS + `
 .box h3{margin:0 0 8px;font-size:14px}.pill.reauth{color:var(--attention)}.pill.write{color:var(--attention)}.pill.read{color:var(--success)}
 .box label.check+label.check{margin-top:4px}.wrapany{overflow-wrap:anywhere}
@@ -706,7 +706,7 @@ var awsPage = template.Must(template.New("aws").Parse(pageHead + `<title>AWS · 
 <section>
 <h2>Approve it at AWS</h2>
 <div class="box">
-<p>Open AWS, check that it shows this code, and approve <b>quark8s</b>:</p>
+<p>Open AWS, check that it shows this code, and approve <b>deckhand</b>:</p>
 <p class="mono" style="font-size:24px;margin:8px 0 16px">{{.Code}}</p>
 <div class="row"><a class="btn primary" href="{{.URL}}" target="_blank" rel="noopener noreferrer" aria-label="Open AWS (opens in a new tab)">Open AWS <span aria-hidden="true">↗</span></a>
 <form class="inline" id="approve" method="post" action="` + awsPath + `/approve"><input type="hidden" name="connection" value="{{.Pending}}">
@@ -743,7 +743,7 @@ setTimeout(ask,4000)};setTimeout(ask,4000);
 {{if .Accounts}}<form method="get" action="` + awsPath + `/profile"><input type="hidden" name="connection" value="{{.Connection.ID}}">
 <div class="field"><label for="acct">Account</label><select id="acct" name="account" required>{{range .Accounts}}<option value="{{.ID}}">{{.Name}} ({{.ID}})</option>{{end}}</select></div>
 <button class="btn primary">Continue</button> <a class="btn" href="` + awsPath + `">Cancel</a></form>
-{{else}}<p>This sign-in reaches no account that quark8s may use. Ask an admin.</p><a class="btn" href="` + awsPath + `">Back</a>{{end}}
+{{else}}<p>This sign-in reaches no account that deckhand may use. Ask an admin.</p><a class="btn" href="` + awsPath + `">Back</a>{{end}}
 {{else}}<form method="post" action="` + awsPath + `/profile" autocomplete="off"><input type="hidden" name="connection" value="{{.Connection.ID}}">
 {{if eq .Connection.Kind "sso"}}<input type="hidden" name="account" value="{{.Account}}"><input type="hidden" name="access" value="read">
 <div class="field"><label for="role">Permission set in {{.Account}}</label><select id="role" name="role" required>{{range .Roles}}<option value="{{.Name}}"{{if eq .Access "read"}} selected{{end}}>{{.Name}}{{if eq .Access "read"}} (read-only){{end}}</option>{{end}}</select></div>
@@ -765,7 +765,7 @@ They are renewed when used. This is how long they work after you turn the profil
 
 {{else}}
 <p class="desc">Use the <code>aws</code> command line and AWS SDKs in your workspaces. You sign in here; workspaces only get temporary credentials,
-for the profiles you turn on. They stop when you have not opened quark8s for a day.</p>
+for the profiles you turn on. They stop when you have not opened deckhand for a day.</p>
 
 <section id="sign-ins">
 <h2>Sign-ins</h2>

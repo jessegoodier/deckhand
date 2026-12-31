@@ -467,7 +467,7 @@ func TestOnboardCreateAndPair(t *testing.T) {
 	if w := onboardReq(g, http.MethodPost, "/deckhand/pair-desktop", email, "https://t4.example"); w.Code != http.StatusForbidden {
 		t.Fatalf("pair-desktop without an app host: %d", w.Code)
 	}
-	g.appHost = "ws.t4-stage.quark8s.example.com"
+	g.appHost = "ws.t4-stage.deckhand.example.com"
 	if w := onboardReq(g, http.MethodGet, advancedPath, email, ""); !strings.Contains(w.Body.String(), "Get a pairing code") {
 		t.Fatalf("no desktop button: %s", w.Body)
 	}
@@ -768,7 +768,7 @@ func TestProvisionVariants(t *testing.T) {
 				}
 				bedrock := false
 				for _, r := range fc.pol.GetRules() {
-					bedrock = bedrock || slices.Contains(r.GetHttp().GetHostnames(), "bedrock-proxy.slipway-acme.svc.cluster.local")
+					bedrock = bedrock || slices.Contains(r.GetHttp().GetHostnames(), "bedrock-proxy.deckhand-acme.svc.cluster.local")
 				}
 				env := false
 				active := "quark"
@@ -779,7 +779,7 @@ func TestProvisionVariants(t *testing.T) {
 					env = env || e.GetName() == "CLAUDE_CODE_USE_BEDROCK"
 				}
 				path := fc.tmpl.Containers[0].GetWakeupProbe().GetHttpGet().GetPath()
-				if (path == "/quark8s/ready") != (ui == "paperclip") {
+				if (path == "/deckhand/ready") != (ui == "paperclip") {
 					t.Fatalf("%s wakeup probe: %q", ui, path)
 				}
 				if active != ui {
@@ -795,7 +795,7 @@ func TestProvisionVariants(t *testing.T) {
 
 func TestTeams(t *testing.T) {
 	ps := &personaSet{names: []string{"base", "claude", "engineering"}, def: "base"}
-	tm, err := parseTeams(" quark8s_admins=claude, kc_eng=engineering ,", ps)
+	tm, err := parseTeams(" deckhand_admins=claude, kc_eng=engineering ,", ps)
 	if err != nil || len(tm) != 2 {
 		t.Fatalf("parseTeams: %v %v", tm, err)
 	}
@@ -811,9 +811,9 @@ func TestTeams(t *testing.T) {
 		{nil, "base"},
 		{[]string{"other"}, "base"},
 		{[]string{"kc_eng"}, "engineering"},
-		{[]string{"kc_eng,quark8s_admins"}, "claude"}, // list order wins, not header order
+		{[]string{"kc_eng,deckhand_admins"}, "claude"}, // list order wins, not header order
 		{[]string{"x", " kc_eng"}, "engineering"},
-		{[]string{"quark8s_admins_x"}, "base"},
+		{[]string{"deckhand_admins_x"}, "base"},
 	}
 	for _, c := range cases {
 		if got := tm.pick(c.headers, "base"); got != c.want {
@@ -823,12 +823,12 @@ func TestTeams(t *testing.T) {
 	if got := groupList([]string{"zz, kc_eng", "", "aa,zz"}); got != "aa,kc_eng,zz" {
 		t.Errorf("groupList %q", got)
 	}
-	if got := tm.teamGroups("aa,quark8s_admins,kc_eng"); len(got) != 2 || got[0] != "quark8s_admins" || got[1] != "kc_eng" {
+	if got := tm.teamGroups("aa,deckhand_admins,kc_eng"); len(got) != 2 || got[0] != "deckhand_admins" || got[1] != "kc_eng" {
 		t.Errorf("teamGroups %q", got)
 	}
 }
 
-// The settings page records the user's quark8s_* SSO groups when they change; no header leaves them alone.
+// The settings page records the user's deckhand_* SSO groups when they change; no header leaves them alone.
 func TestNoteGroups(t *testing.T) {
 	reg := newMemRegistry(map[string]string{"jane@example.org": "jane"})
 	g := newGateway("X-Forwarded-Email", reg, &fakeProv{}, 8080, nil)
@@ -850,13 +850,13 @@ func TestNoteGroups(t *testing.T) {
 		}
 		return ""
 	}
-	get("kc_eng, quark8s_admins, quark8s_users")
-	if got := groups(); got != "quark8s_admins,quark8s_users" {
+	get("kc_eng, deckhand_admins, deckhand_users")
+	if got := groups(); got != "deckhand_admins,deckhand_users" {
 		t.Fatalf("groups %q", got)
 	}
 	get("")
 	time.Sleep(50 * time.Millisecond)
-	if got := groups(); got != "quark8s_admins,quark8s_users" {
+	if got := groups(); got != "deckhand_admins,deckhand_users" {
 		t.Errorf("no header changed groups to %q", got)
 	}
 }
@@ -867,7 +867,7 @@ func TestPersonaChoice(t *testing.T) {
 		r := httptest.NewRequest(http.MethodPost, "/deckhand/create", strings.NewReader(url.Values{"orchestrator": {"quark"}, "persona": {persona}}.Encode()))
 		r.Host = "t4.example"
 		r.Header.Set("X-Forwarded-Email", email)
-		r.Header.Set("X-Forwarded-Groups", "everyone,quark8s_admins")
+		r.Header.Set("X-Forwarded-Groups", "everyone,deckhand_admins")
 		r.Header.Set("Origin", origin)
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		w := httptest.NewRecorder()
@@ -882,8 +882,8 @@ func TestPersonaChoice(t *testing.T) {
 		return g, reg, prov
 	}
 
-	// An admin (quark8s_admins is in ADMIN_GROUPS): the form offers the personas and the pick is used.
-	g, reg, prov := newG("quark8s_admins")
+	// An admin (deckhand_admins is in ADMIN_GROUPS): the form offers the personas and the pick is used.
+	g, reg, prov := newG("deckhand_admins")
 	if w := onboardReq(g, http.MethodGet, setupPath, email, ""); !strings.Contains(w.Body.String(), `value="backend-dev"`) ||
 		!strings.Contains(w.Body.String(), `<option value="base" selected>base</option>`) ||
 		strings.Contains(w.Body.String(), `value="sre"`) {
@@ -898,7 +898,7 @@ func TestPersonaChoice(t *testing.T) {
 	}
 
 	// Unknown persona: nothing is claimed.
-	g, reg, _ = newG("quark8s_admins")
+	g, reg, _ = newG("deckhand_admins")
 	if w := post(g, email, "../etc"); !strings.Contains(w.Body.String(), "Unknown persona.") || len(reg.ws) != 0 {
 		t.Fatalf("unknown persona: %d %s", w.Code, w.Body)
 	}
@@ -922,7 +922,7 @@ func TestPersonaChoice(t *testing.T) {
 	if reg.ws[email].Persona != "base" || prov.personas[0] != "base" {
 		t.Fatalf("persona %q, provisioned %v", reg.ws[email].Persona, prov.personas)
 	}
-	if !g.admins.member([]string{"x, other_admins"}) || g.admins.member([]string{"everyone,quark8s_admins"}) {
+	if !g.admins.member([]string{"x, other_admins"}) || g.admins.member([]string{"everyone,deckhand_admins"}) {
 		t.Fatal("admin list")
 	}
 
@@ -1068,27 +1068,27 @@ func TestRefreshHostLabelPushesChanges(t *testing.T) {
 }
 
 func TestAdminGroupsMember(t *testing.T) {
-	a := parseAdminGroups(" quark8s_admins, ops_oncall ,")
+	a := parseAdminGroups(" deckhand_admins, ops_oncall ,")
 	for _, c := range []struct {
 		headers []string
 		want    bool
 	}{
-		{nil, false},                                        // no groups header: fail closed
-		{[]string{""}, false},                               // empty header
-		{[]string{"quark8s_users"}, false},                  // signed in, but not an admin
-		{[]string{"quark8s_admins_old"}, false},             // prefix of another group is not membership
-		{[]string{"x_quark8s_admins"}, false},               // nor is a suffix
-		{[]string{"Quark8s_Admins"}, false},                 // group_claim names are exact
-		{[]string{"quark8s_admins"}, true},                  // member
-		{[]string{"ops_oncall"}, true},                      // any listed group counts
-		{[]string{"a, quark8s_admins ,b"}, true},            // in a comma list, padded
-		{[]string{"quark8s_users", "quark8s_admins"}, true}, // in a second header value
+		{nil, false},                                          // no groups header: fail closed
+		{[]string{""}, false},                                 // empty header
+		{[]string{"deckhand_users"}, false},                   // signed in, but not an admin
+		{[]string{"deckhand_admins_old"}, false},              // prefix of another group is not membership
+		{[]string{"x_deckhand_admins"}, false},                // nor is a suffix
+		{[]string{"deckhand_Admins"}, false},                  // group_claim names are exact
+		{[]string{"deckhand_admins"}, true},                   // member
+		{[]string{"ops_oncall"}, true},                        // any listed group counts
+		{[]string{"a, deckhand_admins ,b"}, true},             // in a comma list, padded
+		{[]string{"deckhand_users", "deckhand_admins"}, true}, // in a second header value
 	} {
 		if got := a.member(c.headers); got != c.want {
 			t.Errorf("member(%q) = %v, want %v", c.headers, got, c.want)
 		}
 	}
-	if parseAdminGroups("").member([]string{"quark8s_admins"}) || parseAdminGroups(" , ").member([]string{""}) {
+	if parseAdminGroups("").member([]string{"deckhand_admins"}) || parseAdminGroups(" , ").member([]string{""}) {
 		t.Error("no admin groups configured must mean no admins")
 	}
 }
@@ -1102,7 +1102,7 @@ func TestAdvancedSettingsGate(t *testing.T) {
 		r := httptest.NewRequest(method, path, nil)
 		r.Host = "t4.example"
 		r.Header.Set("X-Forwarded-Email", email)
-		r.Header.Set("X-Forwarded-Groups", "quark8s_users")
+		r.Header.Set("X-Forwarded-Groups", "deckhand_users")
 		r.Header.Set("Origin", "https://t4.example")
 		r.AddCookie(&http.Cookie{Name: noticeCookie, Value: noticeVersion})
 		w := httptest.NewRecorder()
@@ -1190,7 +1190,7 @@ func TestSettingsSteps(t *testing.T) {
 	}
 }
 
-// A settings visit without a workspace records the visitor and their quark8s_* groups for the Groups page, once per hour per
+// A settings visit without a workspace records the visitor and their deckhand_* groups for the Groups page, once per hour per
 // replica; a user with a workspace is recorded on USER# instead (TestNoteGroups).
 func TestNoteVisitor(t *testing.T) {
 	reg := newMemRegistry(map[string]string{"jane@example.org": "jane"})
@@ -1207,15 +1207,15 @@ func TestNoteVisitor(t *testing.T) {
 		}
 		return "", false
 	}
-	onboardReqGroups(g, http.MethodGet, settingsPath, "new@example.org", "", "quark8s_users, aaa")
-	if v, ok := visitor("new@example.org"); !ok || v != "quark8s_users" {
+	onboardReqGroups(g, http.MethodGet, settingsPath, "new@example.org", "", "deckhand_users, aaa")
+	if v, ok := visitor("new@example.org"); !ok || v != "deckhand_users" {
 		t.Fatalf("visitor %q %v", v, ok)
 	}
 	reg.mu.Lock()
 	delete(reg.visitors, "new@example.org")
 	reg.mu.Unlock()
-	onboardReqGroups(g, http.MethodGet, settingsPath, "new@example.org", "", "quark8s_users")
-	onboardReqGroups(g, http.MethodGet, settingsPath, "jane@example.org", "", "quark8s_users")
+	onboardReqGroups(g, http.MethodGet, settingsPath, "new@example.org", "", "deckhand_users")
+	onboardReqGroups(g, http.MethodGet, settingsPath, "jane@example.org", "", "deckhand_users")
 	time.Sleep(50 * time.Millisecond)
 	reg.mu.Lock()
 	defer reg.mu.Unlock()
@@ -1244,7 +1244,7 @@ func TestValidWorkspaceName(t *testing.T) {
 		"team-eng": true, "be2": true, "a1": true,
 		"a": false, "2fast": false, "-x": false, "x-": false, "Upper": false, "has_underscore": false, "dot.ted": false,
 		"xn--punycode": false, "a--b": false, strings.Repeat("a", 31): false, strings.Repeat("a", 30): true,
-		"workspace": false, "ws": false, "vpn": false, "t4-stage": false, // quark8s's own hosts and the main actor
+		"workspace": false, "ws": false, "vpn": false, "t4-stage": false, // deckhand's own hosts and the main actor
 	} {
 		if got := validWorkspaceName(name); got != want {
 			t.Errorf("validWorkspaceName(%q) = %v, want %v", name, got, want)
@@ -1276,16 +1276,16 @@ func TestExtraWorkspaces(t *testing.T) {
 		return w
 	}
 	create := url.Values{"orchestrator": {"quark"}, "name": {"kc-eng"}, "persona": {"engineering"}}
-	if w := post(email, "/deckhand/workspaces", "quark8s_users", create); w.Code != http.StatusForbidden {
+	if w := post(email, "/deckhand/workspaces", "deckhand_users", create); w.Code != http.StatusForbidden {
 		t.Fatalf("non-admin create: %d", w.Code)
 	}
 	for _, bad := range []url.Values{{"name": {"ws"}, "persona": {"base"}}, {"name": {"Bad_Name"}, "persona": {"base"}},
 		{"name": {"ok-name"}, "persona": {"../etc"}}} {
-		if w := post(email, "/deckhand/workspaces", "quark8s_admins", bad); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `class="flash err"`) {
+		if w := post(email, "/deckhand/workspaces", "deckhand_admins", bad); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `class="flash err"`) {
 			t.Errorf("bad create %v: %d", bad, w.Code)
 		}
 	}
-	if w := post(email, "/deckhand/workspaces", "quark8s_admins", create); w.Code != http.StatusSeeOther {
+	if w := post(email, "/deckhand/workspaces", "deckhand_admins", create); w.Code != http.StatusSeeOther {
 		t.Fatalf("create: %d %s", w.Code, w.Body)
 	}
 	<-prov.provDone
@@ -1301,7 +1301,7 @@ func TestExtraWorkspaces(t *testing.T) {
 		t.Errorf("provisioned %v %v, git %v", prov.provision, prov.personas, prov.git)
 	}
 	prov.mu.Unlock()
-	if w := post("joe@example.org", "/deckhand/workspaces", "quark8s_admins", create); !strings.Contains(w.Body.String(), "is taken") {
+	if w := post("joe@example.org", "/deckhand/workspaces", "deckhand_admins", create); !strings.Contains(w.Body.String(), "is taken") {
 		t.Errorf("another user took the name: %s", w.Body)
 	}
 	b := onboardReq(g, http.MethodGet, settingsPath, email, "").Body.String()
@@ -1317,17 +1317,17 @@ func TestExtraWorkspaces(t *testing.T) {
 	}
 	testSwitchToExtra(t, g, post)
 	// Only the owner can delete it: joe's request looks up WS#joe#kc-eng, which doesn't exist.
-	if w := post("joe@example.org", "/deckhand/workspaces/delete", "quark8s_admins", url.Values{"name": {"kc-eng"}}); !strings.Contains(w.Body.String(), "No such workspace") {
+	if w := post("joe@example.org", "/deckhand/workspaces/delete", "deckhand_admins", url.Values{"name": {"kc-eng"}}); !strings.Contains(w.Body.String(), "No such workspace") {
 		t.Errorf("other user's delete: %s", w.Body)
 	}
-	if w := post(email, "/deckhand/workspaces/delete", "quark8s_admins", url.Values{"name": {"kc-eng"}}); !strings.Contains(w.Body.String(), "Deleted kc-eng") ||
+	if w := post(email, "/deckhand/workspaces/delete", "deckhand_admins", url.Values{"name": {"kc-eng"}}); !strings.Contains(w.Body.String(), "Deleted kc-eng") ||
 		!strings.Contains(w.Body.String(), "<h1>Settings</h1>") || strings.Contains(w.Body.String(), "<b class=\"nw\">kc-eng</b>") {
 		t.Fatalf("delete (renders the settings table without it): %s", w.Body)
 	}
 	if len(prov.deleted) != 1 || prov.deleted[0] != ref {
 		t.Errorf("deleted %v", prov.deleted)
 	}
-	if w := post("joe@example.org", "/deckhand/workspaces", "quark8s_admins", create); w.Code != http.StatusSeeOther {
+	if w := post("joe@example.org", "/deckhand/workspaces", "deckhand_admins", create); w.Code != http.StatusSeeOther {
 		t.Errorf("name not freed: %d %s", w.Code, w.Body)
 	}
 	<-prov.provDone
@@ -1368,32 +1368,32 @@ func testSwitchToExtra(t *testing.T, g *gateway, post func(email, path, groups s
 		return false
 	}
 
-	w := post(email, "/deckhand/workspaces/open", "quark8s_admins", url.Values{"name": {"kc-eng"}})
+	w := post(email, "/deckhand/workspaces/open", "deckhand_admins", url.Values{"name": {"kc-eng"}})
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/" ||
 		!strings.Contains(w.Header().Get("Set-Cookie"), extraCookie+"=kc-eng") {
 		t.Fatalf("open: %d %v", w.Code, w.Header())
 	}
 	sw := &http.Cookie{Name: extraCookie, Value: "kc-eng"}
 	other := &http.Cookie{Name: "quark_pref", Value: "s"}
-	if get("quark8s_admins", sw, other); got != (actorRef{"acme-u-jane-doe", "kc-eng"}) || strings.Contains(gotCookie, extraCookie) ||
+	if get("deckhand_admins", sw, other); got != (actorRef{"acme-u-jane-doe", "kc-eng"}) || strings.Contains(gotCookie, extraCookie) ||
 		!strings.Contains(gotCookie, "quark_pref=s") {
 		t.Errorf("switched request went to %v with cookies %q", got, gotCookie)
 	}
-	if get("quark8s_admins", other); got != (actorRef{"acme-u-jane-doe", "workspace"}) {
+	if get("deckhand_admins", other); got != (actorRef{"acme-u-jane-doe", "workspace"}) {
 		t.Errorf("unswitched request went to %v", got)
 	}
 	for name, w := range map[string]*httptest.ResponseRecorder{
-		"non-admin":    get("quark8s_users", sw),
-		"unknown name": get("quark8s_admins", &http.Cookie{Name: extraCookie, Value: "nope"}),
+		"non-admin":    get("deckhand_users", sw),
+		"unknown name": get("deckhand_admins", &http.Cookie{Name: extraCookie, Value: "nope"}),
 	} {
 		if w.Code != http.StatusSeeOther || w.Header().Get("Location") != settingsPath || !cleared(w) || got != (actorRef{}) {
 			t.Errorf("%s: %d %v proxied to %v", name, w.Code, w.Header(), got)
 		}
 	}
-	if w := post(email, "/deckhand/workspaces/open", "quark8s_admins", url.Values{"name": {""}}); w.Code != http.StatusSeeOther || !cleared(w) {
+	if w := post(email, "/deckhand/workspaces/open", "deckhand_admins", url.Values{"name": {""}}); w.Code != http.StatusSeeOther || !cleared(w) {
 		t.Errorf("back to main: %d %v", w.Code, w.Header())
 	}
-	if w := post(email, "/deckhand/workspaces/open", "quark8s_users", url.Values{"name": {"kc-eng"}}); w.Code != http.StatusForbidden {
+	if w := post(email, "/deckhand/workspaces/open", "deckhand_users", url.Values{"name": {"kc-eng"}}); w.Code != http.StatusForbidden {
 		t.Errorf("non-admin open: %d", w.Code)
 	}
 }

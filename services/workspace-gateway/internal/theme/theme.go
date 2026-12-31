@@ -81,9 +81,9 @@ const Head = `<!doctype html>
 <meta name="color-scheme" content="dark">` + pageCSS
 
 const Bar = `</head><body>
-<header class="top"><a class="brand" href="` + DashboardPath + `">` + Logo + `quark8s</a>
-<nav class="topnav" aria-label="quark8s"><a href="` + DashboardPath + `">Dashboard</a><a href="` + SettingsPath + `">Settings</a></nav></header>
+<header class="top"><a class="brand" href="` + DashboardPath + `">` + Logo + `deckhand</a>
+<nav class="topnav" aria-label="deckhand"><a href="` + DashboardPath + `">Dashboard</a><a href="` + SettingsPath + `">Settings</a></nav></header>
 <main class="wrap">`
 
-const End = `</main><footer><a href="` + DashboardPath + `">quark8s</a></footer></body></html>
+const End = `</main><footer><a href="` + DashboardPath + `">deckhand</a></footer></body></html>
 `

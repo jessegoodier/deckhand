@@ -88,7 +88,7 @@ func (a *awsAPI) keySession(ctx context.Context, region string, key awsCreds, d 
 
 // limitedKeySession is temporary credentials for an IAM user, held to a session policy.
 func (a *awsAPI) limitedKeySession(ctx context.Context, region string, key awsCreds, partition, user, access string, d time.Duration) (awsCreds, error) {
-	name := "quark8s-" + user
+	name := "deckhand-" + user
 	inline, managed := sessionPolicy(access)
 	out, err := a.sts(region, key).GetFederationToken(ctx, &sts.GetFederationTokenInput{Name: aws.String(strings.TrimRight(name[:min(len(name), 32)], "-")),
 		DurationSeconds: seconds(d), Policy: &inline, PolicyArns: policyARNs(partition, managed)})
@@ -107,7 +107,7 @@ var roleTTLs = []time.Duration{8 * time.Hour, 4 * time.Hour, 2 * time.Hour, time
 // assume is temporary credentials for a role, held to a session policy.
 func (a *awsAPI) assume(ctx context.Context, region string, c awsCreds, role, user, access string, d time.Duration) (awsCreds, error) {
 	inline, managed := sessionPolicy(access)
-	name := "quark8s-" + user
+	name := "deckhand-" + user
 	client := a.sts(region, c)
 	for {
 		out, err := client.AssumeRole(ctx, &sts.AssumeRoleInput{RoleArn: &role, RoleSessionName: aws.String(name[:min(len(name), 64)]),
@@ -172,7 +172,7 @@ type deviceLogin struct {
 
 func (a *awsAPI) startSSO(ctx context.Context, region, start string) (secret, deviceLogin, error) {
 	c := a.oidc(region)
-	reg, err := c.RegisterClient(ctx, &ssooidc.RegisterClientInput{ClientName: aws.String("quark8s"), ClientType: aws.String("public"),
+	reg, err := c.RegisterClient(ctx, &ssooidc.RegisterClientInput{ClientName: aws.String("deckhand"), ClientType: aws.String("public"),
 		Scopes: []string{ssoScope}, GrantTypes: []string{"urn:ietf:params:oauth:grant-type:device_code", "refresh_token"}})
 	if err != nil {
 		return secret{}, deviceLogin{}, apiError("IAM Identity Center", err)

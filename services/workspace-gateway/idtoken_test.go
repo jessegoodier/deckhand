@@ -18,7 +18,7 @@ import (
 
 const (
 	testIssuer   = "https://login.example.test/oidc/endpoint/default"
-	testClientID = "quark8s-client"
+	testClientID = "deckhand-client"
 	// Not oauth2-proxy's default ("groups"), so a test fails if the configured claim name is ignored.
 	testGroupsClaim = "group_claims"
 )
@@ -50,11 +50,11 @@ func (s testSigner) sign(t *testing.T, claims map[string]any) string {
 	return tok
 }
 
-// claims is a valid OIDC ID token for jane@example.org, in quark8s_users and quark8s_admins, minted at now, good for an
+// claims is a valid OIDC ID token for jane@example.org, in deckhand_users and deckhand_admins, minted at now, good for an
 // hour.
 func claims(now time.Time, mut func(map[string]any)) map[string]any {
 	c := map[string]any{"iss": testIssuer, "aud": testClientID, "sub": "u1", "email": "jane@example.org",
-		testGroupsClaim: []string{"quark8s_users", "quark8s_admins"}, "iat": now.Unix(), "exp": now.Add(time.Hour).Unix()}
+		testGroupsClaim: []string{"deckhand_users", "deckhand_admins"}, "iat": now.Unix(), "exp": now.Add(time.Hour).Unix()}
 	if mut != nil {
 		mut(c)
 	}
@@ -102,26 +102,26 @@ func TestIDTokenProblem(t *testing.T) {
 		{"token without email", bearer(good.sign(t, claims(now, func(c map[string]any) { delete(c, "email") }))), "jane@example.org", 0, "no email claim", nil},
 		{"no forwarded email", bearer(good.sign(t, claims(now, nil))), "  ", 0, "no forwarded email", nil},
 		// Rule 7: forwarded groups must be in the token's groups claim.
-		{"groups match the token", bearer(good.sign(t, claims(now, nil))), "jane@example.org", 0, "", []string{"quark8s_admins,quark8s_users"}},
-		{"groups split over header values", bearer(good.sign(t, claims(now, nil))), "jane@example.org", 0, "", []string{"quark8s_users", " quark8s_admins "}},
-		{"fewer groups than the token", bearer(good.sign(t, claims(now, nil))), "jane@example.org", 0, "", []string{"quark8s_users"}},
+		{"groups match the token", bearer(good.sign(t, claims(now, nil))), "jane@example.org", 0, "", []string{"deckhand_admins,deckhand_users"}},
+		{"groups split over header values", bearer(good.sign(t, claims(now, nil))), "jane@example.org", 0, "", []string{"deckhand_users", " deckhand_admins "}},
+		{"fewer groups than the token", bearer(good.sign(t, claims(now, nil))), "jane@example.org", 0, "", []string{"deckhand_users"}},
 		{"no groups header", bearer(good.sign(t, claims(now, nil))), "jane@example.org", 0, "", nil},
 		{"empty groups header", bearer(good.sign(t, claims(now, nil))), "jane@example.org", 0, "", []string{" , "}},
-		{"admin added to the header", bearer(good.sign(t, claims(now, func(c map[string]any) { c[testGroupsClaim] = []string{"quark8s_users"} }))),
-			"jane@example.org", 0, "not in the token's groups", []string{"quark8s_users,quark8s_admins"}},
-		{"group differs in case", bearer(good.sign(t, claims(now, nil))), "jane@example.org", 0, "not in the token's groups", []string{"QUARK8S_ADMINS"}},
+		{"admin added to the header", bearer(good.sign(t, claims(now, func(c map[string]any) { c[testGroupsClaim] = []string{"deckhand_users"} }))),
+			"jane@example.org", 0, "not in the token's groups", []string{"deckhand_users,deckhand_admins"}},
+		{"group differs in case", bearer(good.sign(t, claims(now, nil))), "jane@example.org", 0, "not in the token's groups", []string{"DECKHAND_ADMINS"}},
 		{"token without groups claim", bearer(good.sign(t, claims(now, func(c map[string]any) { delete(c, testGroupsClaim) }))),
-			"jane@example.org", 0, "not in the token's groups", []string{"quark8s_users"}},
+			"jane@example.org", 0, "not in the token's groups", []string{"deckhand_users"}},
 		{"token without groups claim, no header", bearer(good.sign(t, claims(now, func(c map[string]any) { delete(c, testGroupsClaim) }))),
 			"jane@example.org", 0, "", nil},
 		{"groups only in the default claim name", bearer(good.sign(t, claims(now, func(c map[string]any) {
 			c["groups"] = c[testGroupsClaim]
 			delete(c, testGroupsClaim)
-		}))), "jane@example.org", 0, "not in the token's groups", []string{"quark8s_users"}},
-		{"groups claim is one string", bearer(good.sign(t, claims(now, func(c map[string]any) { c[testGroupsClaim] = "quark8s_users" }))),
-			"jane@example.org", 0, "", []string{"quark8s_users"}},
-		{"groups claim is one string, header adds admin", bearer(good.sign(t, claims(now, func(c map[string]any) { c[testGroupsClaim] = "quark8s_users" }))),
-			"jane@example.org", 0, "not in the token's groups", []string{"quark8s_users,quark8s_admins"}},
+		}))), "jane@example.org", 0, "not in the token's groups", []string{"deckhand_users"}},
+		{"groups claim is one string", bearer(good.sign(t, claims(now, func(c map[string]any) { c[testGroupsClaim] = "deckhand_users" }))),
+			"jane@example.org", 0, "", []string{"deckhand_users"}},
+		{"groups claim is one string, header adds admin", bearer(good.sign(t, claims(now, func(c map[string]any) { c[testGroupsClaim] = "deckhand_users" }))),
+			"jane@example.org", 0, "not in the token's groups", []string{"deckhand_users,deckhand_admins"}},
 		{"groups claim of another shape", bearer(good.sign(t, claims(now, func(c map[string]any) { c[testGroupsClaim] = map[string]any{"a": 1} }))),
 			"jane@example.org", 0, "groups claim is not", nil},
 		{"email claim not a string", bearer(good.sign(t, claims(now, func(c map[string]any) { c["email"] = 7 }))),
@@ -158,7 +158,7 @@ func TestIDTokenProblemReasons(t *testing.T) {
 	if p, _ := idTokenProblem(now, "Bearer x", "mallory@example.org", nil, ok, 0); p != "token email does not match the forwarded email" {
 		t.Errorf("mismatch: %q", p)
 	}
-	if p, _ := idTokenProblem(now, "Bearer x", "jane@example.org", []string{"quark8s_admins"}, ok, 0); p != "forwarded groups are not in the token's groups claim" {
+	if p, _ := idTokenProblem(now, "Bearer x", "jane@example.org", []string{"deckhand_admins"}, ok, 0); p != "forwarded groups are not in the token's groups claim" {
 		t.Errorf("groups: %q", p)
 	}
 }
@@ -294,7 +294,7 @@ func TestWorkspaceProxyStripsAuthorization(t *testing.T) {
 func TestGatewayServeHTTPIDToken(t *testing.T) {
 	now := time.Now()
 	s := newTestSigner(t)
-	usersOnly := "Bearer " + s.sign(t, claims(now, func(c map[string]any) { c[testGroupsClaim] = []string{"quark8s_users"} }))
+	usersOnly := "Bearer " + s.sign(t, claims(now, func(c map[string]any) { c[testGroupsClaim] = []string{"deckhand_users"} }))
 	for _, tc := range []struct {
 		enforce bool
 		auth    string
@@ -302,14 +302,14 @@ func TestGatewayServeHTTPIDToken(t *testing.T) {
 		want    int
 		groups  string // X-Forwarded-Groups; "" = not sent
 	}{
-		{true, "", "/quark8s/healthz", http.StatusOK, ""}, // probes carry no token
+		{true, "", "/deckhand/healthz", http.StatusOK, ""}, // probes carry no token
 		{true, "", "/_gateway/healthz", http.StatusOK, ""},
 		{true, "", "/", http.StatusUnauthorized, ""},
 		{true, "Bearer " + s.sign(t, claims(now, nil)), "/deckhand/settings", http.StatusOK, ""},
-		{true, "Bearer " + s.sign(t, claims(now, nil)), "/deckhand/settings", http.StatusOK, "quark8s_users,quark8s_admins"},
-		{true, usersOnly, "/deckhand/settings", http.StatusOK, "quark8s_users"},
-		{true, usersOnly, "/deckhand/settings", http.StatusUnauthorized, "quark8s_users,quark8s_admins"}, // forged admin
-		{false, usersOnly, "/deckhand/settings", http.StatusOK, "quark8s_users,quark8s_admins"},          // shadow: logged only
+		{true, "Bearer " + s.sign(t, claims(now, nil)), "/deckhand/settings", http.StatusOK, "deckhand_users,deckhand_admins"},
+		{true, usersOnly, "/deckhand/settings", http.StatusOK, "deckhand_users"},
+		{true, usersOnly, "/deckhand/settings", http.StatusUnauthorized, "deckhand_users,deckhand_admins"}, // forged admin
+		{false, usersOnly, "/deckhand/settings", http.StatusOK, "deckhand_users,deckhand_admins"},          // shadow: logged only
 		{false, "", "/deckhand/settings", http.StatusOK, ""},
 	} {
 		g := newGateway("X-Forwarded-Email", newMemRegistry(map[string]string{"jane@example.org": "jane"}), &fakeProv{}, 8080, nil)

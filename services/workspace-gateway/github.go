@@ -49,7 +49,7 @@ type tokenSet struct {
 
 type githubConnect struct {
 	appStore               githubAppStore
-	publicURLs             []string // the addresses this quark8s is reached at; <url>/github/callback is registered on the app
+	publicURLs             []string // the addresses this deckhand is reached at; <url>/github/callback is registered on the app
 	webURL                 string   // https://github.com
 	authorizeURL, tokenURL string   // github.com/login/oauth/{authorize,access_token}
 	apiURL                 string   // https://api.github.com
@@ -210,7 +210,7 @@ func (g *githubConnect) serve(w http.ResponseWriter, r *http.Request, email, use
 	}
 	if cfg == nil {
 		githubPage(w, http.StatusServiceUnavailable, "GitHub is not configured",
-			"No GitHub App is configured on this quark8s yet. Ask an admin to set it up under Admin → GitHub.", false)
+			"No GitHub App is configured on this deckhand yet. Ask an admin to set it up under Admin → GitHub.", false)
 		return
 	}
 	switch r.URL.Path {

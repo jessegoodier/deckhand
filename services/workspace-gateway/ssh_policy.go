@@ -51,7 +51,7 @@ func sshAllowed(mode sshMode, admin bool, user string, groups []string, groupsOf
 	switch mode {
 	case sshPublic, sshVPN, sshTailscale:
 	default:
-		return "SSH is turned off on this quark8s."
+		return "SSH is turned off on this deckhand."
 	}
 	if !admin {
 		return "SSH is for admins only."
@@ -90,8 +90,8 @@ func sshFresh(ssoSeen, now time.Time, staleAfter time.Duration) bool {
 	return !ssoSeen.IsZero() && !isSSOStale(ssoSeen, now, staleAfter)
 }
 
-// sshHostSuffix makes `Host *.quark8s` in ~/.ssh/config match. It is never looked up in DNS.
-const sshHostSuffix = ".quark8s"
+// sshHostSuffix makes `Host *.deckhand` in ~/.ssh/config match. It is never looked up in DNS.
+const sshHostSuffix = ".deckhand"
 
 // sshTarget is the workspace name for the host and port a client asks to be forwarded to: "" for the main one. Only
 // the SSH port may be asked for, so the gateway can't be used to reach Quark or the pairing endpoint.

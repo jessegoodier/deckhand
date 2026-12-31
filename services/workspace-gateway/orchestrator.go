@@ -40,7 +40,7 @@ func (c workspaceConfig) UIName() string {
 }
 
 // Immutable template variants share the persona image/version. Keep the prefix order
-// in sync with charts/slipway/templates/_workspaces.tpl. An empty UI is legacy Quark.
+// in sync with charts/deckhand/templates/_workspaces.tpl. An empty UI is legacy Quark.
 func (c workspaceConfig) prefix() string {
 	prefix := ""
 	if c.Orchestrator == "t3" || c.Orchestrator == "paperclip" {
@@ -88,7 +88,7 @@ func (p *ateProvisioner) actorTemplate(persona string, cfg workspaceConfig) (*at
 			return nil, fmt.Errorf("missing HTTP wakeup probe for %s", persona)
 		}
 		// Built into the workspace image (images/base/editor/proxy/main.go), so it does not follow platformPath.
-		c.WakeupProbe.HttpGet.Path = "/quark8s/ready"
+		c.WakeupProbe.HttpGet.Path = "/deckhand/ready"
 	}
 	if cfg.Bedrock {
 		env, err := loadProto[ateapi.Container](filepath.Join(p.templateDir, "bedrock-env.yaml"))

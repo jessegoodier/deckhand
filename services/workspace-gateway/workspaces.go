@@ -167,11 +167,11 @@ type switchView struct {
 	Switches             bool   // the user has more than one workspace: opening this one moves the browser off another
 }
 
-var switchPage = template.Must(template.New("s").Parse(pageHead + `<title>Open {{.Label}} · quark8s</title>{{.Nav}}
+var switchPage = template.Must(template.New("s").Parse(pageHead + `<title>Open {{.Label}} · deckhand</title>{{.Nav}}
 <div style="max-width:640px;margin:0 auto">
 <h1>Open {{if .Name}}<span class="mono" style="font-size:inherit">{{.Name}}</span>{{else}}your main workspace{{end}}</h1>
 <div class="box">
-{{if .Switches}}<p>This browser shows one workspace at a time. Opening <b>{{.Label}}</b> switches every quark8s tab in
+{{if .Switches}}<p>This browser shows one workspace at a time. Opening <b>{{.Label}}</b> switches every deckhand tab in
 this browser to it; tabs showing another workspace reconnect to this one.</p>
 <p class="muted small">To use two side by side, open the other one in another browser profile.</p>
 {{else}}<p>Open your workspace in this browser.</p>{{end}}

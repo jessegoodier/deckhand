@@ -90,7 +90,7 @@ ARG CHROME_DEVTOOLS_MCP_VERSION=1.17.0
 # a systemInfo volume (trustBundle names egress-mitm.ate.dev + system-roots.ate.dev,
 # so the one file holds the MITM CA AND public roots) wherever it likes. This is
 # upstream's documented path (docs/guides/egress-trust-bundle.md @ v1.0.0); the
-# template in charts/slipway/files/workspaces/ mounts it here.
+# template in charts/deckhand/files/workspaces/ mounts it here.
 ARG TRUST_BUNDLE_PATH=/run/ate/egress-trust-bundle/trust-bundle.pem
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -228,7 +228,7 @@ RUN git lfs install --system --skip-repo \
       /etc/codex/config.toml \
       /etc/kiro/default-settings.json /etc/t3code/policy.json \
       /usr/share/workspace/seed/claude-mcp.json \
-      /usr/share/workspace/seed/kiro-cli.json /usr/share/workspace/seed/kiro-agent-quark8s.json \
+      /usr/share/workspace/seed/kiro-cli.json /usr/share/workspace/seed/kiro-agent-deckhand.json \
       /usr/share/workspace/seed/t3-settings.json \
  && chmod 0755 /usr/local/bin/workspace-entrypoint /usr/local/bin/workspace-pairing /usr/local/bin/workspace-versions \
       /usr/local/bin/workspace-motd /usr/local/bin/kiro-cli
@@ -355,8 +355,8 @@ RUN without-trust-env npm install -g --no-fund --no-audit --registry=https://reg
  && install -d -m 0755 /usr/local/libexec/claude /usr/local/libexec/codex \
  && ln -s "$(readlink -f /usr/local/bin/claude)" /usr/local/libexec/claude/claude \
  && ln -s "$(readlink -f /usr/local/bin/codex)" /usr/local/libexec/codex/codex \
- && install -m 0755 /usr/local/libexec/quark8s-wrappers/claude /usr/local/bin/claude \
- && install -m 0755 /usr/local/libexec/quark8s-wrappers/codex /usr/local/bin/codex \
+ && install -m 0755 /usr/local/libexec/deckhand-wrappers/claude /usr/local/bin/claude \
+ && install -m 0755 /usr/local/libexec/deckhand-wrappers/codex /usr/local/bin/codex \
  && grep -q 'claude wrapper' /usr/local/bin/claude \
  && grep -q 'codex wrapper' /usr/local/bin/codex
 
@@ -366,7 +366,7 @@ RUN without-trust-env npm install -g --no-fund --no-audit --registry=https://reg
 # scripts/image-bump-versions.py bumps all three together. Users sign in themselves (`kiro-cli login`) or save a Kiro
 # API key on /deckhand/settings; either way it is billed to their Kiro subscription, not Bedrock. The binary goes in
 # /usr/local/libexec/kiro-cli: /usr/local/bin/kiro-cli (rootfs) is a wrapper that sets
-# KIRO_API_KEY=ksk_placeholder when egress puts the saved key in (charts/slipway/files/workspaces/egress-rules-kiro-api-key.yaml).
+# KIRO_API_KEY=ksk_placeholder when egress puts the saved key in (charts/deckhand/files/workspaces/egress-rules-kiro-api-key.yaml).
 ARG KIRO_VERSION=3.14.0
 ARG KIRO_SHA256=71ff4460f103fc482eb5e4a44906e8355b95b3ce6594f26e62f1c93744360c40
 ARG KIRO_SHA256_ARM64=e13f4ccd2465034688186ef92f06ff12779227a557e1cd18a8229f3d75f34d4b
@@ -434,8 +434,8 @@ RUN --mount=type=bind,source=scripts,target=/scripts \
  && unzip -q "$d/good-branch-manager.vsix" 'extension/*' -d "$d" \
  && mv "$d/extension" /opt/vscodium/extensions/good-branch-manager \
  && rm -rf "$d"
-COPY editor/activity /opt/vscodium/extensions/quark8s-editor-activity
-COPY editor/defaults /opt/vscodium/extensions/quark8s-editor-defaults
+COPY editor/activity /opt/vscodium/extensions/deckhand-editor-activity
+COPY editor/defaults /opt/vscodium/extensions/deckhand-editor-defaults
 RUN --mount=type=bind,source=editor/proxy,target=/src/workspace-web \
     CGO_ENABLED=0 MISE_DATA_DIR=/opt/mise mise exec -- go build -trimpath -o /usr/local/bin/workspace-web /src/workspace-web/main.go
 

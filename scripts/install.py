@@ -8,16 +8,16 @@
 # ]
 # ///
 
-"""Set quark8s up on this machine (`just install`): ask for its settings and save them in .env.
+"""Set deckhand up on this machine (`just install`): ask for its settings and save them in .env.
 
 Each question offers a default: the value already in .env, else one worked out from this machine. Enter accepts it,
 "none" clears an optional one. The justfile loads .env, and scripts/kind.py and kind.just read the settings from it.
 .env-template lists every setting and what it means; add a new one there and to SETTINGS.
 
-Lines in .env that aren't quark8s's settings are kept. Nothing secret is asked for or saved.
+Lines in .env that aren't deckhand's settings are kept. Nothing secret is asked for or saved.
 
 Examples:
-  ./scripts/install.py              # ask, save, and offer to start quark8s
+  ./scripts/install.py              # ask, save, and offer to start deckhand
   ./scripts/install.py --defaults   # save the defaults without asking
 """
 
@@ -121,7 +121,7 @@ def default_url() -> str:
 
 def default_app() -> str:
     repo = kind.github_repo()
-    return f"quark8s-{repo.split('/')[0]}"[:34] if repo else ""
+    return f"deckhand-{repo.split('/')[0]}"[:34] if repo else ""
 
 
 @dataclass
@@ -135,74 +135,74 @@ class Setting:
 
 
 SETTINGS = [
-    Setting("QUARK8S_EMAIL", "Email to sign in as", default_email, check_email),
-    Setting("QUARK8S_CPU", "CPUs for the cluster", lambda: str(default_size()[0]), check_number(4, 512)),
+    Setting("DECKHAND_EMAIL", "Email to sign in as", default_email, check_email),
+    Setting("DECKHAND_CPU", "CPUs for the cluster", lambda: str(default_size()[0]), check_number(4, 512)),
     Setting(
-        "QUARK8S_MEMORY",
+        "DECKHAND_MEMORY",
         "Memory for the cluster, in GiB",
         lambda: str(default_size()[1]),
         check_number(kind.MIN_MEMORY_GIB, 4096),
     ),
     Setting(
-        "QUARK8S_URL",
-        "Another address you open quark8s at, such as a Tailscale one",
+        "DECKHAND_URL",
+        "Another address you open deckhand at, such as a Tailscale one",
         default_url,
         check_url,
         optional=True,
     ),
     Setting(
-        "QUARK8S_SSH",
+        "DECKHAND_SSH",
         "SSH to workspaces: disabled, public, vpn or tailscale",
         lambda: "disabled",
         lambda v: None if v in kind.SSH_MODES else f"use one of: {', '.join(kind.SSH_MODES)}",
     ),
     Setting(
-        "QUARK8S_SSH_HOST",
+        "DECKHAND_SSH_HOST",
         "Name or address people SSH to (public and vpn need one)",
         lambda: "",
         check_pattern(r"[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?", "use a host name or an IPv4 address"),
         optional=True,
     ),
     Setting(
-        "QUARK8S_GITHUB_APP",
+        "DECKHAND_GITHUB_APP",
         "Name for your GitHub App, unique on GitHub",
         default_app,
         check_pattern(r"[A-Za-z0-9][A-Za-z0-9-]{0,33}", "use up to 34 letters, digits and -"),
         optional=True,
     ),
     Setting(
-        "QUARK8S_GROUPS",
+        "DECKHAND_GROUPS",
         "Groups you are in",
         lambda: signed_in()[1] or kind.DEFAULT_GROUPS,
         check_groups,
         advanced=True,
     ),
     Setting(
-        "QUARK8S_PERSONAS",
+        "DECKHAND_PERSONAS",
         "Persona for each group, as group=persona (docs/personas.md)",
         lambda: kind.DEFAULT_PERSONAS,
         lambda v: kind.persona_rules_problem(v, kind.personas()),
         advanced=True,
     ),
     Setting(
-        "QUARK8S_CLUSTER",
+        "DECKHAND_CLUSTER",
         "Name of the kind cluster",
         lambda: kind.DEFAULT_CLUSTER,
         kind.cluster_name_problem,
         advanced=True,
     ),
     Setting(
-        "QUARK8S_PORT", "Port to serve quark8s on", lambda: "8080", check_number(1024, 65535), advanced=True
+        "DECKHAND_PORT", "Port to serve deckhand on", lambda: "8080", check_number(1024, 65535), advanced=True
     ),
     Setting(
-        "QUARK8S_LISTEN",
+        "DECKHAND_LISTEN",
         "Addresses to serve it on: localhost, or all (no login: anyone who reaches the port is you)",
         lambda: "localhost",
         lambda v: None if v in kind.LISTEN_ADDRESSES else f"use one of: {', '.join(kind.LISTEN_ADDRESSES)}",
         advanced=True,
     ),
     Setting(
-        "QUARK8S_GITHUB_ORG",
+        "DECKHAND_GITHUB_ORG",
         "Organization that owns the GitHub App (none: your account)",
         lambda: "",
         check_pattern(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}", "not a GitHub organization name"),
@@ -210,7 +210,7 @@ SETTINGS = [
         advanced=True,
     ),
     Setting(
-        "QUARK8S_GITHUB_APP_SLUG",
+        "DECKHAND_GITHUB_APP_SLUG",
         "Existing GitHub App slug (github.com/apps/<slug>; optional)",
         lambda: "",
         check_pattern(r"[A-Za-z0-9][A-Za-z0-9-]{0,63}", "use letters, digits and -"),
@@ -218,7 +218,7 @@ SETTINGS = [
         advanced=True,
     ),
     Setting(
-        "QUARK8S_GITHUB_APP_CLIENT_ID",
+        "DECKHAND_GITHUB_APP_CLIENT_ID",
         "Existing GitHub App OAuth Client ID (optional; written to Secret/github-app)",
         lambda: "",
         check_pattern(r"[A-Za-z0-9._-]+", "use letters, digits, ., _ or -"),
@@ -226,7 +226,7 @@ SETTINGS = [
         advanced=True,
     ),
     Setting(
-        "QUARK8S_GITHUB_APP_CLIENT_SECRET",
+        "DECKHAND_GITHUB_APP_CLIENT_SECRET",
         "Existing GitHub App OAuth Client Secret (optional; written to Secret/github-app)",
         lambda: "",
         check_pattern(r"[^\s]+", "must not contain whitespace"),
@@ -234,14 +234,14 @@ SETTINGS = [
         advanced=True,
     ),
     Setting(
-        "QUARK8S_TEAMS",
-        "Teams to install, each a separate quark8s",
+        "DECKHAND_TEAMS",
+        "Teams to install, each a separate deckhand",
         lambda: kind.DEFAULT_TEAMS,
         check_teams,
         advanced=True,
     ),
     Setting(
-        "QUARK8S_IMAGES",
+        "DECKHAND_IMAGES",
         f"Registry of the workspace images, or local to build them (none: {kind.DEFAULT_IMAGES})",
         lambda: "",
         check_pattern(
@@ -325,7 +325,7 @@ def missing_tools() -> list[str]:
 
 
 def next_steps(values: dict[str, str]) -> None:
-    port, url = values["QUARK8S_PORT"], values["QUARK8S_URL"]
+    port, url = values["DECKHAND_PORT"], values["DECKHAND_URL"]
     steps = [
         ("just kind-up", "create or update the cluster and build any missing images"),
         ("just kind-open", f"serve it at http://localhost:{port}/deckhand/dashboard"),
@@ -338,7 +338,7 @@ def next_steps(values: dict[str, str]) -> None:
                 f"also serve it at {url}",
             )
         )
-    if not values.get("QUARK8S_GITHUB_APP_CLIENT_ID"):
+    if not values.get("DECKHAND_GITHUB_APP_CLIENT_ID"):
         base = url or f"http://localhost:{port}"
         steps.append((f"open {base}/deckhand/admin/github", "optional: create or connect a GitHub App"))
     console.print()
@@ -382,8 +382,8 @@ def install(defaults: bool) -> int:
     console.print(table)
     missing = missing_tools()
     if missing:
-        console.print(f"[yellow]Install these before starting quark8s: {', '.join(missing)}[/]")
-    if not defaults and not missing and yes("Start quark8s now?", True) and (code := start()):
+        console.print(f"[yellow]Install these before starting deckhand: {', '.join(missing)}[/]")
+    if not defaults and not missing and yes("Start deckhand now?", True) and (code := start()):
         return code
     next_steps(values)
     return 0
@@ -400,35 +400,35 @@ def selftest() -> int:
             assert issue is None, f"Invalid .env-template value for {key}: {issue}"
 
     good = {
-        "QUARK8S_EMAIL": ["a@b.co", "1+me@users.noreply.github.com"],
-        "QUARK8S_GROUPS": ["quark8s_users", "a,b"],
-        "QUARK8S_CPU": ["4", "14"],
-        "QUARK8S_MEMORY": ["12", "64"],
-        "QUARK8S_CLUSTER": ["quark8s", "quark8s-2"],
-        "QUARK8S_PORT": ["8080"],
-        "QUARK8S_LISTEN": ["localhost", "all"],
-        "QUARK8S_URL": ["", "https://h.ts.net", "https://h.ts.net:8443"],
-        "QUARK8S_SSH": ["disabled", "public", "vpn", "tailscale"],
-        "QUARK8S_SSH_HOST": ["", "ssh.example.com", "10.0.0.1"],
-        "QUARK8S_GITHUB_APP": ["", "my-quark8s"],
-        "QUARK8S_GITHUB_ORG": ["", "acme"],
-        "QUARK8S_GITHUB_APP_SLUG": ["", "my-quark8s"],
-        "QUARK8S_GITHUB_APP_CLIENT_ID": ["", "Iv23liABC123"],
-        "QUARK8S_GITHUB_APP_CLIENT_SECRET": ["", "secret_value_123"],
-        "QUARK8S_IMAGES": ["", "local", "ghcr.io/me/repo", "localhost:5001/x"],
-        "QUARK8S_TEAMS": ["dev", "acme,globex"],
-        "QUARK8S_PERSONAS": ["quark8s_profile_engineering=engineering", "a=base,b=engineering"],
+        "DECKHAND_EMAIL": ["a@b.co", "1+me@users.noreply.github.com"],
+        "DECKHAND_GROUPS": ["deckhand_users", "a,b"],
+        "DECKHAND_CPU": ["4", "14"],
+        "DECKHAND_MEMORY": ["12", "64"],
+        "DECKHAND_CLUSTER": ["deckhand", "deckhand-2"],
+        "DECKHAND_PORT": ["8080"],
+        "DECKHAND_LISTEN": ["localhost", "all"],
+        "DECKHAND_URL": ["", "https://h.ts.net", "https://h.ts.net:8443"],
+        "DECKHAND_SSH": ["disabled", "public", "vpn", "tailscale"],
+        "DECKHAND_SSH_HOST": ["", "ssh.example.com", "10.0.0.1"],
+        "DECKHAND_GITHUB_APP": ["", "my-deckhand"],
+        "DECKHAND_GITHUB_ORG": ["", "acme"],
+        "DECKHAND_GITHUB_APP_SLUG": ["", "my-deckhand"],
+        "DECKHAND_GITHUB_APP_CLIENT_ID": ["", "Iv23liABC123"],
+        "DECKHAND_GITHUB_APP_CLIENT_SECRET": ["", "secret_value_123"],
+        "DECKHAND_IMAGES": ["", "local", "ghcr.io/me/repo", "localhost:5001/x"],
+        "DECKHAND_TEAMS": ["dev", "acme,globex"],
+        "DECKHAND_PERSONAS": ["deckhand_profile_engineering=engineering", "a=base,b=engineering"],
         "KUBECONFIG": ["", ".kubeconfig", "~/.kube/config"],
     }
     bad = {
-        "QUARK8S_EMAIL": ["", "me", "a@b", "a b@c.co", 'a"@b.co', "a@b.co\nX=1"],
-        "QUARK8S_GROUPS": ["", "a b", "a;b", "$(id)"],
-        "QUARK8S_CPU": ["", "0", "x", "1.5", "-4", "٤"],
-        "QUARK8S_MEMORY": ["11", "14Gi"],
-        "QUARK8S_CLUSTER": ["", "-a", "A", "a.b"],
-        "QUARK8S_PORT": ["80", "65536"],
-        "QUARK8S_LISTEN": ["", "All", "0.0.0.0", "10.0.0.1"],
-        "QUARK8S_URL": [
+        "DECKHAND_EMAIL": ["", "me", "a@b", "a b@c.co", 'a"@b.co', "a@b.co\nX=1"],
+        "DECKHAND_GROUPS": ["", "a b", "a;b", "$(id)"],
+        "DECKHAND_CPU": ["", "0", "x", "1.5", "-4", "٤"],
+        "DECKHAND_MEMORY": ["11", "14Gi"],
+        "DECKHAND_CLUSTER": ["", "-a", "A", "a.b"],
+        "DECKHAND_PORT": ["80", "65536"],
+        "DECKHAND_LISTEN": ["", "All", "0.0.0.0", "10.0.0.1"],
+        "DECKHAND_URL": [
             "http://h",
             "h.ts.net",
             "https://",
@@ -437,16 +437,16 @@ def selftest() -> int:
             "https://u@h",
             "https://h:99999",
         ],
-        "QUARK8S_SSH": ["", "on", "Public"],
-        "QUARK8S_SSH_HOST": ["-x", "a b", "h:22", "u@h"],
-        "QUARK8S_GITHUB_APP": ["-x", "a b", "x" * 35],
-        "QUARK8S_GITHUB_ORG": ["a/b"],
-        "QUARK8S_GITHUB_APP_SLUG": ["-x", "a b"],
-        "QUARK8S_GITHUB_APP_CLIENT_ID": ["a b", "a/b"],
-        "QUARK8S_GITHUB_APP_CLIENT_SECRET": ["has space", "line1\nline2"],
-        "QUARK8S_PERSONAS": ["", "a", "a=nope", "a=base,", "a=base b=base"],
-        "QUARK8S_IMAGES": ["ghcr.io", "ghcr.io/Me/x", "ghcr.io/me/x:1", "ghcr.io/me/x@sha256:0"],
-        "QUARK8S_TEAMS": ["", "Acme", "a-b", "a,", "a,a", "a" * 13],
+        "DECKHAND_SSH": ["", "on", "Public"],
+        "DECKHAND_SSH_HOST": ["-x", "a b", "h:22", "u@h"],
+        "DECKHAND_GITHUB_APP": ["-x", "a b", "x" * 35],
+        "DECKHAND_GITHUB_ORG": ["a/b"],
+        "DECKHAND_GITHUB_APP_SLUG": ["-x", "a b"],
+        "DECKHAND_GITHUB_APP_CLIENT_ID": ["a b", "a/b"],
+        "DECKHAND_GITHUB_APP_CLIENT_SECRET": ["has space", "line1\nline2"],
+        "DECKHAND_PERSONAS": ["", "a", "a=nope", "a=base,", "a=base b=base"],
+        "DECKHAND_IMAGES": ["ghcr.io", "ghcr.io/Me/x", "ghcr.io/me/x:1", "ghcr.io/me/x@sha256:0"],
+        "DECKHAND_TEAMS": ["", "Acme", "a-b", "a,", "a,a", "a" * 13],
         "KUBECONFIG": ["a:b", "a b", "$HOME/x"],
     }
     assert set(good) == set(bad) == set(by_key)
@@ -457,20 +457,20 @@ def selftest() -> int:
         for v in vs:
             assert problem(by_key[key], v), (key, v)
 
-    url = by_key["QUARK8S_URL"]
-    assert start_from(url, {"QUARK8S_URL": ""}) == "", "cleared on purpose: stays cleared"
-    assert start_from(url, {"QUARK8S_URL": "https://h"}) == "https://h"
-    port = by_key["QUARK8S_PORT"]
-    assert [start_from(port, d) for d in ({}, {"QUARK8S_PORT": ""}, {"QUARK8S_PORT": "x"})] == ["8080"] * 3
+    url = by_key["DECKHAND_URL"]
+    assert start_from(url, {"DECKHAND_URL": ""}) == "", "cleared on purpose: stays cleared"
+    assert start_from(url, {"DECKHAND_URL": "https://h"}) == "https://h"
+    port = by_key["DECKHAND_PORT"]
+    assert [start_from(port, d) for d in ({}, {"DECKHAND_PORT": ""}, {"DECKHAND_PORT": "x"})] == ["8080"] * 3
 
-    old = "# mine\nOTHER='keep me'\nexport QUARK8S_CPU=2\nQUARK8S_EMAIL=\"x@y.z\"\nXQUARK8S_CPU=9"
-    assert read_env(old)["QUARK8S_EMAIL"] == "x@y.z" and read_env(old)["OTHER"] == "keep me"
-    new = merge_env(old, {"QUARK8S_CPU": "8", "QUARK8S_URL": r"a\1"})
+    old = "# mine\nOTHER='keep me'\nexport DECKHAND_CPU=2\nDECKHAND_EMAIL=\"x@y.z\"\nXDECKHAND_CPU=9"
+    assert read_env(old)["DECKHAND_EMAIL"] == "x@y.z" and read_env(old)["OTHER"] == "keep me"
+    new = merge_env(old, {"DECKHAND_CPU": "8", "DECKHAND_URL": r"a\1"})
     assert (
         new
-        == "# mine\nOTHER='keep me'\nQUARK8S_CPU=8\nQUARK8S_EMAIL=\"x@y.z\"\nXQUARK8S_CPU=9\nQUARK8S_URL=a\\1\n"
+        == "# mine\nOTHER='keep me'\nDECKHAND_CPU=8\nDECKHAND_EMAIL=\"x@y.z\"\nXDECKHAND_CPU=9\nDECKHAND_URL=a\\1\n"
     )
-    assert merge_env(new, {"QUARK8S_CPU": "8"}) == new
+    assert merge_env(new, {"DECKHAND_CPU": "8"}) == new
     console.print("[green]selftest passed[/]")
     return 0
 

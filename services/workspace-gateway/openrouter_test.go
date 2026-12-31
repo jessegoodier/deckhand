@@ -34,7 +34,7 @@ func TestOpenRouterEgressPolicyRules(t *testing.T) {
 	}
 	hdrs := r.GetEffects().GetReplaceHeaders()
 	if len(hdrs) != 1 || hdrs[0].Header != "Authorization" || hdrs[0].Prefix != "Bearer " ||
-		hdrs[0].CredentialUri != "ate-secret://acme.quark8s.internal/openrouter/api-key" {
+		hdrs[0].CredentialUri != "ate-secret://acme.deckhand.internal/openrouter/api-key" {
 		t.Fatalf("unexpected openrouter replaceHeaders: %+v", hdrs)
 	}
 }
@@ -97,9 +97,9 @@ func TestConsistentNavBar(t *testing.T) {
 	}{
 		{dashboardPath, "", false, dashboardPath},
 		{settingsPath, "", false, settingsPath},
-		{dashboardPath, "quark8s_admins", true, dashboardPath},
-		{settingsPath, "quark8s_admins", true, settingsPath},
-		{advancedPath, "quark8s_admins", true, settingsPath},
+		{dashboardPath, "deckhand_admins", true, dashboardPath},
+		{settingsPath, "deckhand_admins", true, settingsPath},
+		{advancedPath, "deckhand_admins", true, settingsPath},
 	} {
 		r := httptest.NewRequest(http.MethodGet, tc.path, nil)
 		r.Header.Set("X-Forwarded-Email", email)
@@ -128,7 +128,7 @@ func TestConsistentNavBar(t *testing.T) {
 	gNew.admin = &adminSource{}
 	r := httptest.NewRequest(http.MethodGet, setupPath, nil)
 	r.Header.Set("X-Forwarded-Email", "new@example.org")
-	r.Header.Set("X-Forwarded-Groups", "quark8s_admins")
+	r.Header.Set("X-Forwarded-Groups", "deckhand_admins")
 	r.AddCookie(&http.Cookie{Name: noticeCookie, Value: noticeVersion})
 	w := httptest.NewRecorder()
 	gNew.ServeHTTP(w, r)

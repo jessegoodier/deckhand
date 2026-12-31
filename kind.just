@@ -1,26 +1,26 @@
-# quark8s on a local kind cluster (scripts/kind.py, k8s/kind/), with dev-sso standing in for SSO. Imported by the root
-# justfile. Linux uses local Docker. macOS uses its own Colima VM (profile quark8s-kind). Builds workspace
+# deckhand on a local kind cluster (scripts/kind.py, k8s/kind/), with dev-sso standing in for SSO. Imported by the root
+# justfile. Linux uses local Docker. macOS uses its own Colima VM (profile deckhand-kind). Builds workspace
 # images locally by default. No AWS. Settings come from .env, which `just install` writes (.env-template lists them).
 
-# Ask for quark8s's settings, save them in .env, and offer to start it. Safe to re-run: it offers what you chose before.
+# Ask for deckhand's settings, save them in .env, and offer to start it. Safe to re-run: it offers what you chose before.
 # `just install --defaults` saves the defaults without asking.
-[doc("Set quark8s up on this machine: asks for settings, saves them in .env, offers to start it.")]
+[doc("Set deckhand up on this machine: asks for settings, saves them in .env, offers to start it.")]
 install *args:
     scripts/install.py {{args}}
 
-# Size, instead of .env's QUARK8S_CPU and QUARK8S_MEMORY, for one run. Example: just kind_cpu=8 kind_memory=12 kind-up
+# Size, instead of .env's DECKHAND_CPU and DECKHAND_MEMORY, for one run. Example: just kind_cpu=8 kind_memory=12 kind-up
 kind_cpu := ""
 kind_memory := ""
 kind_size := (if kind_cpu != "" { "--cpu " + kind_cpu } else { "" }) + (if kind_memory != "" { " --memory " + kind_memory } else { "" })
 
-# The cluster scripts/kind.py uses: .env's QUARK8S_CLUSTER, or quark8s.
-kind_cluster := env("QUARK8S_CLUSTER", "")
-kind_context := "kind-" + (if kind_cluster != "" { kind_cluster } else { "quark8s" })
+# The cluster scripts/kind.py uses: .env's DECKHAND_CLUSTER, or deckhand.
+kind_cluster := env("DECKHAND_CLUSTER", "")
+kind_context := "kind-" + (if kind_cluster != "" { kind_cluster } else { "deckhand" })
 
-# Create kind cluster `quark8s` (QUARK8S_CLUSTER), install Substrate and quark8s. Safe to re-run. Signs you in as .env's QUARK8S_EMAIL
+# Create kind cluster `deckhand` (DECKHAND_CLUSTER), install Substrate and deckhand. Safe to re-run. Signs you in as .env's DECKHAND_EMAIL
 # unless given. chart: local (this checkout), published (as kind-up-all) or a published version.
-# Example: just kind-up jane@example.com quark8s_users
-[doc("Create or update the local cluster and quark8s on it.")]
+# Example: just kind-up jane@example.com deckhand_users
+[doc("Create or update the local cluster and deckhand on it.")]
 kind-up email="" groups="" chart="local":
     scripts/kind.py {{kind_size}} up --chart {{quote(chart)}} {{ if email != "" { "--email " + quote(email) } else { "" } }} {{ if groups != "" { "--groups " + quote(groups) } else { "" } }}
     echo "kind may be slow to start and load items, please be patient"
@@ -28,30 +28,30 @@ kind-up email="" groups="" chart="local":
 # kind-up with the published chart and service images (the newest publish.yml build of this branch, else the release; for this
 # checkout's: just kind-up-all "" "" local), plus the optional add-ons: Prometheus and Grafana usage dashboards for /deckhand/admin/resources and
 # `just kind-grafana` (kind-monitoring, needs helm), then starts `kind-open` in the foreground until Ctrl-C. Whatever
-# else is using QUARK8S_PORT is stopped first; a systemd user service is started again afterwards. GitHub App setup is at
-# /deckhand/admin/github (or via QUARK8S_GITHUB_APP_* in .env). Safe to re-run. Example: just kind-up-all jane@example.com
-[doc("kind-up with the published chart, plus Prometheus/Grafana usage dashboards, then serve quark8s (kind-open) until Ctrl-C.")]
+# else is using DECKHAND_PORT is stopped first; a systemd user service is started again afterwards. GitHub App setup is at
+# /deckhand/admin/github (or via DECKHAND_GITHUB_APP_* in .env). Safe to re-run. Example: just kind-up-all jane@example.com
+[doc("kind-up with the published chart, plus Prometheus/Grafana usage dashboards, then serve deckhand (kind-open) until Ctrl-C.")]
 kind-up-all email="" groups="" chart="published": (kind-up email groups chart) kind-monitoring
     scripts/kind.py open --take-port
 
-# Substrate only (no quark8s, no AWS).
+# Substrate only (no deckhand, no AWS).
 kind-up-substrate:
     scripts/kind.py {{kind_size}} up --substrate-only
 
-# Serve quark8s at http://localhost:<QUARK8S_PORT, or 8080> (local proxy to dev-sso) until Ctrl-C. QUARK8S_LISTEN=all (.env)
+# Serve deckhand at http://localhost:<DECKHAND_PORT, or 8080> (local proxy to dev-sso) until Ctrl-C. DECKHAND_LISTEN=all (.env)
 # listens on every address.
-[doc("Serve quark8s with a startup screen across cluster restarts, until Ctrl-C.")]
+[doc("Serve deckhand with a startup screen across cluster restarts, until Ctrl-C.")]
 kind-open team="":
     scripts/kind.py open {{ if team != "" { "--team " + quote(team) } else { "" } }}
 
-# Serve SSH to workspaces on port 2222 until Ctrl-C, on the address QUARK8S_SSH (.env) calls for: public is every address,
-# vpn is QUARK8S_SSH_HOST's, tailscale is this machine's tailnet one. Set it, then run kind-up, first.
+# Serve SSH to workspaces on port 2222 until Ctrl-C, on the address DECKHAND_SSH (.env) calls for: public is every address,
+# vpn is DECKHAND_SSH_HOST's, tailscale is this machine's tailnet one. Set it, then run kind-up, first.
 [doc("Serve SSH to workspaces on port 2222, until Ctrl-C.")]
 kind-ssh team="":
     scripts/kind.py ssh {{ if team != "" { "--team " + quote(team) } else { "" } }}
 
 # Sign every browser in as someone else. Groups are comma-separated; none is a plain user. Until the next kind-up.
-# Example: just kind-as jane@example.com quark8s_users
+# Example: just kind-as jane@example.com deckhand_users
 [doc("Sign every browser in as someone else, until the next kind-up.")]
 kind-as email groups="" team="":
     scripts/kind.py as {{ quote(email) }} {{ quote(groups) }} {{ if team != "" { "--team " + quote(team) } else { "" } }}

@@ -268,7 +268,7 @@ func main() {
 	g.sshHost, g.sshPort, g.sshPolicy = os.Getenv("SSH_HOST"), env("SSH_PORT", "22"), reg
 	// Unset until the VPC-level VPN gives the apps a private path to workspaces.
 	g.appHost = os.Getenv("APP_WORKSPACE_HOST")
-	// /deckhand/admin (admin.go) always runs; it shows Bedrock spend too with the slipway-bedrock add-on.
+	// /deckhand/admin (admin.go) always runs; it shows Bedrock spend too with the deckhand-bedrock add-on.
 	dl, err := strconv.ParseFloat(env("DEFAULT_DAILY_LIMIT_USD", "10"), 64)
 	if err != nil {
 		slog.Error("bad DEFAULT_DAILY_LIMIT_USD")

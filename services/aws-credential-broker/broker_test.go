@@ -285,7 +285,7 @@ func TestRole(t *testing.T) {
 		"already have a profile": func(c *call) { c.Name = "look" },
 		"lowercase letters":      func(c *call) { c.Name = "a b" },
 		"did not let":            func(c *call) { c.Role = "arn:aws:iam::" + fakeaws.Account + ":role/other" },
-		"not one that quark8s":   func(c *call) { c.Role = "arn:aws:iam::" + fakeaws.Other + ":role/deploy" },
+		"not one that deckhand":  func(c *call) { c.Role = "arn:aws:iam::" + fakeaws.Other + ":role/deploy" },
 		"a role looks like":      func(c *call) { c.Role = "deploy" },
 		"between 15 minutes":     func(c *call) { c.Duration = 13 * 3600 },
 		"read-only or write":     func(c *call) { c.Access = "" },
@@ -322,7 +322,7 @@ func TestSSO(t *testing.T) {
 	if roles := r.must("/v1/accounts", call{Connection: id, Account: fakeaws.Account}).Roles; len(roles) != 2 || roles[0] != (role{"AdministratorAccess", "write"}) || roles[1] != (role{"ReadOnlyAccess", "read"}) {
 		t.Errorf("roles: %v", roles)
 	}
-	r.refused("/v1/accounts", call{Connection: id, Account: fakeaws.Other}, "not one that quark8s")
+	r.refused("/v1/accounts", call{Connection: id, Account: fakeaws.Other}, "not one that deckhand")
 
 	for role, want := range map[string]string{"ReadOnlyAccess": "read", "AdministratorAccess": "write"} {
 		name := strings.ToLower(role)

@@ -32,13 +32,13 @@ spec:
               app: ate-api-server
       ports:
         - { port: 443, protocol: TCP }
-    # A team's bedrock-finops-proxy (charts/slipway-bedrock) and aws-credential-broker (charts/slipway-aws), reached
+    # A team's bedrock-finops-proxy (charts/deckhand-bedrock) and aws-credential-broker (charts/deckhand-aws), reached
     # through an `http` rule. Any workspace's traffic
     # can get here, so each of them checks the actor's JWT and team.
     - to:
         - namespaceSelector:
             matchExpressions:
-              - { key: slipway.dev/team, operator: Exists }
+              - { key: deckhand.dev/team, operator: Exists }
           podSelector:
             matchExpressions:
               - { key: app, operator: In, values: [bedrock-finops-proxy, aws-credential-broker] }
@@ -48,7 +48,7 @@ spec:
     - to:
         - namespaceSelector:
             matchExpressions:
-              - { key: slipway.dev/team, operator: Exists }
+              - { key: deckhand.dev/team, operator: Exists }
           podSelector:
             matchLabels:
               app: github-credential-provider

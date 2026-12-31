@@ -15,7 +15,7 @@ const (
 	noticeVersion = "3"
 )
 
-var firstVisitPage = template.Must(template.New("n").Parse(pageHead + `<title>Before you start · quark8s</title>` + pageBar + `
+var firstVisitPage = template.Must(template.New("n").Parse(pageHead + `<title>Before you start · deckhand</title>` + pageBar + `
 <div style="max-width:640px;margin:0 auto">
 <h1>Before you start</h1>
 <div class="box">

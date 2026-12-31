@@ -50,7 +50,7 @@ func TestPrimaryPortPolicy(t *testing.T) {
 	}{
 		{ui: "", want: "8082"},
 		{ui: "quark", want: "8082"},
-		{ui: "QUARK", want: "8082"},
+		{ui: "DECKHAND", want: "8082"},
 		{ui: "paperclip", want: "8084"},
 		{ui: "t3", want: "8083"},
 		{ui: " T3 ", want: "8083"},
@@ -106,7 +106,7 @@ func TestPaperclipReadiness(t *testing.T) {
 	ready := waitForPaperclip(server.URL)
 	handler := paperclipHandler(http.NotFoundHandler(), ready)
 	check := func(want int) {
-		r := httptest.NewRequest("GET", "http://workspace.example/quark8s/ready", nil)
+		r := httptest.NewRequest("GET", "http://workspace.example/deckhand/ready", nil)
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, r)
 		if w.Code != want {

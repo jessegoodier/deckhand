@@ -1,4 +1,4 @@
-# The cluster side of slipway. Copy to platform.yaml, edit, then: just preflight, just platform. See docs/install.md.
+# The cluster side of deckhand. Copy to platform.yaml, edit, then: just preflight, just platform. See docs/install.md.
 
 # kubectl context of the cluster.
 context: my-cluster
@@ -19,7 +19,7 @@ workers:
 
 substrate:
   # S3-compatible storage for workspace snapshots.
-  snapshotLocation: s3://slipway-snapshots/
+  snapshotLocation: s3://deckhand-snapshots/
   storage:
     endpoint: https://minio.example.com # empty: AWS
     region: us-east-1

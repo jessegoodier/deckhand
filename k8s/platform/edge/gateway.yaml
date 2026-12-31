@@ -1,10 +1,10 @@
 # Envoy Gateway edge (Gateway API). AWS LBC turns the Envoy Service into an internet-facing NLB:
-#   :443 TLS (ACM *.quark8s + quark8s apex, terminated on the NLB) -> TLS again to Envoy listener "https"
+#   :443 TLS (ACM *.deckhand + deckhand apex, terminated on the NLB) -> TLS again to Envoy listener "https"
 #        (self-signed Secret edge-backend-tls from `just edge`; the NLB doesn't verify target certificates, and the
 #        NLB hop isn't covered by Nitro's in-VPC encryption, so this is what encrypts it)
 #   :80  TCP                                      -> Envoy listener "http" (redirect to https only)
 # Open to the internet (every platform route goes through corporate SSO via oauth2-proxy, except the public static
-# landing page on quark8s.example.com; no WAF yet, see ROADMAP.md). EDGE_ACM_CERT_ARN is filled in by `just edge`.
+# landing page on deckhand.example.com; no WAF yet, see ROADMAP.md). EDGE_ACM_CERT_ARN is filled in by `just edge`.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: EnvoyProxy
 metadata:
@@ -28,7 +28,7 @@ spec:
           service.beta.kubernetes.io/aws-load-balancer-ssl-negotiation-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
           service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
           # Terraform (edge.tf) finds the NLB by this tag to create the DNS record.
-          service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags: agent-platform/edge=eks-quark8s-1
+          service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags: agent-platform/edge=eks-deckhand-1
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
@@ -72,7 +72,7 @@ spec:
           from: Selector
           selector:
             matchLabels:
-              slipway.dev/public-routes: "true"
+              deckhand.dev/public-routes: "true"
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

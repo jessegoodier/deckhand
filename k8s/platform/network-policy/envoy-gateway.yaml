@@ -23,11 +23,11 @@ spec:
               control-plane: envoy-gateway
       ports:
         - { port: 18000, protocol: TCP }
-    # Route backends: every team's oauth2-proxy (charts/slipway), and the website.
+    # Route backends: every team's oauth2-proxy (charts/deckhand), and the website.
     - to:
         - namespaceSelector:
             matchExpressions:
-              - { key: slipway.dev/team, operator: Exists }
+              - { key: deckhand.dev/team, operator: Exists }
           podSelector:
             matchLabels:
               app: oauth2-proxy

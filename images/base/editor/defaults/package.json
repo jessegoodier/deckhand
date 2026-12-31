@@ -1,7 +1,7 @@
 {
   "name": "editor-defaults",
-  "displayName": "quark8s Editor Defaults",
-  "publisher": "quark8s",
+  "displayName": "deckhand Editor Defaults",
+  "publisher": "deckhand",
   "version": "1.0.0",
   "engines": { "vscode": "^1.105.0" },
   "contributes": {

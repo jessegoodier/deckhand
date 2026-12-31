@@ -8,8 +8,8 @@
 # ///
 """End-to-end test of two teams on the kind cluster: each works, and neither reaches the other.
 
-Needs a cluster from `QUARK8S_TEAMS=acme,globex QUARK8S_SSH=vpn QUARK8S_SSH_HOST=127.0.0.1 scripts/kind.py up --email
-jane@example.org --groups quark8s_users,quark8s_admins`. Both teams get a workspace for the same person, `jane`, so anything
+Needs a cluster from `DECKHAND_TEAMS=acme,globex DECKHAND_SSH=vpn DECKHAND_SSH_HOST=127.0.0.1 scripts/kind.py up --email
+jane@example.org --groups deckhand_users,deckhand_admins`. Both teams get a workspace for the same person, `jane`, so anything
 keyed by user alone would mix them up. Re-running reuses the workspaces. Network isolation is scripts/netpol-probe.py's.
 
 Saved API keys are made-up strings. The credential test sends one to www.kernel.org, which ignores it. (Not to a site on
@@ -32,17 +32,17 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import deckhand_platform
 import kind as kind_module
-import slipway_platform
 import yaml
+from deckhand_platform import Team
 from rich.console import Console
-from slipway_platform import Team
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTEXT = kind_module.CONTEXT
 HOST = f"localhost:{kind_module.OPEN_PORT}"
 ORIGIN = f"http://{HOST}"
-USER, ADMIN = "jane", "quark8s_users,quark8s_admins"
+USER, ADMIN = "jane", "deckhand_users,deckhand_admins"
 console = Console()
 failures: list[str] = []
 
@@ -74,7 +74,7 @@ def kc(*args: str, **kw) -> str:
 
 
 def ate(*args: str, **kw) -> str:
-    return sh(str(slipway_platform.kubectl_ate()), "--context", CONTEXT, *args, **kw)
+    return sh(str(deckhand_platform.kubectl_ate()), "--context", CONTEXT, *args, **kw)
 
 
 def until(what, seconds: int, every: float = 3):
@@ -180,7 +180,7 @@ class Client:
             ["ssh", *common, "-W", "%h:%p", "-p", str(self.ssh_port.port), f"{self.user}@127.0.0.1"]
         )
         r = subprocess.run(
-            ["ssh", *common, "-o", f"ProxyCommand={jump}", "dev@workspace.quark8s", command],
+            ["ssh", *common, "-o", f"ProxyCommand={jump}", "dev@workspace.deckhand", command],
             capture_output=True, text=True, timeout=timeout, check=False,
         )  # fmt: skip
         return r.returncode, (r.stdout + r.stderr).strip()
@@ -271,7 +271,7 @@ def set_rules(c: Client, rules: list[dict]) -> None:
 def credentials(clients: list[Client]) -> None:
     """The egress gateway is shared, so only the provider keeps one team's keys from another team's workspace."""
     for c in clients:
-        code, body, _ = c.http("/deckhand/bob", {"key": f"slipway-test-{c.team.id}-0123456789abcdef"})
+        code, body, _ = c.http("/deckhand/bob", {"key": f"deckhand-test-{c.team.id}-0123456789abcdef"})
         need(
             f"{c.team.id}: API key saved",
             code == 200 and "Saved. bob in your workspace" in body,
@@ -284,7 +284,7 @@ def credentials(clients: list[Client]) -> None:
         """The answer to a request that needs owner's credential. A changed policy takes some seconds to apply."""
         rule = {"https": {"hostnames": ["www.kernel.org"], "effects": {"replaceHeaders": [{
             "header": "Authorization", "prefix": "apikey ",
-            "credentialUri": f"ate-secret://{owner.team.id}.quark8s.internal/bob/api-key"}]}}}  # fmt: skip
+            "credentialUri": f"ate-secret://{owner.team.id}.deckhand.internal/bob/api-key"}]}}}  # fmt: skip
         set_rules(a, [*rules, rule])
         curl = (
             "curl -sS --cacert /run/ate/egress-trust-bundle/trust-bundle.pem -o /dev/null -w '%{http_code}' -m 20 "
@@ -317,7 +317,7 @@ def admin_pages(clients: list[Client]) -> None:
             f"{code}",
         )
     a = clients[0]
-    kind("as", f"{USER}@example.org", "quark8s_users", "--team", a.team.id)
+    kind("as", f"{USER}@example.org", "deckhand_users", "--team", a.team.id)
     a.web.down()
     try:
         for path in ("/deckhand/admin", "/deckhand/settings/advanced"):
@@ -390,15 +390,15 @@ def helm(*args: str) -> None:
 def independent_releases(a: Client, b: Client) -> None:
     """Changing or removing team b's release leaves team a alone, and b's data outlives its release."""
     before = pods(a.team)
-    values = sh("helm", "--kube-context", CONTEXT, "get", "values", "slipway", "-n", b.team.namespace, "-o", "yaml")  # fmt: skip
-    chart = str(ROOT / "charts/slipway")
+    values = sh("helm", "--kube-context", CONTEXT, "get", "values", "deckhand", "-n", b.team.namespace, "-o", "yaml")  # fmt: skip
+    chart = str(ROOT / "charts/deckhand")
     with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
         f.write(values)
         f.flush()
-        install = ["upgrade", "--install", "slipway", chart, "-n", b.team.namespace, "-f", f.name, "--wait", "--timeout", "5m"]  # fmt: skip
+        install = ["upgrade", "--install", "deckhand", chart, "-n", b.team.namespace, "-f", f.name, "--wait", "--timeout", "5m"]  # fmt: skip
         helm(*install, "--set", "gateway.idleTimeoutMax=5h")
         check(f"upgrading {b.team.id} leaves {a.team.id}'s pods alone", pods(a.team) == before)
-        helm("uninstall", "slipway", "-n", b.team.namespace, "--wait")
+        helm("uninstall", "deckhand", "-n", b.team.namespace, "--wait")
         b.down()
         code, text = a.ssh("cat ~/team-test")
         check(f"{a.team.id} works while {b.team.id} is uninstalled", (code, text) == (0, a.team.id), text)
@@ -420,9 +420,9 @@ def rebuilt_namespace(b: Client, teams: list[Team], state: Path) -> None:
     modes = {oct(p.stat().st_mode & 0o777) for p in state.iterdir()}
     check(f"{b.team.id}: its saved state is private", modes == {"0o600"}, str(modes))
     b.down()
-    helm("uninstall", "slipway", "-n", ns, "--wait")
+    helm("uninstall", "deckhand", "-n", ns, "--wait")
     kc("delete", "namespace", ns, "--wait")
-    slipway_platform.Cluster(CONTEXT).apply(slipway_platform.namespace_docs((b.team,)))
+    deckhand_platform.Cluster(CONTEXT).apply(deckhand_platform.namespace_docs((b.team,)))
     sh(*tool, "restore-config", str(state), b.team.id)
     up(teams)
     sh(*tool, "restore-db", str(state), b.team.id)
@@ -437,10 +437,10 @@ def rebuilt_namespace(b: Client, teams: list[Team], state: Path) -> None:
 
 
 def bedrock(a: Client, b: Client, keys: Path) -> None:
-    """charts/slipway-bedrock in team a, against k8s/kind/bedrock-stub.yaml: only workspaces of a's granted users get in."""
+    """charts/deckhand-bedrock in team a, against k8s/kind/bedrock-stub.yaml: only workspaces of a's granted users get in."""
     ns = a.team.namespace
     kc("-n", ns, "apply", "-f", str(ROOT / "k8s/kind/bedrock-stub.yaml"))
-    kc("-n", ns, "create", "secret", "generic", "slipway-bedrock-aws", "--from-literal=access-key-id=stub",
+    kc("-n", ns, "create", "secret", "generic", "deckhand-bedrock-aws", "--from-literal=access-key-id=stub",
        "--from-literal=secret-access-key=stub", check=False)  # fmt: skip
     stub = {"podSelector": {"matchLabels": {"app": "bedrock-stub"}}}
     arn = "arn:aws:bedrock:us-east-1:111122223333:application-inference-profile/stub"
@@ -452,12 +452,12 @@ def bedrock(a: Client, b: Client, keys: Path) -> None:
         "endpoints": {"bedrock": "http://bedrock-stub:8080", "sts": "http://bedrock-stub:8080"},
         "network": {"extraEgress": [{"to": [stub], "ports": [{"port": 8080, "protocol": "TCP"}]}]},
     }  # fmt: skip
-    slipway = ["upgrade", "slipway", str(ROOT / "charts/slipway"), "-n", ns, "--reuse-values", "--wait", "--timeout", "5m"]  # fmt: skip
-    helm(*slipway, "--set", "bedrock.enabled=true,bedrock.groups={bedrock_users}")
+    deckhand = ["upgrade", "deckhand", str(ROOT / "charts/deckhand"), "-n", ns, "--reuse-values", "--wait", "--timeout", "5m"]  # fmt: skip
+    helm(*deckhand, "--set", "bedrock.enabled=true,bedrock.groups={bedrock_users}")
     with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
         yaml.safe_dump(values, f)
         f.flush()
-        helm("upgrade", "--install", "slipway-bedrock", str(ROOT / "charts/slipway-bedrock"), "-n", ns, "-f", f.name,
+        helm("upgrade", "--install", "deckhand-bedrock", str(ROOT / "charts/deckhand-bedrock"), "-n", ns, "-f", f.name,
              "--wait", "--timeout", "5m")  # fmt: skip
     host = f"http://bedrock-proxy.{ns}.svc.cluster.local:8080"
     call = (
@@ -493,20 +493,22 @@ def bedrock(a: Client, b: Client, keys: Path) -> None:
         got = settled(kim, call, "200")
         check(f"{a.team.id}: a granted workspace reaches Bedrock", got.endswith("200 200 200"), got)
         sql = "select user_id, count(*) > 0, sum(cost_usd) > 0 from bedrock_ledger group by 1"
-        got = kc("-n", ns, "exec", "postgres-0", "--", "psql", "-U", "postgres", "-d", "slipway", "-Atc", sql)
+        got = kc(
+            "-n", ns, "exec", "postgres-0", "--", "psql", "-U", "postgres", "-d", "deckhand", "-Atc", sql
+        )
         check(f"{a.team.id}: the spend is recorded for that user", got == "kim|t|t", got)
         page = kim.http("/deckhand/dashboard")[1]
         check(f"{a.team.id}: the dashboard shows Bedrock spend", "Bedrock" in page)
-        other = kc("-n", b.team.namespace, "exec", "postgres-0", "--", "psql", "-U", "postgres", "-d", "slipway", "-Atc",
+        other = kc("-n", b.team.namespace, "exec", "postgres-0", "--", "psql", "-U", "postgres", "-d", "deckhand", "-Atc",
                    "select count(*) from bedrock_ledger")  # fmt: skip
         check(f"{b.team.id}: its ledger is empty", other == "0", other)
     finally:
         kim.down()
         ate("suspend", "actor", "workspace", "-a", kim.atespace, check=False)
         kind("as", f"{USER}@example.org", ADMIN, "--team", a.team.id)
-    helm("uninstall", "slipway-bedrock", "-n", ns)
+    helm("uninstall", "deckhand-bedrock", "-n", ns)
     kc("-n", ns, "delete", "-f", str(ROOT / "k8s/kind/bedrock-stub.yaml"))
-    helm(*slipway, "--set", "bedrock.enabled=false,bedrock.groups=null")
+    helm(*deckhand, "--set", "bedrock.enabled=false,bedrock.groups=null")
     out = kc("-n", ns, "exec", "deployment/workspace-gateway", "--", "/workspace-gateway", "migrate")
     check(
         f"{a.team.id}: without the add-on, a granted workspace still updates",
@@ -542,7 +544,7 @@ def aws_stub(team: Team, *, on: bool) -> None:
             "testEndpoint": "http://aws-stub:8080",
             "network": {"extraEgress": [{"to": [stub], "ports": [{"port": 8080, "protocol": "TCP"}]}]},
         }
-    kind_module.helm_install(team, "slipway-aws", kind_module.AWS_CHART, values)
+    kind_module.helm_install(team, "deckhand-aws", kind_module.AWS_CHART, values)
     if not on:
         kc("-n", ns, "delete", "--ignore-not-found", "-f", "-", stdin=manifest)
 
@@ -573,11 +575,11 @@ def as_agent(command: str) -> str:
 
 
 def aws_access(c: Client) -> None:
-    """A user in quark8s_aws signs in each way, and only the workspace and the profiles they chose get credentials. Needs
+    """A user in deckhand_aws signs in each way, and only the workspace and the profiles they chose get credentials. Needs
     aws_stub, and c signed in as someone in the group."""
     if c.ssh("command -v workspace-aws-credentials")[0]:
         console.print(
-            "[yellow]skipped: AWS access needs a workspace image after 0.4.25[/] (QUARK8S_IMAGES=local)"
+            "[yellow]skipped: AWS access needs a workspace image after 0.4.25[/] (DECKHAND_IMAGES=local)"
         )
         return
     who = c.team.id
@@ -633,19 +635,19 @@ def aws_access(c: Client) -> None:
     for label in ("Key", "SSO"):
         aws_page(c, "/disconnect", {"connection": aws_connection(c, label)})
     code, text = c.ssh(as_agent(AWS_READ.replace("reader", "sso")))
-    left = kc("-n", c.team.namespace, "exec", "postgres-0", "--", "psql", "-U", "postgres", "-d", "slipway", "-Atc",
+    left = kc("-n", c.team.namespace, "exec", "postgres-0", "--", "psql", "-U", "postgres", "-d", "deckhand", "-Atc",
               f"select count(*) from aws_connections where user_id = '{c.user}' and status <> 'pending'")  # fmt: skip
     check(f"{who}: removing the sign-ins removes everything", code != 0 and left == "0", f"{left} {text}")
 
 
 def aws(a: Client, keys: Path) -> None:
-    """charts/slipway-aws in team a, against k8s/kind/aws-stub.yaml."""
+    """charts/deckhand-aws in team a, against k8s/kind/aws-stub.yaml."""
     page = a.http("/deckhand/settings/aws")
     check(f"{a.team.id}: an admin outside the group is refused AWS", page[0] == 403, str(page[:2]))
     ate("suspend", "actor", "workspace", "-a", a.atespace)  # room for another workspace on the one worker
     kim = Client(a.team, keys, "kim")
     aws_stub(a.team, on=True)
-    kind("as", "kim@example.org", f"{ADMIN},quark8s_aws", "--team", a.team.id)
+    kind("as", "kim@example.org", f"{ADMIN},deckhand_aws", "--team", a.team.id)
     try:
         workspace_ready(kim)
         save_ssh_key(kim)
@@ -659,7 +661,7 @@ def aws(a: Client, keys: Path) -> None:
 
 
 def up(teams: list[Team]) -> None:
-    env = os.environ | {"QUARK8S_TEAMS": ",".join(t.id for t in teams), "QUARK8S_SSH": "vpn", "QUARK8S_SSH_HOST": "127.0.0.1"}  # fmt: skip
+    env = os.environ | {"DECKHAND_TEAMS": ",".join(t.id for t in teams), "DECKHAND_SSH": "vpn", "DECKHAND_SSH_HOST": "127.0.0.1"}  # fmt: skip
     r = subprocess.run([str(ROOT / "scripts/kind.py"), "up", "--email", f"{USER}@example.org", "--groups", ADMIN], env=env, capture_output=True, text=True, check=False)  # fmt: skip
     if r.returncode:
         sys.exit(f"kind.py up: {(r.stdout + r.stderr)[-3000:]}")
@@ -702,7 +704,7 @@ def add_team(clients: list[Client], third: Client) -> None:
         )
         c.ssh("pkill -f '[s]leep 98765'")
     third.down()
-    helm("uninstall", "slipway", "-n", third.team.namespace)
+    helm("uninstall", "deckhand", "-n", third.team.namespace)
     kc("delete", "namespace", third.team.namespace)
     up(teams)
 

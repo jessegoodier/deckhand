@@ -1,6 +1,6 @@
 # Roadmap
 
-quark8s is in early development. Local kind clusters are tested end to end; the AWS deployments are under active validation. Items are grouped by priority, without dates, and may shift as we learn. See [docs/architecture.md](docs/architecture.md) for how the system works.
+deckhand is in early development. Local kind clusters are tested end to end; the AWS deployments are under active validation. Items are grouped by priority, without dates, and may shift as we learn. See [docs/architecture.md](docs/architecture.md) for how the system works.
 
 ## Available today
 

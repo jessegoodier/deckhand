@@ -28,10 +28,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Which chart releases each service's image (publish.yml tags it with that chart's appVersion).
 SERVICE_CHART = {
-    "workspace-gateway": "slipway",
-    "github-credential-provider": "slipway",
-    "bedrock-finops-proxy": "slipway-bedrock",
-    "aws-credential-broker": "slipway-aws",
+    "workspace-gateway": "deckhand",
+    "github-credential-provider": "deckhand",
+    "bedrock-finops-proxy": "deckhand-bedrock",
+    "aws-credential-broker": "deckhand-aws",
 }
 CHARTS = sorted(set(SERVICE_CHART.values()))
 
@@ -110,16 +110,16 @@ def at_base(base: str, chart: str) -> str:
 
 
 def selftest() -> None:
-    assert required(["services/workspace-gateway/main.go"]) == {"slipway": {"version", "appVersion"}}
+    assert required(["services/workspace-gateway/main.go"]) == {"deckhand": {"version", "appVersion"}}
     assert required(["services/bedrock-finops-proxy/go.sum"]) == {
-        "slipway-bedrock": {"version", "appVersion"}
+        "deckhand-bedrock": {"version", "appVersion"}
     }
     assert required(["services/shared/db/db.go"]) == {
-        "slipway": {"version", "appVersion"},
-        "slipway-bedrock": {"version", "appVersion"},
-        "slipway-aws": {"version", "appVersion"},
+        "deckhand": {"version", "appVersion"},
+        "deckhand-bedrock": {"version", "appVersion"},
+        "deckhand-aws": {"version", "appVersion"},
     }
-    assert required(["charts/slipway/values.yaml"]) == {"slipway": {"version"}}
+    assert required(["charts/deckhand/values.yaml"]) == {"deckhand": {"version"}}
     for quiet in (
         "services/workspace-gateway/waking_test.go",
         "services/workspace-gateway/cmd/kind-open/main.go",
@@ -132,22 +132,22 @@ def selftest() -> None:
     ):
         assert required([quiet]) == {}, quiet
     old = {
-        "slipway": "version: 0.1.3\nappVersion: 0.1.0\n",
-        "slipway-bedrock": 'version: 0.1.0\nappVersion: "0.1.0"\n',
+        "deckhand": "version: 0.1.3\nappVersion: 0.1.0\n",
+        "deckhand-bedrock": 'version: 0.1.0\nappVersion: "0.1.0"\n',
     }
-    need = {"slipway": {"version", "appVersion"}, "slipway-bedrock": {"version"}}
+    need = {"deckhand": {"version", "appVersion"}, "deckhand-bedrock": {"version"}}
     assert missing(need, old, old) == [
-        "slipway appVersion 0.1.0",
-        "slipway version 0.1.3",
-        "slipway-bedrock version 0.1.0",
+        "deckhand appVersion 0.1.0",
+        "deckhand version 0.1.3",
+        "deckhand-bedrock version 0.1.0",
     ]
     new = {c: raise_patch(raise_patch(y, "version"), "appVersion") for c, y in old.items()}
-    assert new["slipway-bedrock"] == 'version: 0.1.1\nappVersion: "0.1.1"\n', new
+    assert new["deckhand-bedrock"] == 'version: 0.1.1\nappVersion: "0.1.1"\n', new
     assert missing(need, old, new) == []
     assert missing(need, {}, old) == []  # a new chart
     assert missing(
-        {"slipway": {"version"}}, old, {**old, "slipway": "version: 0.1.2\nappVersion: 0.1.0\n"}
-    ) == ["slipway version 0.1.3"]  # lowered is not raised
+        {"deckhand": {"version"}}, old, {**old, "deckhand": "version: 0.1.2\nappVersion: 0.1.0\n"}
+    ) == ["deckhand version 0.1.3"]  # lowered is not raised
     print("selftest passed")
 
 

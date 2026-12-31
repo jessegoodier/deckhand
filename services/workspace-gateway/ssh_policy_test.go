@@ -52,7 +52,7 @@ func TestParseSSHMode(t *testing.T) {
 }
 
 func TestSSHAllowed(t *testing.T) {
-	off := map[string]bool{"quark8s_contractors": true}
+	off := map[string]bool{"deckhand_contractors": true}
 	for _, c := range []struct {
 		name   string
 		admin  bool
@@ -62,13 +62,13 @@ func TestSSHAllowed(t *testing.T) {
 		allow  bool
 	}{
 		{"admin", true, sshVPN, "", []string{defaultAdminGroups}, true},
-		{"ordinary user", false, sshVPN, "", []string{"quark8s_users"}, false},
+		{"ordinary user", false, sshVPN, "", []string{"deckhand_users"}, false},
 		{"override cannot grant admin access", false, sshVPN, "on", nil, false},
 		{"tailscale", true, sshTailscale, "", nil, true},
-		{"group off", true, sshVPN, "", []string{"quark8s_contractors"}, false},
-		{"one group off beats another that is on", true, sshVPN, "", []string{"quark8s_admins", "quark8s_contractors"}, false},
-		{"user on beats group off", true, sshVPN, "on", []string{"quark8s_contractors"}, true},
-		{"user off beats groups on", true, sshVPN, "off", []string{"quark8s_admins"}, false},
+		{"group off", true, sshVPN, "", []string{"deckhand_contractors"}, false},
+		{"one group off beats another that is on", true, sshVPN, "", []string{"deckhand_admins", "deckhand_contractors"}, false},
+		{"user on beats group off", true, sshVPN, "on", []string{"deckhand_contractors"}, true},
+		{"user off beats groups on", true, sshVPN, "off", []string{"deckhand_admins"}, false},
 		{"unknown user setting fails closed", true, sshVPN, "yes", nil, false},
 		{"disabled beats user on", true, sshDisabled, "on", nil, false},
 		{"unset mode", true, "", "on", nil, false},
@@ -102,11 +102,11 @@ func TestSSHKeyFreshAndTarget(t *testing.T) {
 		name string
 		ok   bool
 	}{
-		{"workspace.quark8s", 22, "", true},
+		{"workspace.deckhand", 22, "", true},
 		{"workspace", 2222, "", true},
-		{"GPU-test.quark8s", 22, "gpu-test", true},
-		{"workspace.quark8s", 8080, "", false}, // Quark
-		{"workspace.quark8s", 8081, "", false}, // pairing
+		{"GPU-test.deckhand", 22, "gpu-test", true},
+		{"workspace.deckhand", 8080, "", false}, // Quark
+		{"workspace.deckhand", 8081, "", false}, // pairing
 		{"127.0.0.1", 22, "", false},
 		{"atenet-router.ate-system.svc", 22, "", false},
 		{"a#b", 22, "", false},
@@ -124,8 +124,8 @@ func TestSSHAccessAdminForm(t *testing.T) {
 	g.sshMode, g.sshPolicy = sshVPN, pol
 	pool := dbtest.New(t)
 	seedUser(t, pool, "jane")
-	dbtest.Exec(t, pool, `UPDATE users SET sso_groups = 'quark8s_users'`)
-	dbtest.Exec(t, pool, `INSERT INTO ssh_groups_off VALUES ('quark8s_users')`)
+	dbtest.Exec(t, pool, `UPDATE users SET sso_groups = 'deckhand_users'`)
+	dbtest.Exec(t, pool, `INSERT INTO ssh_groups_off VALUES ('deckhand_users')`)
 	g.admin = &adminSource{now: time.Now, db: pool}
 	post := func(groups, origin string, form url.Values) int {
 		r := httptest.NewRequest(http.MethodPost, sshAccessPath, strings.NewReader(form.Encode()))
@@ -143,14 +143,14 @@ func TestSSHAccessAdminForm(t *testing.T) {
 		groups, origin, form string
 		want                 int
 	}{
-		{admin, here, "group=quark8s_users&access=off", 303},
+		{admin, here, "group=deckhand_users&access=off", 303},
 		{admin, here, "user=jane&access=on", 303},
 		{admin, here, "user=jane&access=", 303},
-		{"quark8s_users", here, "user=jane&access=on", 403},
+		{"deckhand_users", here, "user=jane&access=on", 403},
 		{admin, "https://evil.example", "user=jane&access=on", 403},
 		{admin, here, "group=everyone&access=off", 400}, // never recorded, so it would do nothing
-		{admin, here, "group=quark8s_users&access=", 400},
-		{admin, here, "group=quark8s_users&user=jane&access=on", 400},
+		{admin, here, "group=deckhand_users&access=", 400},
+		{admin, here, "group=deckhand_users&user=jane&access=on", 400},
 		{admin, here, "user=jane&access=maybe", 400},
 		{admin, here, "user=a%23b&access=on", 400},
 		{admin, here, "", 400},
@@ -165,7 +165,7 @@ func TestSSHAccessAdminForm(t *testing.T) {
 		}
 	}
 	b := onboardReq(g, http.MethodGet, groupsPath, "boss@example.org", "").Body.String()
-	for _, want := range []string{`name="group" value="quark8s_users"`, `<option value="off" selected>`, `name="user" value="jane"`, "now off", "<b>vpn</b>"} {
+	for _, want := range []string{`name="group" value="deckhand_users"`, `<option value="off" selected>`, `name="user" value="jane"`, "now off", "<b>vpn</b>"} {
 		if !strings.Contains(b, want) {
 			t.Errorf("groups page lacks %q", want)
 		}
@@ -188,11 +188,11 @@ func TestSSHSettingsSection(t *testing.T) {
 		t.Error("not shown to an admin")
 	}
 	for _, path := range []string{"/deckhand/ssh-keys", "/deckhand/ssh-keys/sync"} {
-		if w := onboardReqGroups(g, http.MethodPost, path, email, "https://t4.example", "quark8s_users"); w.Code != http.StatusForbidden {
+		if w := onboardReqGroups(g, http.MethodPost, path, email, "https://t4.example", "deckhand_users"); w.Code != http.StatusForbidden {
 			t.Errorf("non-admin POST %s: %d", path, w.Code)
 		}
 	}
-	if b := onboardReqGroups(g, http.MethodGet, settingsPath, email, "", "quark8s_users").Body.String(); strings.Contains(b, "#ssh") {
+	if b := onboardReqGroups(g, http.MethodGet, settingsPath, email, "", "deckhand_users").Body.String(); strings.Contains(b, "#ssh") {
 		t.Error("SSH navigation shown to a non-admin")
 	}
 	pol.off = map[string]bool{defaultAdminGroups: true}
@@ -253,7 +253,7 @@ func newSigner(t *testing.T) ssh.Signer {
 func TestSSHGateway(t *testing.T) {
 	now := time.Now()
 	mine, other, host := newSigner(t), newSigner(t), newSigner(t)
-	reg := &memSSHRegistry{owner: workspace{User: "jane", Status: statusReady, Ref: actorRef{"acme-u-jane", "workspace"}, Groups: "quark8s_users," + defaultAdminGroups,
+	reg := &memSSHRegistry{owner: workspace{User: "jane", Status: statusReady, Ref: actorRef{"acme-u-jane", "workspace"}, Groups: "deckhand_users," + defaultAdminGroups,
 		SSOSeen: now, SSHManualFPs: []string{ssh.FingerprintSHA256(mine.PublicKey())}},
 		extras: map[string]*workspace{"gpu": {Name: "gpu", Status: statusReady, Ref: actorRef{"acme-u-jane", "gpu"}},
 			"moving": {Name: "moving", Status: statusUpdating, Ref: actorRef{"acme-u-jane", "moving"}}}}
@@ -320,20 +320,20 @@ func TestSSHGateway(t *testing.T) {
 			t.Errorf("%s: %q, want %q", name, got, want)
 		}
 	}
-	const main = "workspace.quark8s:22"
+	const main = "workspace.deckhand:22"
 	check("main", main, "")
-	check("not SSH", "workspace.quark8s:8081", "connect to")
-	set(func() { reg.owner.Groups = "quark8s_users" })
+	check("not SSH", "workspace.deckhand:8081", "connect to")
+	set(func() { reg.owner.Groups = "deckhand_users" })
 	check("admin membership revoked", main, "admins only")
 	if denied, err := connect("jane", mine); err == nil {
 		_ = denied.Close()
 		t.Error("non-admin authenticated")
 	}
-	set(func() { reg.owner.Groups = "quark8s_users," + defaultAdminGroups })
-	check("extra, admin", "gpu.quark8s:22", "")
-	check("someone else's", "nope.quark8s:22", "no workspace nope")
-	check("being migrated", "moving.quark8s:22", "not ready")
-	set(func() { reg.off = map[string]bool{"quark8s_users": true} })
+	set(func() { reg.owner.Groups = "deckhand_users," + defaultAdminGroups })
+	check("extra, admin", "gpu.deckhand:22", "")
+	check("someone else's", "nope.deckhand:22", "no workspace nope")
+	check("being migrated", "moving.deckhand:22", "not ready")
+	set(func() { reg.off = map[string]bool{"deckhand_users": true} })
 	check("group off", main, "turned off for your group")
 	set(func() { reg.owner.SSHAccess = sshUserOn })
 	check("user on beats group off", main, "")

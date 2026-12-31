@@ -1,7 +1,7 @@
 # workspace-gateway
 
 The HTTP and WebSocket reverse proxy between oauth2-proxy and each user's workspace actor. Each team has its own, from
-[charts/slipway](../../charts/slipway/values.yaml), which sets the environment variables below.
+[charts/deckhand](../../charts/deckhand/values.yaml), which sets the environment variables below.
 
 ```
 browser ─▶ Gateway or Ingress ─▶ oauth2-proxy (SSO) ─▶ workspace-gateway:8080 ─CONNECT-TLS─▶ atenet-router:8444 ─▶ actor :8080 (quarkd serve --hosted-listen :8080)
@@ -9,14 +9,14 @@ browser ─▶ Gateway or Ingress ─▶ oauth2-proxy (SSO) ─▶ workspace-gat
 
 * **Identity.** It trusts exactly one header, `EMAIL_HEADER` (default `X-Forwarded-Email`), which oauth2-proxy sets
   and overwrites (`--pass-user-headers`, on by default). The NetworkPolicy admits only the team's oauth2-proxy pods. With no header it returns 401. A user without a ready
-  workspace is redirected to `/deckhand/settings`. The selected orchestrator owns `/settings/*`. The probes use `/quark8s/healthz`.
+  workspace is redirected to `/deckhand/settings`. The selected orchestrator owns `/settings/*`. The probes use `/deckhand/healthz`.
 * **ID token check** (`idtoken.go`). The header alone could be forged by anything that reaches :8080, so oauth2-proxy
   also forwards the user's OIDC ID token (`pass_authorization_header`: `Authorization: Bearer <id_token>`). The gateway
   verifies its signature against the issuer's JWKS (found by OIDC discovery on first use, then cached; `OIDC_ISSUER_URL`),
-  `aud` = oauth2-proxy's client id (`OIDC_CLIENT_ID`, from Secret `slipway-oidc`) and requires the token's `email` to equal the header's (case-insensitive). Every group
+  `aud` = oauth2-proxy's client id (`OIDC_CLIENT_ID`, from Secret `deckhand-oidc`) and requires the token's `email` to equal the header's (case-insensitive). Every group
   in `X-Forwarded-Groups`, which grants admin and picks the persona, must be in the token's groups claim
   (`OIDC_GROUPS_CLAIM`, = oauth2-proxy's `oidc_groups_claim`; exact names), so a real token can't carry a forged
-  `quark8s_admins`. The decision is the pure function `idTokenProblem`; `/quark8s/healthz` is exempt. It needs egress to the configured issuer on port 443.
+  `deckhand_admins`. The decision is the pure function `idTokenProblem`; `/deckhand/healthz` is exempt. It needs egress to the configured issuer on port 443.
   * **Enforced** by default in the chart (`oidc.enforceIdToken`). **Shadow mode** (`ID_TOKEN_ENFORCE=false`, as on kind): a failure logs `id token check failed` (WARN: reason,
     email, never the token; once a minute per user and reason) and the request continues. Once an hour per user,
     `id token ok` (INFO) logs the token's `lifetime` (`exp - iat`), `age` and `remaining` validity so you can measure
@@ -85,7 +85,7 @@ browser ─▶ Gateway or Ingress ─▶ oauth2-proxy (SSO) ─▶ workspace-gat
     the license files, which `scripts/bob-license.py` copies from the `@ibm/bob` package the images install. The acceptance is kept per
     license text in `bob_licenses` and passed to all of the user's workspaces (`POST /bob-license` on `:8081`), so Bob doesn't ask there.
   * `POST /deckhand/kiro` (`kiro.go`) saves or removes the user's Kiro API key (`ksk_…`) the same way. Unlike Bob's, its egress rule
-    (`charts/slipway/files/workspaces/egress-rules-kiro-api-key.yaml`, `Authorization: Bearer …` on Kiro's hosts) is only in the
+    (`charts/deckhand/files/workspaces/egress-rules-kiro-api-key.yaml`, `Authorization: Bearer …` on Kiro's hosts) is only in the
     policies of users who saved a key: egress overwrites the header whatever it holds, which would break `kiro-cli
     login` for everyone else. So saving the key also replaces the egress policy of each of the user's workspaces
     (`UpdateActorEgressPolicy`, running ones included), removing it takes the rules out first, and provisioning adds
@@ -101,7 +101,7 @@ browser ─▶ Gateway or Ingress ─▶ oauth2-proxy (SSO) ─▶ workspace-gat
     node, kept for 90 days.
 * **Router.** For each upstream connection it opens a TLS connection to `atenet-router.ate-system.svc:8444` and sends
   `CONNECT <actor>:8080` with `ate-target-actor: <atespace>/<actor>`. It presents the pod's `podidentity` pod
-  certificate, `spiffe://cluster.local/ns/slipway-<team>/sa/workspace-gateway`, which must be on the router's
+  certificate, `spiffe://cluster.local/ns/deckhand-<team>/sa/workspace-gateway`, which must be on the router's
   `--ingress-allowed-spiffe-ids` (`just platform-teams`). It verifies the router against the `servicedns`
   ClusterTrustBundle. Both files are re-read on every dial, so kubelet rotation needs no restart.
 * **Resume.** The router resumes a suspended actor on CONNECT, but it parks the request for only 5s
@@ -148,8 +148,8 @@ browser ─▶ Gateway or Ingress ─▶ oauth2-proxy (SSO) ─▶ workspace-gat
   until the user comes back, or wakes for its next scheduled task. Logged as `evict-suspend`. Images 0.3.0 and older
   answer 404 (their PID1 is the old app server, which exits on SIGTERM). On shutdown the controller expires its lease, so the
   other replica takes over at its next tick instead of after 12 min.
-* The gateway serves `/quark8s/healthz` directly and accepts `/_gateway/healthz` for older probe manifests.
-* **quark8s pages live under `/deckhand/`** and share the theme in `ui.go`. Links under the old
+* The gateway serves `/deckhand/healthz` directly and accepts `/_gateway/healthz` for older probe manifests.
+* **deckhand pages live under `/deckhand/`** and share the theme in `ui.go`. Links under the old
   `/quark8s/` prefix redirect to the same page there, with their query strings. Forms preserve their method and body through a 308 redirect.
   `/github/callback` stays at the URL registered on the GitHub App.
 * **Admin** (`admin.go`, always on; Bedrock spend sections appear with the Bedrock add-on). `GET /deckhand/admin` is a dashboard and
@@ -160,7 +160,7 @@ browser ─▶ Gateway or Ingress ─▶ oauth2-proxy (SSO) ─▶ workspace-gat
   it shows every user's email. `/deckhand/admin/groups` (`groups.go`) is the same data by SSO group: every group and
   its members, and every person seen (workspace users, plus visitors without a workspace, recorded at
   most hourly per replica on a settings visit) with their groups, persona, workspace status, last login and last
-  activity. Only groups the settings name, and any called `quark8s_*`, are recorded (`recordsGroup`). Read only; a search box and a column picker (kept in localStorage) run in `groups.js` (CSP `script-src 'self'`).
+  activity. Only groups the settings name, and any called `deckhand_*`, are recorded (`recordsGroup`). Read only; a search box and a column picker (kept in localStorage) run in `groups.js` (CSP `script-src 'self'`).
 * **Resources** (`resources.go`, `prometheus.go`, `static/resources.js`; data when `PROMETHEUS_URL` is set, `gateway.prometheusUrl` in the chart). Admins only.
   `/deckhand/admin/resources` shows CPU, memory, estimated on-demand node cost, node CPU utilization/requests, and storage over 24h/7d/30d/90d: usage by workspace (or persona, user,
   node), pod or node; a table of every workspace's peaks against its limits; node disks and volumes, with when they fill
@@ -176,7 +176,7 @@ browser ─▶ Gateway or Ingress ─▶ oauth2-proxy (SSO) ─▶ workspace-gat
   internet-facing workspace routes stay behind `oauth2-proxy`.
 * **GitHub admin setup & onboarding** (`github_app.go`, `github.go`). Admins configure the GitHub App at
   `/deckhand/admin/github` (manifest creation or manual credential entry, stored in `github_app` with a sealed
-  `client_secret`), or via flat keys (`slug`, `client-id`, `client-secret`) in Secret `slipway-github-app` mounted
+  `client_secret`), or via flat keys (`slug`, `client-id`, `client-secret`) in Secret `deckhand-github-app` mounted
   at `GITHUB_APP_SECRET_DIR` (`/run/github-app`, plus optional `GITHUB_APP_SLUG`/`GITHUB_APP_CLIENT_ID` env vars).
   `GET /deckhand/github/connect` redirects to
   GitHub's authorize page with `client_id`, `redirect_uri` = `<PUBLIC_URL>/github/callback` and a `state`. `PUBLIC_URL` may list several addresses, comma-separated: the one

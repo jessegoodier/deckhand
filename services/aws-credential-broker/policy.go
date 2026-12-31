@@ -87,7 +87,7 @@ func (p policy) mayUseAWS(u person, now time.Time) error {
 		return deny("you are not in a group that may use AWS; ask an admin")
 	}
 	if u.ssoSeen.IsZero() || now.Sub(u.ssoSeen) > p.ssoFresh {
-		return deny("your sign-in is more than %s old; open quark8s in a browser, then try again", hours(p.ssoFresh))
+		return deny("your sign-in is more than %s old; open deckhand in a browser, then try again", hours(p.ssoFresh))
 	}
 	return nil
 }
@@ -98,7 +98,7 @@ func (p policy) mayUseAccount(account string) error {
 		return deny("%q is not an AWS account id", account)
 	}
 	if !slices.Contains(p.accounts, anyAccount) && !slices.Contains(p.accounts, account) {
-		return deny("AWS account %s is not one that quark8s may use; ask an admin", account)
+		return deny("AWS account %s is not one that deckhand may use; ask an admin", account)
 	}
 	return nil
 }
@@ -128,7 +128,7 @@ func mayUseIdentity(arn string) error {
 	return nil
 }
 
-// accessOf is what a profile of this kind and role may do. asked is the user's choice, which counts only where slipway
+// accessOf is what a profile of this kind and role may do. asked is the user's choice, which counts only where deckhand
 // can enforce it; everything it cannot hold to reading is called write, so the user has to agree to it.
 //
 //	sign-in           read-only                                    write

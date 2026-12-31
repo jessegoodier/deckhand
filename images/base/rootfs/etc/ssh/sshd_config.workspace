@@ -1,4 +1,4 @@
-# Unprivileged OpenSSH server configuration for quark8s workspaces.
+# Unprivileged OpenSSH server configuration for deckhand workspaces.
 #
 # Runs as UID 1000 (dev) on port 2222. Reached only through the SSH gateway
 # (services/workspace-gateway/ssh_gateway.go), which is off unless SSH_ACCESS is set.
@@ -24,7 +24,7 @@ KbdInteractiveAuthentication no
 UsePAM no
 PermitRootLogin no
 
-# quark8s gateway manages ~/.ssh/authorized_keys via workspace-pairing (0700 dir, 0600 file).
+# deckhand gateway manages ~/.ssh/authorized_keys via workspace-pairing (0700 dir, 0600 file).
 AuthorizedKeysFile .ssh/authorized_keys
 # Substrate durableDir mounts /home/dev as root:root 0777 (which UID 1000 cannot chmod),
 # causing OpenSSH StrictModes to refuse pubkey auth ("bad ownership or modes for directory /home/dev").

@@ -11,7 +11,7 @@
 
 """Install the pinned Agent Substrate release (k8s/substrate/release.json; gVisor only) on an EKS cluster from infra/terraform.
 
-`scripts/slipway_platform.py up` runs this when platform.yaml has substrate.installer: aws, and then registers the teams. On any
+`scripts/deckhand_platform.py up` runs this when platform.yaml has substrate.installer: aws, and then registers the teams. On any
 other cluster that script installs Substrate itself.
 
 1. Fresh-clones upstream at the pinned commit into a new temp dir (refusing any other HEAD), applies
@@ -41,7 +41,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import boto3
-import slipway_platform
+import deckhand_platform
 import substrate_release
 from rich.console import Console
 
@@ -80,15 +80,15 @@ def main() -> int:
     p.add_argument("--teams", nargs="+", required=True, metavar="TEAM", help="every team id on the cluster")
     p.add_argument("--profile", default=os.environ.get("AWS_PROFILE", "default"))
     p.add_argument("--region", default=os.environ.get("AWS_REGION", "us-east-1"))
-    p.add_argument("--context", default="eks-quark8s-1")
-    p.add_argument("--tf-dir", default=str(ROOT / "infra/terraform/envs/eks-quark8s-1"))
+    p.add_argument("--context", default="eks-deckhand-1")
+    p.add_argument("--tf-dir", default=str(ROOT / "infra/terraform/envs/eks-deckhand-1"))
     p.add_argument(
         "--src",
         help="reuse this existing checkout (already patched) instead of a fresh clone",
     )
     p.add_argument("--rollout-timeout", default="10m")
     a = p.parse_args()
-    teams = tuple(slipway_platform.Team(t) for t in a.teams)
+    teams = tuple(deckhand_platform.Team(t) for t in a.teams)
 
     env0 = {
         **os.environ,
@@ -193,9 +193,9 @@ def main() -> int:
             tfo["cluster_oidc_issuer_url"],
             *postgres_args,
             "--ingress-allowed-spiffe-ids",
-            slipway_platform.ingress_spiffe_ids(teams),
+            deckhand_platform.ingress_spiffe_ids(teams),
             "--credential-provider",
-            slipway_platform.credential_providers(teams),
+            deckhand_platform.credential_providers(teams),
             "--rollout-timeout",
             a.rollout_timeout,
             "deploy",

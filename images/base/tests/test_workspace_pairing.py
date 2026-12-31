@@ -45,7 +45,7 @@ def _make_openssh_key(key_type: str, payload_len: int = 32, comment: str = "") -
 
 
 class AWSProfilesTests(unittest.TestCase):
-    BROKER = "http://aws-credential-broker.slipway-acme.svc.cluster.local:8080"
+    BROKER = "http://aws-credential-broker.deckhand-acme.svc.cluster.local:8080"
 
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
@@ -167,24 +167,28 @@ class AWSProfilesTests(unittest.TestCase):
 
 
 class AWSBlockRenameTests(unittest.TestCase):
-    """The block's first line names the settings page, which moved from /quark8s/ to /deckhand/."""
+    """The block's first and last lines name the product and settings page: quark8s and /quark8s/ before deckhand."""
 
     def test_block_from_before_the_rename_is_replaced(self):
-        broker = "http://aws-credential-broker.slipway-acme.svc:8080"
-        old = "# quark8s: from /quark8s/settings/aws. Changes in this block are overwritten."
-        with tempfile.TemporaryDirectory() as d:
-            config = Path(d) / "config"
-            wp.write_aws_profiles(broker, [("dev", "us-east-1"), ("prod", "us-east-1")], d)
-            own = "[profile mine]\nregion = us-west-2\n\n"
-            config.write_text(own + config.read_text().replace(wp.AWS_BLOCK_START, old))
-            self.assertIn(old, config.read_text())
+        broker = "http://aws-credential-broker.deckhand-acme.svc:8080"
+        old_end = "# quark8s: end"
+        for page in ("/quark8s/settings/aws", "/deckhand/settings/aws"):
+            old = f"# quark8s: from {page}. Changes in this block are overwritten."
+            with self.subTest(page=page), tempfile.TemporaryDirectory() as d:
+                config = Path(d) / "config"
+                wp.write_aws_profiles(broker, [("dev", "us-east-1"), ("prod", "us-east-1")], d)
+                own = "[profile mine]\nregion = us-west-2\n\n"
+                block = config.read_text().replace(wp.AWS_BLOCK_START, old).replace(wp.AWS_BLOCK_END, old_end)
+                config.write_text(own + block)
+                self.assertIn(old, config.read_text())
+                self.assertIn(old_end, config.read_text())
 
-            self.assertEqual(wp.write_aws_profiles(broker, [("dev", "us-east-1")], d), [])
-            text = config.read_text()
-            self.assertNotIn(old, text)
-            self.assertNotIn("[profile prod]", text)  # turned off, so gone
-            self.assertEqual(text.count("[profile dev]"), 1)
-            self.assertIn("[profile mine]", text)
+                self.assertEqual(wp.write_aws_profiles(broker, [("dev", "us-east-1")], d), [])
+                text = config.read_text()
+                self.assertNotIn("quark8s", text)
+                self.assertNotIn("[profile prod]", text)  # turned off, so gone
+                self.assertEqual(text.count("[profile dev]"), 1)
+                self.assertIn("[profile mine]", text)
 
 
 class AWSCredentialsHelperTests(unittest.TestCase):

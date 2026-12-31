@@ -1,4 +1,4 @@
-# Public, no SSO. DNS (quark8s.example.com CNAME to the NLB) and its cert: infra/terraform/envs/eks-quark8s-1/edge.tf.
+# Public, no SSO. DNS (deckhand.example.com CNAME to the NLB) and its cert: infra/terraform/envs/eks-deckhand-1/edge.tf.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -9,7 +9,7 @@ spec:
       namespace: envoy-gateway-system
       sectionName: https
   hostnames:
-    - quark8s.example.com
+    - deckhand.example.com
   rules:
     - backendRefs:
         - name: website

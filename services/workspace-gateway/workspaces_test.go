@@ -14,7 +14,7 @@ import (
 	ateapi "go.ate.dev/substrate/api/ateapi/v1"
 )
 
-const testAdmins, testUsers = "everyone," + defaultAdminGroups, "quark8s_users"
+const testAdmins, testUsers = "everyone," + defaultAdminGroups, "deckhand_users"
 
 // settingsGet is a GET as email in groups, with the notice acknowledged and any cookies.
 func settingsGet(g http.Handler, path, email, groups string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
@@ -137,7 +137,7 @@ func TestSwitchPage(t *testing.T) {
 	w := settingsGet(g, switchPath, "jane@example.org", testAdmins, atKC)
 	noSideEffects(t, w)
 	if b := w.Body.String(); w.Code != http.StatusOK || !strings.Contains(b, `<form method="post" action="/deckhand/pair">`) ||
-		!strings.Contains(b, "switches every quark8s tab") || w.Header().Get("Cache-Control") != "no-store" {
+		!strings.Contains(b, "switches every deckhand tab") || w.Header().Get("Cache-Control") != "no-store" {
 		t.Errorf("main: %d %s", w.Code, b)
 	}
 	w = settingsGet(g, switchPath+"?name=kc-eng", "jane@example.org", testAdmins)

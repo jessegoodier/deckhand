@@ -222,14 +222,14 @@ def write_sums(sums: dict[str, str]) -> None:
 
 
 def fetch(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "quark8s-image-checksums"})
+    req = urllib.request.Request(url, headers={"User-Agent": "deckhand-image-checksums"})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
 
 
 def sha256_of_url(url: str) -> str:
     h = hashlib.sha256()
-    req = urllib.request.Request(url, headers={"User-Agent": "quark8s-image-checksums"})
+    req = urllib.request.Request(url, headers={"User-Agent": "deckhand-image-checksums"})
     with urllib.request.urlopen(req, timeout=600) as r:
         for chunk in iter(lambda: r.read(1 << 20), b""):
             h.update(chunk)

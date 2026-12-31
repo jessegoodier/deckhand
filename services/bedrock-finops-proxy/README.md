@@ -1,12 +1,12 @@
 # bedrock-finops-proxy
 
 Claude Code (Bedrock mode) in each user's Substrate actor calls Bedrock through this service. It has an AWS
-identity of the team's, and is an add-on: one per team, from [charts/slipway-bedrock](../../charts/slipway-bedrock/values.yaml)
-([setup](../../docs/install.md#bedrock)). Its AWS side: `infra/terraform/envs/eks-quark8s-1/finops.tf`.
+identity of the team's, and is an add-on: one per team, from [charts/deckhand-bedrock](../../charts/deckhand-bedrock/values.yaml)
+([setup](../../docs/install.md#bedrock)). Its AWS side: `infra/terraform/envs/eks-deckhand-1/finops.tf`.
 
 ```
 actor (Claude Code) --Authorization: placeholder--> atenet-egress (http rule: replace with actor JWT)
-  --> bedrock-proxy.slipway-<team>:8080 (verify JWT, quota, SigV4 as per-user invoker session) --> bedrock-runtime us-east-1
+  --> bedrock-proxy.deckhand-<team>:8080 (verify JWT, quota, SigV4 as per-user invoker session) --> bedrock-runtime us-east-1
 ```
 
 ## Auth
@@ -21,11 +21,11 @@ The egress gateway mints an actor JWT natively via `EgressPolicy` `replaceHeader
 * The proxy accepts only `aud` ∋ `bedrock-proxy`, `sub` = `actor/<team>-u-<id>/<name>` of its own team that matches `actor.ate.dev`
   (this rejects `worker-for-actor/...` tokens), ES256/RS256. User id = atespace minus `<team>-u-`. Headers are never echoed back.
 
-The rule `workspace-gateway` adds to a granted actor's `EgressPolicy` (`charts/slipway/files/workspaces/egress-rules-bedrock.yaml`):
+The rule `workspace-gateway` adds to a granted actor's `EgressPolicy` (`charts/deckhand/files/workspaces/egress-rules-bedrock.yaml`):
 
 ```yaml
 - http:
-    hostnames: ["bedrock-proxy.slipway-<team>.svc.cluster.local"]
+    hostnames: ["bedrock-proxy.deckhand-<team>.svc.cluster.local"]
     ports: {numbers: [8080]}
     effects:
       replaceHeaders:
@@ -35,7 +35,7 @@ The rule `workspace-gateway` adds to a granted actor's `EgressPolicy` (`charts/s
 ```
 
 Claude Code env (ActorTemplate/supervisor): `CLAUDE_CODE_USE_BEDROCK=1`, `AWS_REGION=us-east-1`,
-`ANTHROPIC_BEDROCK_BASE_URL=http://bedrock-proxy.slipway-<team>.svc.cluster.local:8080`,
+`ANTHROPIC_BEDROCK_BASE_URL=http://bedrock-proxy.deckhand-<team>.svc.cluster.local:8080`,
 `AWS_BEARER_TOKEN_BEDROCK=placeholder` (makes Claude Code send `Authorization: Bearer placeholder`),
 `ANTHROPIC_MODEL=us.anthropic.claude-sonnet-5-5`, plus `ANTHROPIC_DEFAULT_{SONNET,OPUS,HAIKU}_MODEL` so aliases and
 background calls stay on the allowlist.
@@ -86,13 +86,13 @@ are forwarded upstream; `X-Amzn-Bedrock-*` (guardrails, tier) are dropped.
 
 ## Billing attribution (CUR 2.0)
 
-Each call is signed as a session of `eks-quark8s-1-bedrock-invoker` (`BEDROCK_INVOKER_ROLE_ARN`), assumed from the
+Each call is signed as a session of `eks-deckhand-1-bedrock-invoker` (`BEDROCK_INVOKER_ROLE_ARN`), assumed from the
 proxy's own AWS identity (an access key, web identity or EKS Pod Identity) once per user per hour with session name `<id>` and session tag `user-id=<id>`. The trust
 policy rejects an AssumeRole without the tag. Only the user id reaches AWS billing; map it to an email through the users
 table (`users.email`). The AWS-side setup is manual (payer account, Billing console):
 
 1. CUR 2.0 data export: tick **Include caller identity (IAM principal) allocation data**. Rows then carry
-   `line_item_iam_principal` = `arn:aws:sts::<acct>:assumed-role/eks-quark8s-1-bedrock-invoker/<id>`.
+   `line_item_iam_principal` = `arn:aws:sts::<acct>:assumed-role/eks-deckhand-1-bedrock-invoker/<id>`.
 2. Cost allocation tags: activate the IAM principal tag `user-id` (it appears in the console only after a tagged call
    has been billed). CUR then has `iamPrincipal/user-id`, and Cost Explorer can group by it.
 

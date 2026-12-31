@@ -1,4 +1,4 @@
-"""Tests for the claude and codex API key wrappers (rootfs/usr/local/libexec/quark8s-wrappers/{claude,codex}).
+"""Tests for the claude and codex API key wrappers (rootfs/usr/local/libexec/deckhand-wrappers/{claude,codex}).
 
 Each wrapper sets a placeholder API key only when egress puts the user's saved key in, which its probe sees as
 HTTP 200. Everything else must leave the CLI's own subscription sign-in (or Bedrock for Claude) alone.
@@ -10,7 +10,7 @@ import time
 import unittest
 from pathlib import Path
 
-WRAPPERS = Path(__file__).resolve().parents[1] / "rootfs/usr/local/libexec/quark8s-wrappers"
+WRAPPERS = Path(__file__).resolve().parents[1] / "rootfs/usr/local/libexec/deckhand-wrappers"
 
 FAKE_CURL = """#!/bin/bash
 url=""
@@ -41,7 +41,7 @@ class ClaudeWrapper(unittest.TestCase):
             p.write_text(body)
             p.chmod(0o755)
         self.log = self.dir / "probes"
-        self.cache = self.dir / "cache/quark8s/anthropic-api-key"
+        self.cache = self.dir / "cache/deckhand/anthropic-api-key"
         self.env = {
             "PATH": f"{bin_dir}:/usr/bin:/bin",
             "HOME": str(self.dir),
@@ -135,7 +135,7 @@ class CodexWrapper(unittest.TestCase):
             p.write_text(body)
             p.chmod(0o755)
         self.log = self.dir / "probes"
-        self.cache = self.dir / "cache/quark8s/openai-api-key"
+        self.cache = self.dir / "cache/deckhand/openai-api-key"
         self.env = {
             "PATH": f"{bin_dir}:/usr/bin:/bin",
             "HOME": str(self.dir),

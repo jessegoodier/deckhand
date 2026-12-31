@@ -50,7 +50,7 @@ func (b *broker) serveCredentials(w http.ResponseWriter, r *http.Request) {
 	id, err := b.auth.verify(r.Context(), bearer(r))
 	if err != nil {
 		slog.Warn("bad actor token", "err", err)
-		http.Error(w, "not a quark8s workspace", http.StatusUnauthorized)
+		http.Error(w, "not a deckhand workspace", http.StatusUnauthorized)
 		return
 	}
 	name := r.PathValue("profile")

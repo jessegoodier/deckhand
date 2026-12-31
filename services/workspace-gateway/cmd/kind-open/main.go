@@ -87,7 +87,7 @@ func unavailable(w http.ResponseWriter, r *http.Request, gateway bool) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Retry-After", "3")
 	if !browserPage(r) {
-		http.Error(w, "quark8s is unavailable", http.StatusServiceUnavailable)
+		http.Error(w, "deckhand is unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	showStartup(w, gateway)
@@ -132,8 +132,8 @@ func (b *bridge) forward(ctx context.Context, cluster, namespace string) error {
 func main() {
 	addresses := flag.String("addresses", "localhost", "localhost or 0.0.0.0,::")
 	port := flag.Int("port", 8080, "browser port")
-	cluster := flag.String("context", "kind-quark8s", "kubectl context")
-	namespace := flag.String("namespace", "slipway-dev", "the team's namespace")
+	cluster := flag.String("context", "kind-deckhand", "kubectl context")
+	namespace := flag.String("namespace", "deckhand-dev", "the team's namespace")
 	flag.Parse()
 	// dev-sso has no login. Only the explicit all-interfaces option may expose it.
 	var hosts []string

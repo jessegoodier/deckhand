@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	kiroURI     = "ate-secret://acme.quark8s.internal/kiro/api-key"
+	kiroURI     = "ate-secret://acme.deckhand.internal/kiro/api-key"
 	testKiroKey = "ksk_synthetic0123456789abcdef"
 )
 

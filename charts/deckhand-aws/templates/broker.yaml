@@ -1,0 +1,157 @@
+{{- include "aws.validate" . }}
+{{- $v := .Values }}
+{{- $name := "aws-credential-broker" }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "deckhand.labels" (dict "root" . "name" $name) | nindent 4 }}
+automountServiceAccountToken: false
+---
+# The name in the deckhand chart's egress rule for workspaces and in the gateway's settings. The servicedns signer names the
+# pod's certificate after the Services that select it, so this must exist before the pod starts (Helm creates it first).
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "deckhand.labels" (dict "root" . "name" $name) | nindent 4 }}
+spec:
+  selector:
+    app: {{ $name }}
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+    - { name: manage, port: 8443, targetPort: manage }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "deckhand.labels" (dict "root" . "name" $name) | nindent 4 }}
+spec:
+  replicas: {{ $v.replicas }} # a lease in the database keeps two from refreshing the same sign-in
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        {{- include "deckhand.labels" (dict "root" . "name" $name) | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      terminationGracePeriodSeconds: 90 # a refresh in flight (at most 45 s) must save the new refresh token
+      {{- include "deckhand.pod" (dict "root" . "name" $name) | nindent 6 }}
+      securityContext:
+        {{- include "deckhand.podSecurity" . | nindent 8 }}
+      containers:
+        - name: broker
+          image: {{ include "deckhand.image" (dict "root" . "name" $name) }}
+          imagePullPolicy: {{ $v.image.pullPolicy }}
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: manage, containerPort: 8443 }
+          env:
+            - { name: TEAM, value: {{ include "aws.team" . | quote }} }
+            - { name: GROUPS, value: {{ join "," $v.groups | quote }} }
+            - { name: ALLOWED_ACCOUNTS, value: {{ join "," $v.allowedAccounts | quote }} }
+            - { name: READ_ONLY_ROLES, value: {{ join "," $v.readOnlyRoles | quote }} }
+            - { name: SSO_STALE_AFTER, value: {{ $v.ssoStaleAfter | quote }} }
+            - { name: ENCRYPTION_KEYS, value: /var/run/encryption/keys }
+            # Substrate signs a token for the workspace behind each call; its certificate comes from the servicedns CA.
+            - { name: ACTOR_JWT_ISSUER, value: https://idp.ate-system.svc }
+            - { name: ACTOR_JWT_AUDIENCE, value: aws-credentials }
+            - { name: ACTOR_JWT_CA_FILE, value: /var/run/ate-servicedns-ca/trust-bundle.pem }
+            # :8443 answers only this client certificate.
+            - { name: GATEWAY_SPIFFE_ID, value: {{ printf "spiffe://cluster.local/ns/%s/sa/workspace-gateway" .Release.Namespace }} }
+            {{- include "deckhand.dbEnv" (dict "root" . "login" "aws") | nindent 12 }}
+            {{- with $v.testEndpoint }}
+            - { name: TEST_ENDPOINT, value: {{ . | quote }} }
+            {{- end }}
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            {{- include "deckhand.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - { name: servicedns, mountPath: /run/servicedns, readOnly: true }
+            - { name: podidentity, mountPath: /run/podidentity, readOnly: true }
+            - { name: servicedns-ca, mountPath: /var/run/ate-servicedns-ca, readOnly: true }
+            - { name: encryption, mountPath: /var/run/encryption, readOnly: true }
+            {{- include "deckhand.dbMount" . | nindent 12 }}
+      volumes:
+        # It serves the gateway with the servicedns certificate, and checks it against the podidentity bundle.
+        - name: servicedns
+          projected:
+            sources:
+              - podCertificate:
+                  signerName: servicedns.podcert.ate.dev/identity
+                  keyType: ECDSAP256
+                  credentialBundlePath: credential-bundle.pem
+        - name: podidentity
+          projected:
+            sources:
+              - clusterTrustBundle:
+                  signerName: podidentity.podcert.ate.dev/identity
+                  labelSelector:
+                    matchLabels:
+                      podcert.ate.dev/canarying: live
+                  path: trust-bundle.pem
+        - name: servicedns-ca
+          projected:
+            sources:
+              - clusterTrustBundle:
+                  signerName: servicedns.podcert.ate.dev/identity
+                  labelSelector:
+                    matchLabels:
+                      podcert.ate.dev/canarying: live
+                  path: trust-bundle.pem
+        - name: encryption
+          secret: { secretName: {{ $v.encryption.existingSecret }}, defaultMode: 0440 }
+        {{- include "deckhand.dbVolume" . | nindent 8 }}
+---
+# It holds users' AWS sign-ins. From Substrate's egress gateway, which adds the workspace's token (:8080), and from
+# workspace-gateway, whose client certificate it checks (:8443); to Substrate's IdP (the token's keys), the database and AWS.
+# The deckhand chart's postgres and workspace-gateway policies admit it when aws.enabled is set there.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "deckhand.labels" (dict "root" . "name" $name) | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: { app: {{ $name }} }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: ate-system }
+          podSelector:
+            matchLabels: { app: atenet-egress }
+      ports:
+        - { port: 8080, protocol: TCP }
+    - from:
+        - podSelector:
+            matchLabels: { app: workspace-gateway }
+      ports:
+        - { port: 8443, protocol: TCP }
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: ate-system }
+          podSelector:
+            matchLabels: { app: ate-idp-server }
+      ports:
+        - { port: 8443, protocol: TCP }
+    {{- include "deckhand.toPostgres" . | nindent 4 }}
+    {{- include "deckhand.publicHTTPS" . | nindent 4 }}
+    {{- with $v.network.extraEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}

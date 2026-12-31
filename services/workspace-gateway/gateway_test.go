@@ -97,7 +97,7 @@ func TestHeaderTrustAndMapping(t *testing.T) {
 	if c := seen.Get("Cookie"); c != "quark_pref=keep" {
 		t.Errorf("Cookie upstream = %q", c)
 	}
-	if resp, _ := get(t, gw.URL+"/quark8s/healthz", nil); resp.StatusCode != http.StatusOK {
+	if resp, _ := get(t, gw.URL+"/deckhand/healthz", nil); resp.StatusCode != http.StatusOK {
 		t.Errorf("healthz: %d", resp.StatusCode)
 	}
 }

@@ -797,7 +797,7 @@ func (g *gateway) serveResourceData(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(c.body)
 }
 
-var resourcesPage = template.Must(template.New("resources").Parse(pageHead + `<title>Resources · quark8s admin</title>
+var resourcesPage = template.Must(template.New("resources").Parse(pageHead + `<title>Resources · deckhand admin</title>
 <style>` + uplotCSS + adminTableCSS + `
 .admin{display:grid;grid-template-columns:minmax(0,1fr);gap:32px}.admin section{margin:0}.admin section>h2{margin:0}
 .wrap.wide{max-width:1440px}

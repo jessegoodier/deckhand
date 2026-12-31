@@ -7,7 +7,7 @@
 #      file (--urgent), never for the rest. A fixable CRITICAL in Ubuntu's packages forces a rebuild even with nothing to
 #      bump: the Containerfile's apt-get upgrade fixes it.
 #   3. Open a PR with the new IMAGE_VERSION, run ci and ci-workspace-image-build on its head commit (testing both
-#      architectures and publishing them to GHCR). When both pass, pin the published digests in charts/slipway/values.yaml and
+#      architectures and publishing them to GHCR). When both pass, pin the published digests in charts/deckhand/values.yaml and
 #      merge the PR automatically.
 # Needs the repo setting "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General). No AWS access.
 name: update-workspace-images
@@ -36,7 +36,7 @@ env:
 jobs:
   bump:
     name: Bump the workspace images
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 40 # the scan reads a multi-GB image
     permissions:
       contents: write # push the bump branch
@@ -197,7 +197,7 @@ jobs:
           sha=$(git rev-parse HEAD)
           git push -f origin "$BRANCH"
           url=$(gh pr create --base "${{ github.ref_name }}" --head "$BRANCH" --title "images: bump workspace images to $TAG" \
-            --body "Automated by the \`update-workspace-images\` workflow ([run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}); reason: $REASON; the run's summary lists the version changes). \`ci\` and \`ci-workspace-image-build\` are testing $TAG and publishing it to GHCR; this PR auto-merges when both pass, with the new digests pinned in \`charts/slipway/values.yaml\`. Then upgrade each team (\`just team-deploy\`, \`just team-migrate\`; kind: \`just kind-up\`, \`just kind-migrate\`). Do not merge by hand: the chart would not pin $TAG. If only a push to GHCR failed, rerun the failed jobs of that run, without updating this branch. If the build fails, close this and raise \`IMAGE_VERSION\` on main: part of $TAG may already be published.")
+            --body "Automated by the \`update-workspace-images\` workflow ([run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}); reason: $REASON; the run's summary lists the version changes). \`ci\` and \`ci-workspace-image-build\` are testing $TAG and publishing it to GHCR; this PR auto-merges when both pass, with the new digests pinned in \`charts/deckhand/values.yaml\`. Then upgrade each team (\`just team-deploy\`, \`just team-migrate\`; kind: \`just kind-up\`, \`just kind-migrate\`). Do not merge by hand: the chart would not pin $TAG. If only a push to GHCR failed, rerun the failed jobs of that run, without updating this branch. If the build fails, close this and raise \`IMAGE_VERSION\` on main: part of $TAG may already be published.")
           printf 'url=%s\nsha=%s\n' "$url" "$sha" >> "$GITHUB_OUTPUT"
 
   ci:
@@ -225,7 +225,7 @@ jobs:
     name: Merge the image bump pull request
     needs: [bump, ci, image-build]
     if: needs.bump.outputs.pr != '' && needs.ci.result == 'success' && needs.image-build.result == 'success'
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 5
     permissions:
       contents: write
@@ -257,7 +257,7 @@ jobs:
           scripts/image-pin.py
           git config user.name "github-actions[bot]"
           git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
-          git commit -m "charts: pin workspace images $TAG" charts/slipway/values.yaml charts/slipway/Chart.yaml
+          git commit -m "charts: pin workspace images $TAG" charts/deckhand/values.yaml charts/deckhand/Chart.yaml
           git push origin "HEAD:refs/heads/$BRANCH"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Merge pull request
@@ -288,7 +288,7 @@ jobs:
     name: Summarize what this run did
     needs: [bump, ci, image-build, merge]
     if: always()
-    runs-on: [self-hosted, quark8s-builder]
+    runs-on: [self-hosted, deckhand-builder]
     timeout-minutes: 5
     permissions: {}
     steps:

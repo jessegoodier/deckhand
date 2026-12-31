@@ -67,7 +67,7 @@ table.ws .act{text-align:right}table.ws .nw{white-space:nowrap}table.ws .btn{pad
 `
 
 // onboardPage is /deckhand/settings: the setup steps in the order a new user follows them.
-var onboardPage = template.Must(template.New("p").Parse(pageHead + `<title>Settings · quark8s</title>
+var onboardPage = template.Must(template.New("p").Parse(pageHead + `<title>Settings · deckhand</title>
 {{if .Refresh}}{{if or .Notice .Error}}<meta http-equiv="refresh" content="3;url=` + settingsPath + `">{{else}}<meta http-equiv="refresh" content="3">{{end}}{{end}}
 <style>` + wsTableCSS + `
 .pill.updating{color:var(--attention)}.pill.updating::before{animation:pulse 1.2s ease-in-out infinite}
@@ -102,7 +102,7 @@ var onboardPage = template.Must(template.New("p").Parse(pageHead + `<title>Setti
 <button class="btn danger" onclick="return confirm('Delete {{.Name}} and all its files?')">Delete</button></form>{{end}}</td>
 </tr>
 {{end}}</tbody></table>
-<p class="muted small">{{if .Multiple}}This browser shows one workspace at a time: opening another switches every quark8s tab
+<p class="muted small">{{if .Multiple}}This browser shows one workspace at a time: opening another switches every deckhand tab
 in it. Open one in another browser profile to use two side by side.{{end}}</p>
 </div>
 {{end}}
@@ -111,7 +111,7 @@ in it. Open one in another browser profile to use two side by side.{{end}}</p>
 <section id="github">
 <h2><span class="step">2</span>GitHub{{if .GitHubLogin}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Required</span></h2>
 <p class="desc">Lets <code>git</code> and <code>gh</code> in your workspace act as you. The token stays outside the workspace.</p>
-{{if not .GitHub}}<div class="box row"><span class="muted">GitHub isn't set up on this quark8s yet.</span>{{if .Admin}}<a class="btn primary" href="` + githubAdminPath + `" style="margin-left:auto">Set up GitHub App</a>{{end}}</div>
+{{if not .GitHub}}<div class="box row"><span class="muted">GitHub isn't set up on this deckhand yet.</span>{{if .Admin}}<a class="btn primary" href="` + githubAdminPath + `" style="margin-left:auto">Set up GitHub App</a>{{end}}</div>
 {{else if .Status}}<div class="box row">{{if .GitHubLogin}}<span class="pill ready">Connected</span> <span>as <b>{{.GitHubLogin}}</b></span>
 <a class="btn" href="` + githubPath + `" style="margin-left:auto">Reconnect</a>{{else}}<span class="muted">Not connected.</span>
 <a class="btn primary" href="` + githubPath + `" style="margin-left:auto">Connect GitHub</a>{{end}}</div>
@@ -292,7 +292,7 @@ resumes it too. It wakes by itself for scheduled tasks in the active orchestrato
 
 // advancedPage is /deckhand/settings/advanced (admins only, isAdmin): ways into the workspace
 // from your own devices.
-var advancedPage = template.Must(template.New("a").Funcs(template.FuncMap{"inc": func(i int) int { return i + 1 }}).Parse(pageHead + `<title>Advanced settings · quark8s</title>
+var advancedPage = template.Must(template.New("a").Funcs(template.FuncMap{"inc": func(i int) int { return i + 1 }}).Parse(pageHead + `<title>Advanced settings · deckhand</title>
 <style>` + wsTableCSS + choiceCSS + `</style>{{.Nav}}` + settingsSide + `
 <h1>Advanced settings</h1>
 {{if .AppPairing}}
@@ -332,10 +332,10 @@ var advancedPage = template.Must(template.New("a").Funcs(template.FuncMap{"inc":
 {{if .SSHConfig}}<div class="box">
 <p><b>Once:</b> add this to <code>~/.ssh/config</code> on your computer.</p>
 <pre class="mono">{{.SSHConfig}}</pre>
-<p><b>Then:</b> {{range $i, $n := .SSHNames}}{{if $i}} or {{end}}<code>ssh {{$n}}.quark8s</code>{{end}}. A paused workspace takes up to a minute to answer.
-Open quark8s in your browser at least once a day, or SSH stops until you do.</p>
+<p><b>Then:</b> {{range $i, $n := .SSHNames}}{{if $i}} or {{end}}<code>ssh {{$n}}.deckhand</code>{{end}}. A paused workspace takes up to a minute to answer.
+Open deckhand in your browser at least once a day, or SSH stops until you do.</p>
 </div>{{end}}
-<p class="desc">These public keys may connect. quark8s manages <code>~/.ssh/authorized_keys</code> in your workspace. A key added while it is paused works about a minute after it wakes.</p>
+<p class="desc">These public keys may connect. deckhand manages <code>~/.ssh/authorized_keys</code> in your workspace. A key added while it is paused works about a minute after it wakes.</p>
 <div class="box">
 {{if eq .Status "ready"}}<p class="row">
 {{if .SSHKeysPending}}<span class="pill creating">Sync pending on wake</span>{{else if gt .SSHKeysCount 0}}<span class="pill ready">{{.SSHKeysCount}} active key(s)</span>{{else}}<span class="muted">No SSH keys synced yet.</span>{{end}}
@@ -414,8 +414,8 @@ group you are in wins. Admins may pick another persona when creating one. Existi
 <section id="repo-access">
 <h2>Repository access</h2>
 <div class="box">
-<p class="desc">Install the GitHub App on your account or any organization, and choose the repositories quark8s may use.
-An organization you don't own may need its owner's approval. Installing only grants access: any changes quark8s makes on
+<p class="desc">Install the GitHub App on your account or any organization, and choose the repositories deckhand may use.
+An organization you don't own may need its owner's approval. Installing only grants access: any changes deckhand makes on
 GitHub are attributed to your connected GitHub account.</p>
 <a class="btn" href="{{.GitHubInstallURL}}" target="_blank" rel="noopener noreferrer"
 aria-label="Install GitHub App (opens in a new tab)">Install GitHub App <span aria-hidden="true">↗</span></a>
@@ -423,7 +423,7 @@ aria-label="Install GitHub App (opens in a new tab)">Install GitHub App <span ar
 </section>{{end}}
 </div></div>` + pageEnd))
 
-// sshOn reports whether this quark8s offers SSH at all; sshDenied says whether it offers it to someone.
+// sshOn reports whether this deckhand offers SSH at all; sshDenied says whether it offers it to someone.
 func (g *gateway) sshOn() bool {
 	return g.sshKeys != nil && g.sshPolicy != nil && g.sshMode != "" && g.sshMode != sshDisabled
 }
@@ -474,7 +474,7 @@ type onboardView struct {
 	SSHMode           sshMode
 	SSHDenied         string   // why this user may not use SSH; "" when they may
 	SSHConfig         string   // their ~/.ssh/config block; "" before they have a workspace
-	SSHNames          []string // the hosts they can ssh to, without .quark8s
+	SSHNames          []string // the hosts they can ssh to, without .deckhand
 	SSHGitHubPull     bool
 	SSHManualKeysText string
 	SSHManualFPs      string

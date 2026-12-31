@@ -4,13 +4,13 @@
 # dependencies = []
 # ///
 
-"""Draft the charts/slipway/files/workspaces/changelog.yaml entry for a new IMAGE_VERSION: the tool and agent versions that moved.
+"""Draft the charts/deckhand/files/workspaces/changelog.yaml entry for a new IMAGE_VERSION: the tool and agent versions that moved.
 
 Compares the working tree with a git ref (default HEAD): the `ARG <NAME>_VERSION=` pins in images/base/Containerfile
 and the [tools] of the workspace mise.toml files. Run it after scripts/image-bump-tools.py and scripts/image-bump-versions.py
 (update-workspace-images does), before committing. It prepends one entry for the new IMAGE_VERSION, or does nothing
 when IMAGE_VERSION did not move or already has an entry. Edit the drafted title and changes by hand before merging:
-the quark8s dashboard shows them to users.
+the deckhand dashboard shows them to users.
 
 Examples:
   ./scripts/image-changelog.py              # draft from the uncommitted bump
@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTAINERFILE = "images/base/Containerfile"
-CHANGELOG = ROOT / "charts/slipway/files/workspaces/changelog.yaml"
+CHANGELOG = ROOT / "charts/deckhand/files/workspaces/changelog.yaml"
 ARG = re.compile(r"^ARG ([A-Z0-9_]+)_VERSION=(\S+)$", re.MULTILINE)
 # ARG names whose plain title-casing reads wrong; the rest become e.g. CHROME_DEVTOOLS_MCP -> "Chrome Devtools Mcp".
 NAMES = {

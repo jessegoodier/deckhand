@@ -40,7 +40,7 @@ console = Console()
 
 
 def fetch_json(url: str) -> dict:
-    headers = {"Accept": "application/json", "User-Agent": "quark8s-image-bump"}
+    headers = {"Accept": "application/json", "User-Agent": "deckhand-image-bump"}
     if url.startswith("https://api.github.com/") and (token := os.environ.get("GITHUB_TOKEN")):
         headers["Authorization"] = f"Bearer {token}"
     with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:

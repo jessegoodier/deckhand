@@ -89,7 +89,7 @@ func paperclipHandler(proxy http.Handler, ready <-chan struct{}) http.Handler {
 			http.Error(w, "Paperclip requests must come from the workspace origin.", http.StatusForbidden)
 			return
 		}
-		if r.URL.Path == "/quark8s/ready" && r.Method == http.MethodGet {
+		if r.URL.Path == "/deckhand/ready" && r.Method == http.MethodGet {
 			w.Header().Set("Cache-Control", "no-store")
 			select {
 			case <-ready:

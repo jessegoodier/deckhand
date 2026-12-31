@@ -74,14 +74,14 @@
       "matchFileNames": ["services/workspace-gateway/**", "services/github-credential-provider/**"],
       "bumpVersions": [
         {
-          "name": "slipway version",
-          "filePatterns": ["charts/slipway/Chart.yaml"],
+          "name": "deckhand version",
+          "filePatterns": ["charts/deckhand/Chart.yaml"],
           "matchStrings": ["\\nversion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         },
         {
-          "name": "slipway appVersion",
-          "filePatterns": ["charts/slipway/Chart.yaml"],
+          "name": "deckhand appVersion",
+          "filePatterns": ["charts/deckhand/Chart.yaml"],
           "matchStrings": ["\\nappVersion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         }
@@ -92,14 +92,14 @@
       "matchFileNames": ["services/bedrock-finops-proxy/**"],
       "bumpVersions": [
         {
-          "name": "slipway-bedrock version",
-          "filePatterns": ["charts/slipway-bedrock/Chart.yaml"],
+          "name": "deckhand-bedrock version",
+          "filePatterns": ["charts/deckhand-bedrock/Chart.yaml"],
           "matchStrings": ["\\nversion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         },
         {
-          "name": "slipway-bedrock appVersion",
-          "filePatterns": ["charts/slipway-bedrock/Chart.yaml"],
+          "name": "deckhand-bedrock appVersion",
+          "filePatterns": ["charts/deckhand-bedrock/Chart.yaml"],
           "matchStrings": ["\\nappVersion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         }
@@ -110,14 +110,14 @@
       "matchFileNames": ["services/aws-credential-broker/**"],
       "bumpVersions": [
         {
-          "name": "slipway-aws version",
-          "filePatterns": ["charts/slipway-aws/Chart.yaml"],
+          "name": "deckhand-aws version",
+          "filePatterns": ["charts/deckhand-aws/Chart.yaml"],
           "matchStrings": ["\\nversion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         },
         {
-          "name": "slipway-aws appVersion",
-          "filePatterns": ["charts/slipway-aws/Chart.yaml"],
+          "name": "deckhand-aws appVersion",
+          "filePatterns": ["charts/deckhand-aws/Chart.yaml"],
           "matchStrings": ["\\nappVersion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         }
@@ -128,38 +128,38 @@
       "matchFileNames": ["services/shared/**"],
       "bumpVersions": [
         {
-          "name": "slipway version",
-          "filePatterns": ["charts/slipway/Chart.yaml"],
+          "name": "deckhand version",
+          "filePatterns": ["charts/deckhand/Chart.yaml"],
           "matchStrings": ["\\nversion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         },
         {
-          "name": "slipway appVersion",
-          "filePatterns": ["charts/slipway/Chart.yaml"],
+          "name": "deckhand appVersion",
+          "filePatterns": ["charts/deckhand/Chart.yaml"],
           "matchStrings": ["\\nappVersion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         },
         {
-          "name": "slipway-bedrock version",
-          "filePatterns": ["charts/slipway-bedrock/Chart.yaml"],
+          "name": "deckhand-bedrock version",
+          "filePatterns": ["charts/deckhand-bedrock/Chart.yaml"],
           "matchStrings": ["\\nversion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         },
         {
-          "name": "slipway-bedrock appVersion",
-          "filePatterns": ["charts/slipway-bedrock/Chart.yaml"],
+          "name": "deckhand-bedrock appVersion",
+          "filePatterns": ["charts/deckhand-bedrock/Chart.yaml"],
           "matchStrings": ["\\nappVersion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         },
         {
-          "name": "slipway-aws version",
-          "filePatterns": ["charts/slipway-aws/Chart.yaml"],
+          "name": "deckhand-aws version",
+          "filePatterns": ["charts/deckhand-aws/Chart.yaml"],
           "matchStrings": ["\\nversion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         },
         {
-          "name": "slipway-aws appVersion",
-          "filePatterns": ["charts/slipway-aws/Chart.yaml"],
+          "name": "deckhand-aws appVersion",
+          "filePatterns": ["charts/deckhand-aws/Chart.yaml"],
           "matchStrings": ["\\nappVersion: \"?(?<version>\\d+\\.\\d+\\.\\d+)"],
           "bumpType": "patch"
         }

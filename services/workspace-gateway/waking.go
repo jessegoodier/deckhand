@@ -170,7 +170,7 @@ func unreachable(w http.ResponseWriter, r *http.Request, err error) {
 func statusPage(w http.ResponseWriter, title, heading, bodyHTML string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusServiceUnavailable)
-	fmt.Fprintf(w, `%s<title>%s · quark8s</title><meta http-equiv="refresh" content="%s">%s
+	fmt.Fprintf(w, `%s<title>%s · deckhand</title><meta http-equiv="refresh" content="%s">%s
 <div style="max-width:640px;margin:0 auto"><h1>%s</h1><div class="box">%s</div></div>%s`,
 		pageHead, html.EscapeString(title), wakeRetry, pageBar, html.EscapeString(heading), bodyHTML, pageEnd)
 }
