@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.29
 # backend-dev persona: base (which has Go, Rust, Java, Maven, protoc, buf) + Gradle/grpcurl (mise),
 # DB clients, and local PostgreSQL + Redis servers.
 ARG BASE_IMAGE=workspace-base:dev
