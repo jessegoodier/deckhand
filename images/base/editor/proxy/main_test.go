@@ -50,7 +50,7 @@ func TestPrimaryPortPolicy(t *testing.T) {
 	}{
 		{ui: "", want: "8082"},
 		{ui: "quark", want: "8082"},
-		{ui: "DECKHAND", want: "8082"},
+		{ui: "QUARK", want: "8082"},
 		{ui: "paperclip", want: "8084"},
 		{ui: "t3", want: "8083"},
 		{ui: " T3 ", want: "8083"},
