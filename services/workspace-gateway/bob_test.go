@@ -89,7 +89,7 @@ func TestBobKeyForm(t *testing.T) {
 	reg := newMemRegistry(map[string]string{email: "jane-doe"})
 	g := newGateway("X-Forwarded-Email", reg, &fakeProv{}, 8080, &routerDialer{})
 
-	if w := onboardReq(g, http.MethodGet, "/deckhand/settings", email, ""); strings.Contains(w.Body.String(), "Bob API key") {
+	if w := onboardReq(g, http.MethodGet, aiPath, email, ""); strings.Contains(w.Body.String(), "Bob API key") {
 		t.Fatal("form shown without a key store")
 	}
 	if w := bobForm(g, email, origin, url.Values{"key": {key}}); w.Code != http.StatusForbidden {
@@ -97,7 +97,7 @@ func TestBobKeyForm(t *testing.T) {
 	}
 	st := &memAPIKeys{keys: map[string]string{}}
 	g.bob = st
-	if w := onboardReq(g, http.MethodGet, "/deckhand/settings", email, ""); !strings.Contains(w.Body.String(), "Bob API key") {
+	if w := onboardReq(g, http.MethodGet, aiPath, email, ""); !strings.Contains(w.Body.String(), "Bob API key") {
 		t.Fatalf("no form: %s", w.Body)
 	}
 	if w := bobForm(g, email, "https://evil.example", url.Values{"key": {key}}); w.Code != http.StatusForbidden {

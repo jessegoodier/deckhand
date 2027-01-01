@@ -42,16 +42,19 @@ type changeView struct {
 }
 
 type dashboardView struct {
-	Admin                         bool
-	Nav                           template.HTML
-	Email, Initial, Error, Notice string
-	Status                        string // the main workspace's; "" when there is none
-	Cards                         []dashboardCard
-	Persona                       string // the main workspace's, for the changelog
-	Changes                       []changeView
-	Refresh                       bool       // a workspace is being created or updated
-	Updates                       bool       // this gateway updates workspaces (upgrader is set)
-	Usage                         *userUsage // usage.go; nil: nothing to show
+	Ready, Saved, Available              int
+	GitHubLogin                          string
+	GitSaved, GitHubEnabled, CloudAccess bool
+	Admin                                bool
+	Nav                                  template.HTML
+	Email, Initial, Error, Notice        string
+	Status                               string // the main workspace's; "" when there is none
+	Cards                                []dashboardCard
+	Persona                              string // the main workspace's, for the changelog
+	Changes                              []changeView
+	Refresh                              bool       // a workspace is being created or updated
+	Updates                              bool       // this gateway updates workspaces (upgrader is set)
+	Usage                                *userUsage // usage.go; nil: nothing to show
 }
 
 // updateView is the review-and-confirm page.
@@ -66,7 +69,7 @@ const dashboardCSS = `
 .ws-tools{padding:0 16px 16px}.ws-tools details{margin-top:12px}
 .cards{display:grid;gap:16px;margin-bottom:32px}
 .ws-card{margin:0;padding:0}
-.ws-card>:first-child{border-radius:5px 5px 0 0}.ws-card>:last-child{border-radius:0 0 5px 5px}
+.ws-card>:first-child{border-radius:11px 11px 0 0}.ws-card>:last-child{border-radius:0 0 11px 11px}
 .ws-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px}
 .ws-head .who{flex:1;min-width:200px}.ws-head h2{margin:0;font-size:16px;font-weight:600;border:0;padding:0}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin:0;border-top:1px solid var(--border-muted)}
@@ -127,6 +130,19 @@ var dashboardPage = template.Must(template.New("d").Funcs(adminFuncs).Parse(chan
 {{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 {{if .Notice}}<div class="flash ok" role="status">{{.Notice}}</div>{{end}}
 <h1 class="row">Dashboard{{if and .Admin .Status}}<a style="margin-left:auto" class="btn" href="` + advancedPath + `#new-workspace">+ New workspace</a>{{end}}</h1>
+<div class="tiles">
+<a class="box" href="` + settingsPath + `#workspace"><span class="muted">Workspaces</span><strong>{{.Ready}} of {{len .Cards}} ready</strong><span>Manage workspaces →</span></a>
+<a class="box" href="` + settingsPath + `#github"><span class="muted">GitHub</span><strong>{{if .GitHubLogin}}@{{.GitHubLogin}}{{else if .GitHubEnabled}}Not connected{{else}}Not configured{{end}}</strong><span>View connection →</span></a>
+<a class="box" href="` + aiPath + `"><span class="muted">AI Providers</span><strong>{{.Saved}} of {{.Available}} keys saved</strong><span>Manage keys →</span></a>
+{{if .CloudAccess}}<a class="box" href="` + cloudPath + `"><span class="muted">Cloud Providers</span><strong>AWS</strong><span>Manage access →</span></a>{{end}}
+</div>
+{{if and .Status (or (ne .Status "ready") (and .GitHubEnabled (not .GitHubLogin)) (not .GitSaved))}}
+<section class="box"><h2>Finish setup</h2>
+<div class="shortcuts" style="margin-bottom:0">
+{{if eq .Status "ready"}}<span class="done">✓ Workspace ready</span>{{else}}<a href="` + settingsPath + `#workspace">Check workspace status →</a>{{end}}
+{{if .GitHubEnabled}}{{if .GitHubLogin}}<span class="done">✓ GitHub connected</span>{{else}}<a href="` + githubPath + `">Connect GitHub →</a>{{end}}{{end}}
+{{if .GitSaved}}<span class="done">✓ Git identity saved</span>{{else}}<a href="` + settingsPath + `#git">Set Git identity →</a>{{end}}
+</div></section>{{end}}
 {{if not .Status}}
 <div class="box"><p>You don't have a workspace yet. It's a persistent Linux environment with your choice of orchestrator.</p>
 <a class="btn primary" href="` + setupPath + `">Set up your workspace</a></div>
@@ -248,8 +264,21 @@ func (g *gateway) renderDashboard(w http.ResponseWriter, r *http.Request, email 
 	admin := g.admin != nil && g.isAdmin(r)
 	v := dashboardView{Admin: g.isAdmin(r), Nav: navBar(dashboardPath, admin, false), Email: email, Initial: strings.ToUpper(string([]rune(email)[:1])), Error: errMsg, Notice: notice,
 		Updates: g.upgrader != nil}
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	v.GitHubEnabled = g.github.configured(ctx)
+	cancel()
+	v.CloudAccess = g.mayUseAWS(r)
+	providers := g.aiProviders(ws)
+	v.Available = len(providers)
+	for _, p := range providers {
+		if !p.Saved.IsZero() {
+			v.Saved++
+		}
+	}
 	if ws != nil {
 		v.Status = ws.Status
+		v.GitHubLogin = githubLogin(ws)
+		_, _, v.GitSaved = gitIdentity(ws, email)
 		var extras []*workspace
 		current := ""
 		if g.mayUseExtraWorkspaces(r) {
@@ -261,6 +290,9 @@ func (g *gateway) renderDashboard(w http.ResponseWriter, r *http.Request, email 
 			}
 		}
 		for _, row := range g.workspaceRows(ws, extras, current) {
+			if row.Status == statusReady {
+				v.Ready++
+			}
 			v.Cards = append(v.Cards, g.card(row))
 			v.Refresh = v.Refresh || row.Status == statusCreating || row.Status == statusUpdating
 		}

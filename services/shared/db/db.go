@@ -63,6 +63,7 @@ var (
 	// github-credential-provider hands out users' tokens and keys, and refreshes GitHub tokens.
 	credentialsGrants = []grant{
 		{"SELECT", "", "api_keys"},
+		{"UPDATE", "last_used", "api_keys"}, // credential delivery only, never key material
 		{"SELECT", "", "github_app"},
 		{"SELECT", "", "github_tokens"},
 		{"UPDATE", "ciphertext, access_exp, refresh_exp, version, lease_until, status, updated", "github_tokens"},

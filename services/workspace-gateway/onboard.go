@@ -24,35 +24,22 @@ const (
 	staleCreate = provisionTimeout + time.Minute
 )
 
-// settingsSide is the sidebar of the settings and advanced pages: the numbered setup steps, then the advanced and
-// admin sections. Links carry the page path so they work from either page (and from a form's POST result).
+// Contextual shortcuts within personal and advanced settings.
 const settingsSide = `
-<div class="layout">
-<aside class="side">
-<div class="user"><div class="avatar" aria-hidden="true">{{.Initial}}</div><div><b>{{.Email}}</b><span>Your personal settings</span></div></div>
-<nav aria-label="Settings">
-<a href="` + dashboardPath + `">Dashboard</a>
-<h3>Setup</h3>
+<div><div>
+<div class="user"><div class="avatar" aria-hidden="true">{{.Initial}}</div><div><b>{{.Email}}</b><span>Personal settings</span></div></div>
+{{if not (or .AIPage .ActiveCloud .CloudPage)}}<nav class="shortcuts" aria-label="Settings">
 <a href="` + settingsPath + `#workspace"><span class="step">1</span>Workspace{{if .Multiple}}s{{end}}{{if eq .Status "ready"}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>
 <a href="` + settingsPath + `#github"><span class="step">2</span>GitHub{{if .GitHubLogin}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>
 <a href="` + settingsPath + `#git"><span class="step">3</span>Git identity{{if .GitSaved}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>
-{{if .Bob}}<a href="` + settingsPath + `#bob"><span class="step">4</span>Bob{{if not .BobKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
-{{if .Kiro}}<a href="` + settingsPath + `#kiro"><span class="step">5</span>Kiro{{if not .KiroKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
-{{if .OpenRouter}}<a href="` + settingsPath + `#openrouter"><span class="step">6</span>OpenRouter{{if not .OpenRouterKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
-{{if .Anthropic}}<a href="` + settingsPath + `#anthropic"><span class="step">7</span>Claude{{if not .AnthropicKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
-{{if .OpenAI}}<a href="` + settingsPath + `#openai"><span class="step">8</span>Codex{{if not .OpenAIKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}</a>{{end}}
 {{if and .Idle (eq .Status "ready")}}<a href="` + settingsPath + `#idle">Idle pause</a>{{end}}
-{{if .AWS}}<h3>Cloud</h3><a href="` + awsPath + `">AWS</a>{{end}}
-{{if .Advanced}}<h3>Advanced settings</h3>
+{{if .Advanced}}
 {{if .SSHNav}}<a href="` + advancedPath + `#ssh">SSH</a>{{end}}
 {{if .AppPairing}}<a href="` + advancedPath + `#apps">Pair mobile app</a>{{end}}
 <a href="` + advancedPath + `#new-workspace">New workspace</a>
 <a href="` + advancedPath + `#personas">Persona rules</a>
 {{if .GitHubInstallURL}}<a href="` + advancedPath + `#repo-access">Repository access</a>{{end}}{{end}}
-{{if .Admin}}<h3>Admin</h3><a href="` + adminPath + `">Workspaces dashboard</a><a href="` + resourcesPath + `">Resources</a><a href="` + groupsPath + `">Groups</a>{{end}}
-</nav>
-</aside>
-<div>
+</nav>{{end}}
 {{if .Error}}<div class="flash err" role="alert">{{.Error}}</div>{{end}}
 {{if .Notice}}<div class="flash ok" role="status">{{.Notice}}</div>{{end}}
 {{if .CurrentExtra}}<div class="flash ok" role="status">This browser shows your workspace <b>{{.CurrentExtra}}</b>, not your main one.
@@ -70,9 +57,13 @@ table.ws .act{text-align:right}table.ws .nw{white-space:nowrap}table.ws .btn{pad
 var onboardPage = template.Must(template.New("p").Parse(pageHead + `<title>Settings · deckhand</title>
 {{if .Refresh}}{{if or .Notice .Error}}<meta http-equiv="refresh" content="3;url=` + settingsPath + `">{{else}}<meta http-equiv="refresh" content="3">{{end}}{{end}}
 <style>` + wsTableCSS + `
+.provider-link{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.provider-link:hover{border-color:var(--accent);text-decoration:none}
 .pill.updating{color:var(--attention)}.pill.updating::before{animation:pulse 1.2s ease-in-out infinite}
 </style>{{.Nav}}` + settingsSide + `
 <h1>Settings</h1>
+<!-- Fragments on old bookmarks never reach the server. -->
+<script>if (["#bob","#kiro","#openrouter","#anthropic","#openai"].includes(location.hash)) location.replace("` + aiPath + `"+location.hash)</script>
 <section id="workspace">
 <h2><span class="step">1</span>Your workspace{{if .Multiple}}s{{end}}{{if eq .Status "ready"}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Required</span></h2>
 {{if eq .Status ""}}
@@ -133,145 +124,8 @@ GitHub account (connect GitHub for its noreply address).{{end}}</p>
 {{end}}
 </section>
 
-{{if .Bob}}
-<section id="bob">
-<h2><span class="step">4</span>Bob{{if not .BobKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Optional</span></h2>
-<p class="desc">If your workspace includes Bob, accept its license and save your own API key.</p>
-{{if .Status}}
-<div class="box">
-<h3>License</h3>
-<p>Bob Shell requires the IBM license agreement. License files:</p>
-<ul>
-<li><a href="` + platformPath + `/static/vendor/bob-license/license.txt" target="_blank" rel="noopener noreferrer" aria-label="license.txt (opens in a new tab)">license.txt&nbsp;↗</a></li>
-<li><a href="` + platformPath + `/static/vendor/bob-license/non_ibm_license.txt" target="_blank" rel="noopener noreferrer" aria-label="non_ibm_license.txt (opens in a new tab)">non_ibm_license.txt&nbsp;↗</a></li>
-<li><a href="` + platformPath + `/static/vendor/bob-license/notices.txt" target="_blank" rel="noopener noreferrer" aria-label="notices.txt (opens in a new tab)">notices.txt&nbsp;↗</a></li>
-</ul>
-{{if not .BobLicenseAccepted.IsZero}}<p class="row"><span class="pill ready">Accepted</span> <span class="muted">{{.BobLicenseAccepted.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>
-{{else if eq .Status "ready"}}<form method="post" action="` + bobLicensePath + `#bob"><input type="hidden" name="license" value="{{.BobLicense}}">
-<label class="check"><input type="checkbox" name="accept" value="yes" required> I accept the IBM license agreement</label>
-<button class="btn primary">Accept</button></form>
-{{else}}<p class="muted">You can accept it once your workspace is ready.</p>{{end}}
-</div>
-{{end}}
-<h3>Bob API key</h3>
-<p class="desc">Create a key in the Bob web portal
-(<a href="https://bob.ibm.com/admin/apikeys" target="_blank" rel="noopener noreferrer" aria-label="bob.ibm.com API keys (opens in a new tab)">bob.ibm.com/admin/apikeys&nbsp;↗</a>)
-with <b>Scope: Inference</b>. It is stored encrypted and never enters your workspace: egress adds it to Bob's requests.
-It is not shown again.</p>
-{{if eq .Status "ready"}}
-<div class="box">
-{{if not .BobKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.BobKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="` + platformPath + `/bob#bob">
-<div class="field"><label for="bobkey">API key</label><input id="bobkey" name="key" type="password" required maxlength="512" autocomplete="off"></div>
-<button class="btn primary">{{if .BobKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
-</div>
-{{if not .BobKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">bob can no longer reach the Bob API until you save a new one.</span></span>
-<form method="post" action="` + platformPath + `/bob#bob" style="margin-left:auto"><input type="hidden" name="remove" value="1">
-<button class="btn danger">Remove key</button></form></div>{{end}}
-{{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
-</section>
-{{end}}
-
-{{if .OpenRouter}}
-<section id="openrouter">
-<h2><span class="step">6</span>OpenRouter API key{{if not .OpenRouterKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Optional</span></h2>
-<p class="desc">Save an OpenRouter API key (<a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer" aria-label="openrouter.ai API keys (opens in a new tab)">openrouter.ai/settings/keys&nbsp;↗</a>)
-for Paperclip and any OpenRouter-compatible CLI or script in your workspace (such as Pi or Codex). It is stored encrypted and never enters your workspace: egress replaces the <code>Authorization: Bearer</code> header on <code>openrouter.ai</code> requests, so set any non-empty placeholder value (for example <code>sk-or-placeholder</code>) in Paperclip or <code>OPENROUTER_API_KEY</code>. It is not shown again.</p>
-{{if eq .Status "ready"}}
-<div class="box">
-{{if not .OpenRouterKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.OpenRouterKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="` + platformPath + `/openrouter#openrouter">
-<div class="field"><label for="openrouterkey">API key</label><input id="openrouterkey" name="key" type="password" required maxlength="512" autocomplete="off" placeholder="sk-or-v1-…"></div>
-<button class="btn primary">{{if .OpenRouterKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
-</div>
-{{if not .OpenRouterKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">Egress stops injecting an OpenRouter key on openrouter.ai requests.</span></span>
-<form method="post" action="` + platformPath + `/openrouter#openrouter" style="margin-left:auto"><input type="hidden" name="remove" value="1">
-<button class="btn danger">Remove key</button></form></div>{{end}}
-{{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
-</section>
-{{end}}
-
-{{if .Kiro}}
-<section id="kiro">
-<h2><span class="step">5</span>Kiro API key{{if not .KiroKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Optional</span></h2>
-<p class="desc">Save an API key and <code>kiro-cli</code> (and Kiro in Quark) signs in with it,
-no <code>kiro-cli login</code> needed. Create a key in the Kiro web portal
-(<a href="https://app.kiro.dev" target="_blank" rel="noopener noreferrer" aria-label="app.kiro.dev (opens in a new tab)">app.kiro.dev&nbsp;↗</a>, API Keys).
-Keys need Kiro Pro or higher; on a subscription your company manages, its Kiro admin turns them on. Use is billed to
-your Kiro subscription. The key is stored encrypted and never enters your workspace: egress adds it to Kiro's requests.
-It is not shown again. If you already signed in with <code>kiro-cli login</code>, that sign-in wins; run
-<code>kiro-cli logout</code> to use the key.</p>
-{{if eq .Status "ready"}}
-<div class="box">
-{{if not .KiroKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.KiroKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="` + platformPath + `/kiro#kiro">
-<div class="field"><label for="kirokey">API key</label><input id="kirokey" name="key" type="password" required maxlength="512" autocomplete="off" placeholder="ksk_…"></div>
-<button class="btn primary">{{if .KiroKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
-</div>
-{{if not .KiroKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">kiro-cli goes back to asking you to sign in with kiro-cli login.</span></span>
-<form method="post" action="` + platformPath + `/kiro#kiro" style="margin-left:auto"><input type="hidden" name="remove" value="1">
-<button class="btn danger">Remove key</button></form></div>{{end}}
-{{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
-</section>
-{{end}}
-
-{{if .OpenRouter}}
-<section id="openrouter">
-<h2><span class="step">6</span>OpenRouter API key{{if not .OpenRouterKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Optional</span></h2>
-<p class="desc">Save an OpenRouter API key (<a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer" aria-label="openrouter.ai API keys (opens in a new tab)">openrouter.ai/settings/keys&nbsp;↗</a>)
-for Paperclip and any OpenRouter-compatible CLI or script in your workspace (such as Pi or Codex). It is stored encrypted and never enters your workspace: egress replaces the <code>Authorization: Bearer</code> header on <code>openrouter.ai</code> requests, so set any non-empty placeholder value (for example <code>sk-or-placeholder</code>) in Paperclip or <code>OPENROUTER_API_KEY</code>. It is not shown again.</p>
-{{if eq .Status "ready"}}
-<div class="box">
-{{if not .OpenRouterKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.OpenRouterKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="` + platformPath + `/openrouter#openrouter">
-<div class="field"><label for="openrouterkey">API key</label><input id="openrouterkey" name="key" type="password" required maxlength="512" autocomplete="off" placeholder="sk-or-v1-…"></div>
-<button class="btn primary">{{if .OpenRouterKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
-</div>
-{{if not .OpenRouterKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">Egress stops injecting an OpenRouter key on openrouter.ai requests.</span></span>
-<form method="post" action="` + platformPath + `/openrouter#openrouter" style="margin-left:auto"><input type="hidden" name="remove" value="1">
-<button class="btn danger">Remove key</button></form></div>{{end}}
-{{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
-</section>
-{{end}}
-
-{{if .Anthropic}}
-<section id="anthropic">
-<h2><span class="step">7</span>Claude (Anthropic) API key{{if not .AnthropicKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Optional</span></h2>
-<p class="desc">Save an Anthropic API key (<a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer" aria-label="console.anthropic.com API keys (opens in a new tab)">console.anthropic.com/settings/keys&nbsp;↗</a>)
-so <code>claude</code> (and Claude in Quark, T3 Code and Paperclip) uses it across your workspaces. It is stored encrypted and never enters your workspace: egress replaces the <code>x-api-key</code> header on <code>api.anthropic.com</code> requests. It is not shown again.
-<b>Using a Claude subscription (Pro, Max or Team)?</b> Subscriptions cannot be connected here — sign in inside your workspace with <code>claude auth login</code> instead. Workspaces with a Bedrock grant keep using Bedrock unless you override it.</p>
-{{if eq .Status "ready"}}
-<div class="box">
-{{if not .AnthropicKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.AnthropicKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="` + platformPath + `/anthropic#anthropic">
-<div class="field"><label for="anthropickey">API key</label><input id="anthropickey" name="key" type="password" required maxlength="512" autocomplete="off" placeholder="sk-ant-…"></div>
-<button class="btn primary">{{if .AnthropicKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
-</div>
-{{if not .AnthropicKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">Egress stops injecting an Anthropic API key on api.anthropic.com requests.</span></span>
-<form method="post" action="` + platformPath + `/anthropic#anthropic" style="margin-left:auto"><input type="hidden" name="remove" value="1">
-<button class="btn danger">Remove key</button></form></div>{{end}}
-{{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
-</section>
-{{end}}
-
-{{if .OpenAI}}
-<section id="openai">
-<h2><span class="step">8</span>Codex (OpenAI) API key{{if not .OpenAIKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Optional</span></h2>
-<p class="desc">Save an OpenAI API key (<a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" aria-label="platform.openai.com API keys (opens in a new tab)">platform.openai.com/api-keys&nbsp;↗</a>)
-so <code>codex</code> (and Codex in Quark, T3 Code and Paperclip) uses it across your workspaces. It is stored encrypted and never enters your workspace: egress replaces the <code>Authorization: Bearer</code> header on <code>api.openai.com</code> requests. It is not shown again.
-<b>Using a ChatGPT subscription (Plus, Pro or Team)?</b> Subscriptions cannot be connected here — sign in inside your workspace with <code>codex login --device-auth</code> instead.</p>
-{{if eq .Status "ready"}}
-<div class="box">
-{{if not .OpenAIKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.OpenAIKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="` + platformPath + `/openai#openai">
-<div class="field"><label for="openaikey">API key</label><input id="openaikey" name="key" type="password" required maxlength="512" autocomplete="off" placeholder="sk-proj-…"></div>
-<button class="btn primary">{{if .OpenAIKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
-</div>
-{{if not .OpenAIKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">Egress stops injecting an OpenAI API key on api.openai.com requests.</span></span>
-<form method="post" action="` + platformPath + `/openai#openai" style="margin-left:auto"><input type="hidden" name="remove" value="1">
-<button class="btn danger">Remove key</button></form></div>{{end}}
-{{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
-</section>
+{{if .Providers}}
+<a class="box provider-link" href="` + aiPath + `"><span><b>AI Providers</b><br><span class="muted">Manage API keys and provider licenses</span></span><span>{{.SavedKeys}} of {{len .Providers}} keys saved →</span></a>
 {{end}}
 
 {{if and .Idle (eq .Status "ready")}}
@@ -361,29 +215,10 @@ Automatically pull public SSH keys from my connected GitHub account{{if .GitHubL
 </section>
 {{end}}
 
-{{if .OpenRouter}}
-<section id="openrouter">
-<h2><span class="step">6</span>OpenRouter API key{{if not .OpenRouterKeySaved.IsZero}}<span class="done" role="img" aria-label="done">✓</span>{{end}}<span class="tag">Optional</span></h2>
-<p class="desc">Save an OpenRouter API key (<a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer" aria-label="openrouter.ai API keys (opens in a new tab)">openrouter.ai/settings/keys&nbsp;↗</a>)
-for Paperclip and any OpenRouter-compatible CLI or script in your workspace (such as Pi or Codex). It is stored encrypted and never enters your workspace: egress replaces the <code>Authorization: Bearer</code> header on <code>openrouter.ai</code> requests, so set any non-empty placeholder value (for example <code>sk-or-placeholder</code>) in Paperclip or <code>OPENROUTER_API_KEY</code>. It is not shown again.</p>
-{{if eq .Status "ready"}}
-<div class="box">
-{{if not .OpenRouterKeySaved.IsZero}}<p class="row"><span class="pill ready">Saved</span> <span class="muted">{{.OpenRouterKeySaved.UTC.Format "2006-01-02 15:04 UTC"}}</span></p>{{end}}
-<form method="post" action="` + platformPath + `/openrouter#openrouter">
-<div class="field"><label for="openrouterkey">API key</label><input id="openrouterkey" name="key" type="password" required maxlength="512" autocomplete="off" placeholder="sk-or-v1-…"></div>
-<button class="btn primary">{{if .OpenRouterKeySaved.IsZero}}Save{{else}}Replace{{end}}</button></form>
-</div>
-{{if not .OpenRouterKeySaved.IsZero}}<div class="box danger-zone row"><span><b>Remove key</b><br><span class="muted small">Egress stops injecting an OpenRouter key on openrouter.ai requests.</span></span>
-<form method="post" action="` + platformPath + `/openrouter#openrouter" style="margin-left:auto"><input type="hidden" name="remove" value="1">
-<button class="btn danger">Remove key</button></form></div>{{end}}
-{{else}}<div class="box muted">Available once your workspace is ready.</div>{{end}}
-</section>
-{{end}}
-
 <section id="new-workspace">
 <h2>New workspace</h2>
 <p class="desc">Extra workspaces beside your main one, e.g. one per persona to test its environment. Each shares your
-Bedrock quota, GitHub connection, Bob and Kiro keys, SSH keys, git identity and idle pause; its files are its own. Names are
+Bedrock quota, GitHub connection, AI provider keys, SSH keys, git identity and idle pause; its files are its own. Names are
 unique across everyone, as they become hostnames.</p>
 {{if .Status}}<div class="box">
 <form method="post" action="` + platformPath + `/workspaces#new-workspace">
@@ -429,25 +264,22 @@ func (g *gateway) sshOn() bool {
 }
 
 type onboardView struct {
+	LastUsed                          map[string]time.Time
 	Persona, Orchestrator             string
 	Selectable, Updates               bool
 	Email, Status, Ref, Error, Notice string
 	Detail                            string // the update step while Status is updating
 	GitName, GitEmail                 string
 	GitSaved                          bool
-	Bob                               bool      // per-user Bob API keys are on (bob.go)
-	BobKeySaved                       time.Time // zero: no key saved
-	BobLicense                        string    // the license text shown (bob_license.go)
-	BobLicenseAccepted                time.Time // zero: not accepted
-	Kiro                              bool      // per-user Kiro API keys are on (kiro.go)
-	KiroKeySaved                      time.Time // zero: no key saved
-	OpenRouter                        bool      // per-user OpenRouter API keys are on (openrouter.go)
-	OpenRouterKeySaved                time.Time // zero: no key saved
-	Anthropic                         bool      // per-user Anthropic API keys are on (anthropic.go)
-	AnthropicKeySaved                 time.Time // zero: no key saved
-	OpenAI                            bool      // per-user OpenAI API keys are on (openai.go)
-	OpenAIKeySaved                    time.Time // zero: no key saved
-	AWS                               bool      // may open /deckhand/settings/aws (aws.go)
+	Providers                         []aiProvider
+	SavedKeys                         int
+	CloudPage                         bool
+	AIPage                            bool
+	ActiveCloud                       string
+	ActiveProvider                    string
+	BobLicense                        string
+	BobLicenseAccepted                time.Time
+	CloudProviders                    []cloudProvider
 	Nav                               template.HTML
 
 	DesktopLink       string         // one-time pairing link for the Quark apps
@@ -537,11 +369,14 @@ var extraWorkspaceRoutes = map[string]bool{
 // settingsResponse carries what renderView needs from the request, so the handlers' many render calls don't pass it.
 type settingsResponse struct {
 	http.ResponseWriter
-	admin        bool   // the user is an admin (isAdmin): advanced and admin links, persona select
-	extras       bool   // the user may use extra workspaces (mayUseExtraWorkspaces)
+	admin        bool // the user is an admin (isAdmin): advanced and admin links, persona select
+	extras       bool // the user may use extra workspaces (mayUseExtraWorkspaces)
+	cloudPage    bool
+	aiPage       bool
+	provider     string
 	advancedPage bool   // render the advanced page, not /deckhand/settings
 	currentExtra string // the extra workspace this browser is switched to, "" = main
-	aws          bool   // the user may use AWS (mayUseAWS)
+	clouds       []cloudProvider
 	groups       string // the request's recorded SSO groups (storedGroups, persona.go), for the SSH switches
 }
 
@@ -561,18 +396,18 @@ func (g *gateway) onboard(w http.ResponseWriter, r *http.Request, email string) 
 	if extras { // readyExtra ignores the cookie for anyone else
 		current = currentExtra(r)
 	}
-	w = settingsResponse{w, admin, extras, advancedRoutes[r.URL.Path], current,
-		g.mayUseAWS(r), g.storedGroups(r)}
+	w = settingsResponse{ResponseWriter: w, admin: admin, extras: extras, advancedPage: advancedRoutes[r.URL.Path],
+		currentExtra: current, clouds: g.cloudProviders(r), groups: g.storedGroups(r), provider: providerForms[r.URL.Path], cloudPage: r.URL.Path == cloudPath, aiPage: r.URL.Path == aiPath}
 	if r.URL.Path == awsPath || strings.HasPrefix(r.URL.Path, awsPath+"/") {
 		g.serveAWS(w, r, email)
 		return
 	}
 	switch {
-	case (r.URL.Path == setupPath || r.URL.Path == settingsPath || r.URL.Path == dashboardPath) && r.Method == http.MethodGet && !noticeAcked(r):
+	case (r.URL.Path == setupPath || r.URL.Path == cloudPath || r.URL.Path == aiPath || r.URL.Path == settingsPath || r.URL.Path == dashboardPath) && r.Method == http.MethodGet && !noticeAcked(r):
 		showFirstVisitNotice(w)
 	case r.URL.Path == platformPath+"/notice" && r.Method == http.MethodPost && sameOrigin(r):
 		g.ackNotice(w, r, email)
-	case (r.URL.Path == settingsPath || r.URL.Path == advancedPath) && r.Method == http.MethodGet:
+	case (r.URL.Path == settingsPath || r.URL.Path == cloudPath || r.URL.Path == aiPath || r.URL.Path == advancedPath) && r.Method == http.MethodGet:
 		ws, err := g.reg.Lookup(r.Context(), email)
 		g.noteGroups(ws, r)
 		g.noteSSOSeen(ws)
@@ -612,6 +447,8 @@ func (g *gateway) onboard(w http.ResponseWriter, r *http.Request, email string) 
 		g.pairDesktop(w, r, email)
 	case r.URL.Path == platformPath+"/git" && r.Method == http.MethodPost && sameOrigin(r):
 		g.saveGitIdentity(w, r, email)
+	case r.URL.Path == testProviderPath && r.Method == http.MethodPost && sameOrigin(r):
+		g.testProvider(w, r, email)
 	case r.URL.Path == platformPath+"/bob" && r.Method == http.MethodPost && sameOrigin(r) && g.bob != nil:
 		g.saveBobKey(w, r, email)
 	case r.URL.Path == bobLicensePath && r.Method == http.MethodPost && sameOrigin(r) && g.bob != nil:
@@ -667,7 +504,8 @@ func (g *gateway) renderNotice(w http.ResponseWriter, email string, ws *workspac
 
 func (g *gateway) renderView(w http.ResponseWriter, email string, ws *workspace, v onboardView) {
 	sr, _ := w.(settingsResponse)
-	v.Email, v.Advanced, v.CurrentExtra, v.AWS = email, sr.admin, sr.currentExtra, sr.aws
+	v.AIPage, v.ActiveProvider = sr.aiPage || sr.provider != "", sr.provider
+	v.Email, v.Advanced, v.CurrentExtra, v.CloudProviders = email, sr.admin, sr.currentExtra, sr.clouds
 	v.AppPairing, v.SSHMode = g.appHost != "" && (ws == nil || ws.Orchestrator == "" || ws.Orchestrator == "quark"), g.sshMode
 	v.SSHNav = g.sshOn() && sr.admin
 	if v.SSHShown = v.SSHNav && sr.advancedPage; v.SSHShown {
@@ -681,7 +519,17 @@ func (g *gateway) renderView(w http.ResponseWriter, email string, ws *workspace,
 		}
 	}
 	v.Initial, v.Admin = strings.ToUpper(string([]rune(email)[:1])), g.admin != nil && sr.admin
-	v.Nav = navBar(settingsPath, v.Admin, false)
+	v.CloudPage = sr.cloudPage
+	current := settingsPath
+	switch {
+	case sr.advancedPage:
+		current = advancedPath
+	case v.AIPage:
+		current = aiPath
+	case v.CloudPage:
+		current = cloudPath
+	}
+	v.Nav = navBar(current, v.Admin, false)
 	ghCtx, ghCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	v.GitHub, v.GitHubInstallURL = g.github.configured(ghCtx), g.github.installURL(ghCtx)
 	ghCancel()
@@ -692,9 +540,8 @@ func (g *gateway) renderView(w http.ResponseWriter, email string, ws *workspace,
 		v.Persona, v.Orchestrator, v.Selectable, v.Updates = ws.Persona, ws.Orchestrator, sr.advancedPage, g.upgrader != nil
 		v.Status, v.Ref, v.Detail = ws.Status, ws.Ref.atespace+"/"+ws.Ref.name, ws.Detail
 		v.GitName, v.GitEmail, v.GitSaved = gitIdentity(ws, email)
-		v.BobKeySaved, v.KiroKeySaved, v.OpenRouterKeySaved, v.GitHubLogin = ws.BobKeySaved, ws.KiroKeySaved, ws.OpenRouterKeySaved, githubLogin(ws)
+		v.GitHubLogin = githubLogin(ws)
 		v.BobLicenseAccepted = ws.BobLicenseAccepted
-		v.AnthropicKeySaved, v.OpenAIKeySaved = ws.AnthropicKeySaved, ws.OpenAIKeySaved
 		v.SSHGitHubPull, v.SSHKeysCount, v.SSHKeysSyncAt, v.SSHKeysPending = ws.SSHGitHubPull, ws.SSHKeysCount, ws.SSHKeysSyncAt, ws.SSHKeysPending
 		v.SSHManualFPs, v.SSHGitHubFPs = strings.Join(ws.SSHManualFPs, ", "), strings.Join(ws.SSHGitHubFPs, ", ")
 		if v.SSHShown && ws.Status == statusReady {
@@ -708,7 +555,7 @@ func (g *gateway) renderView(w http.ResponseWriter, email string, ws *workspace,
 		v.Refresh = ws.Status == statusCreating || ws.Status == statusUpdating
 		if sr.advancedPage {
 			v.AllPersonas = g.personas.names
-		} else if ws.Status == statusReady {
+		} else if !v.CloudPage && !v.AIPage && ws.Status == statusReady {
 			var extras []*workspace
 			if v.Multiple {
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -737,14 +584,28 @@ func (g *gateway) renderView(w http.ResponseWriter, email string, ws *workspace,
 		v.PersonaRules, v.DefaultPersona = g.teams.rules(), g.personas.def
 	}
 	v.BobLicense = bobLicense
-	v.Bob, v.Kiro, v.OpenRouter, v.Anthropic, v.OpenAI = g.bob != nil, g.kiro != nil, g.openrouter != nil, g.anthropic != nil, g.openai != nil
+	v.Providers = g.aiProviders(ws)
+	for _, provider := range v.Providers {
+		if !provider.Saved.IsZero() {
+			v.SavedKeys++
+		}
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	t := onboardPage
 	if sr.advancedPage {
 		t = advancedPage
+	} else if v.AIPage {
+		t = aiPage
+		if ws != nil {
+			v.LastUsed = g.keyActivity(ws.User)
+		}
+	} else if v.CloudPage {
+		t = cloudPage
 	}
-	_ = t.Execute(w, v)
+	if err := t.Execute(w, v); err != nil {
+		slog.Error("settings page", "err", err)
+	}
 }
 
 func (g *gateway) create(w http.ResponseWriter, r *http.Request, email string) {
