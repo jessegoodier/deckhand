@@ -278,27 +278,44 @@ def size_node(env: dict, cpu: int, memory_gib: int) -> None:
     Runs before anything waits for the API: a host that came back with less memory than the old reservation has a kubelet
     that exits at startup, and the API server is one of its pods."""
     node, config = f"{CLUSTER}-control-plane", "/var/lib/kubelet/config.yaml"
-    # What the kubelet will read when it restarts. Not the node's status, which is from when it last started: a VM with
-    # dynamic memory (Hyper-V) has a different total later.
-    have_cpu = int(run(["docker", "exec", node, "nproc", "--all"], env=env, capture=True))
-    meminfo = run(["docker", "exec", node, "cat", "/proc/meminfo"], env=env, capture=True)
-    have_kib = int(re.search(r"^MemTotal:\s+(\d+) kB$", meminfo, re.MULTILINE)[1])
-    if have_cpu < cpu or have_kib < memory_gib * 2**20:
-        console.print(
-            f"[yellow]the host has {have_cpu} CPU / {have_kib / 2**20:.0f} GiB, less than {cpu} / {memory_gib}[/]"
+
+    def host_size() -> tuple[int, int]:
+        """What the kubelet will read when it restarts. Not the node's status, which is from when it last started."""
+        have_cpu = int(run(["docker", "exec", node, "nproc", "--all"], env=env, capture=True))
+        meminfo = run(["docker", "exec", node, "cat", "/proc/meminfo"], env=env, capture=True)
+        return have_cpu, int(re.search(r"^MemTotal:\s+(\d+) kB$", meminfo, re.MULTILINE)[1])
+
+    def reserve(have: tuple[int, int]) -> None:
+        kubelet = yaml.safe_load(run(["docker", "exec", node, "cat", config], env=env, capture=True))
+        kubelet["systemReserved"] = reserved(*have, cpu, memory_gib)
+        run(
+            ["docker", "exec", "-i", node, "cp", "/dev/stdin", config], env=env, stdin=yaml.safe_dump(kubelet)
         )
-    target = min(cpu, have_cpu), min(memory_gib * 2**20, have_kib)
+        run(["docker", "exec", node, "systemctl", "restart", "kubelet"], env=env)
+
+    have = host_size()
+    if have[0] < cpu or have[1] < memory_gib * 2**20:
+        console.print(
+            f"[yellow]the host has {have[0]} CPU / {have[1] / 2**20:.0f} GiB, less than {cpu} / {memory_gib}[/]"
+        )
+    target = min(cpu, have[0]), min(memory_gib * 2**20, have[1])
     if same_size(node_size(), target):
         return
-    kubelet = yaml.safe_load(run(["docker", "exec", node, "cat", config], env=env, capture=True))
-    kubelet["systemReserved"] = reserved(have_cpu, have_kib, cpu, memory_gib)
-    run(["docker", "exec", "-i", node, "cp", "/dev/stdin", config], env=env, stdin=yaml.safe_dump(kubelet))
-    run(["docker", "exec", node, "systemctl", "restart", "kubelet"], env=env)
-    deadline = time.monotonic() + 180  # a stopped cluster's API server starts in this time too
+    reserve(have)
+    restarted = time.monotonic()
+    deadline = restarted + 180  # a stopped cluster's API server starts in this time too
     while time.monotonic() < deadline:
         if same_size(node_size(), target):
             console.print(f"pods get {target[0]} CPU / {target[1] / 2**20:.0f} GiB of this host")
             return
+        # A VM with dynamic memory (Hyper-V) can change its total between our reading and the kubelet's. Then the
+        # reservation is wrong until it is worked out again. The wait also covers a total that changed and came back.
+        waited = time.monotonic() - restarted
+        if waited > 60 or (waited > 15 and not same_size(host_size(), have)):
+            have = host_size()
+            target = min(cpu, have[0]), min(memory_gib * 2**20, have[1])
+            reserve(have)
+            restarted = time.monotonic()
         time.sleep(2)
     raise SystemExit(f"{node} did not take the new size in 3 min (pods get {node_size()}, want {target})")
 
