@@ -317,6 +317,9 @@ func TestAPIKeyStore(t *testing.T) {
 	if got, err := st.APIKey(ctx, "jesse", sealed.BobKey); err != nil || got != "bob_secret" {
 		t.Errorf("jesse's Bob key: %q %v", got, err)
 	}
+	if !dbtest.Get[bool](t, st.db, `SELECT last_used IS NOT NULL FROM api_keys WHERE user_id='jesse' AND kind=$1`, sealed.BobKey) {
+		t.Error("key retrieval did not record last use")
+	}
 	if _, err := st.APIKey(ctx, "jesse", sealed.KiroKey); !errors.Is(err, errNoAPIKey) {
 		t.Errorf("no Kiro key: %v", err)
 	}

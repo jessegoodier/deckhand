@@ -37,7 +37,13 @@ browser ─▶ Gateway or Ingress ─▶ oauth2-proxy (SSO) ─▶ workspace-gat
   and gives the other services' logins what they need (`services/shared/db`).
 * **Self-service** (`onboard.go`, `provision.go`).
   * `GET /deckhand/settings` shows the user's state as numbered setup steps: workspace, GitHub (connectable while the
-    workspace is still being created), git identity, and the optional Bob and Kiro keys, each checked off when done.
+    workspace is still being created), and git identity.
+  * `GET /deckhand/settings/ai-providers` manages optional Anthropic, OpenAI, OpenRouter, Kiro and Bob keys and the IBM license.
+    The page lists only enabled providers. Keys are shared across the user's workspaces.
+    **Test connection** sends a read-only request from the gateway to the provider’s fixed HTTPS endpoint.
+    OpenAI and Anthropic list models. OpenRouter checks the current key. Bob and Kiro only check reachability without sending credentials.
+    Last used tracks workspace egress key retrieval to the minute, starting at migration 0004. Replacing a key resets its history.
+  * `GET /deckhand/settings/cloud-providers` lists available services and planned integrations. AWS stays at `/deckhand/settings/aws` and requires the AWS group grant.
   * `GET /deckhand/settings/advanced` (Quark app pairing, extra workspaces) and its forms are only for
     admins (`ADMIN_GROUPS`, `isAdmin`, from oauth2-proxy's `X-Forwarded-Groups`); everyone else gets 403, and the
     settings nav only links it for admins.

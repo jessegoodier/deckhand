@@ -17,9 +17,11 @@ import (
 // deckhand's own pages. Everything else on the host is the user's Quark, which owns /settings/* and friends.
 const (
 	platformPath    = theme.PlatformPath
-	dashboardPath   = theme.DashboardPath        // the signed-in user's home: their workspaces and updates (dashboard.go)
-	updatePath      = dashboardPath + "/update"  // review and confirm a workspace update (dashboard.go)
-	settingsPath    = theme.SettingsPath         // the signed-in user's workspace setup
+	dashboardPath   = theme.DashboardPath       // the signed-in user's home: their workspaces and updates (dashboard.go)
+	updatePath      = dashboardPath + "/update" // review and confirm a workspace update (dashboard.go)
+	settingsPath    = theme.SettingsPath        // the signed-in user's workspace setup
+	cloudPath       = settingsPath + "/cloud-providers"
+	aiPath          = settingsPath + "/ai-providers"
 	advancedPath    = settingsPath + "/advanced" // Quark app pairing, extra workspaces; deckhand_admins only (onboard.go)
 	adminPath       = platformPath + "/admin"    // admin.go
 	groupsPath      = adminPath + "/groups"      // groups.go (resourcesPath: resources.go)
@@ -32,25 +34,34 @@ const (
 const (
 	logoSVG  = theme.Logo
 	pageHead = theme.Head
-	pageBar  = theme.Bar
 	pageEnd  = theme.End
 )
 
-// navBar renders the shared top header and <main> wrapper so every page under /deckhand/ shows the same navigation links
-// (Dashboard and Settings for all users, plus Workspaces, Resources, and Groups for admins) with aria-current on the
-// active section.
+var pageBar = string(navBar("", false, false))
+
+// Only static paths, labels and SVG paths belong in this shared navigation.
 func navBar(current string, admin, wide bool) template.HTML {
-	links := [][2]string{{dashboardPath, "Dashboard"}, {settingsPath, "Settings"}}
-	if admin {
-		links = append(links, [2]string{adminPath, "Workspaces"}, [2]string{resourcesPath, "Resources"}, [2]string{groupsPath, "Groups"}, [2]string{githubAdminPath, "GitHub"})
-	}
 	var nav strings.Builder
-	for _, l := range links {
-		cur := ""
-		if l[0] == current {
-			cur = ` aria-current="page"`
+	link := func(path, label, icon string) {
+		active := ""
+		if current == path {
+			active = ` aria-current="page"`
 		}
-		nav.WriteString(`<a href="` + l[0] + `"` + cur + `>` + l[1] + `</a>`)
+		nav.WriteString(`<a href="` + path + `"` + active + `><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="` + icon + `"/></svg>` + label + `</a>`)
+	}
+	nav.WriteString("<h2>Personal</h2>")
+	link(dashboardPath, "Dashboard", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z")
+	link(settingsPath, "Settings", "M3 7h5m4 0h9M3 17h9m4 0h5M8 4h4v6H8zM12 14h4v6h-4z")
+	nav.WriteString("<h2>Connections</h2>")
+	link(aiPath, "AI Providers", "M10 3q0 9 8 9-8 0-8 9 0-9-8-9 8 0 8-9zM19 2v6m-3-3h6")
+	link(cloudPath, "Cloud Providers", "M7 19a5 5 0 0 1-1-10 7 7 0 0 1 13 2 4 4 0 0 1-1 8z")
+	if admin {
+		nav.WriteString("<h2>Administration</h2>")
+		link(advancedPath, "Advanced settings", "M3 4h18v16H3zM7 9l3 3-3 3m6 0h4")
+		link(adminPath, "Workspaces", "M2 4h20v13H2zM12 17v4m-5 0h10")
+		link(resourcesPath, "Resources", "M2 12h5l3-8 4 16 3-8h5")
+		link(groupsPath, "Groups", "M4 20v-2a5 5 0 0 1 10 0v2M9 4a3.5 3.5 0 1 0 .01 0M16 5a3 3 0 0 1 0 6m1 3q4 1 4 6")
+		link(githubAdminPath, "GitHub App", "M6 9v6m0-9a2 2 0 1 0 .01 0M6 16a2 2 0 1 0 .01 0M18 5a2 2 0 1 0 .01 0M18 9q0 6-10 8")
 	}
 	cls := "wrap"
 	if wide {
@@ -59,7 +70,8 @@ func navBar(current string, admin, wide bool) template.HTML {
 	//nolint:gosec // static nav paths, labels, logoSVG and cls constants only
 	return template.HTML(`</head><body>
 <header class="top"><a class="brand" href="` + dashboardPath + `">` + logoSVG + `deckhand</a>
-<nav class="topnav" aria-label="deckhand">` + nav.String() + `</nav></header>
+<input class="menu-toggle" id="menu-toggle" type="checkbox" aria-controls="navigation"><label class="menu-label" for="menu-toggle">☰ Menu</label>
+<nav id="navigation" class="topnav" aria-label="deckhand">` + nav.String() + `</nav></header>
 <main class="` + cls + `">`)
 }
 

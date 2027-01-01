@@ -1,6 +1,6 @@
 package main
 
-// IBM's license for Bob, accepted on /deckhand/settings (POST /deckhand/bob/license) instead of in the workspace. The page
+// IBM's license for Bob, accepted on /deckhand/settings/ai-providers (POST /deckhand/bob/license) instead of in the workspace. The page
 // links the files Bob's own prompt names, copied from the @ibm/bob package the images install (scripts/bob-license.py).
 //
 // Only the user's own ticked box counts: saving a key, an image default or an admin never accepts for them. The acceptance is

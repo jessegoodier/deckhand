@@ -2,6 +2,6 @@ apiVersion: v2
 name: deckhand-bedrock
 description: Amazon Bedrock for one deckhand team - a proxy that checks who is calling, caps spend and records it
 type: application
-version: 0.1.5
-appVersion: "0.1.5" # tag of the bedrock-finops-proxy image
+version: 0.1.6
+appVersion: "0.1.6" # tag of the bedrock-finops-proxy image
 kubeVersion: ">=1.37.0-0"

@@ -55,6 +55,7 @@ func TestGrants(t *testing.T) {
 		ok        bool
 	}{
 		{roles.Credentials, "SELECT ciphertext FROM api_keys", true},
+		{roles.Credentials, "UPDATE api_keys SET last_used = now()", true},
 		{roles.Credentials, "SELECT ciphertext FROM github_app", true},
 		{roles.Credentials, "UPDATE github_tokens SET ciphertext = '', version = version + 1, lease_until = NULL", true},
 		{roles.Credentials, "UPDATE github_tokens SET user_id = 'x'", false},

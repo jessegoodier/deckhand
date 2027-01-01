@@ -26,7 +26,7 @@ type pgAPIKeys struct {
 
 func (a *pgAPIKeys) SaveKey(ctx context.Context, user, key string) error {
 	_, err := a.db.Exec(ctx, `INSERT INTO api_keys (user_id, kind, ciphertext) VALUES ($1, $2, $3)
-		ON CONFLICT (user_id, kind) DO UPDATE SET ciphertext = excluded.ciphertext, saved = now()`,
+		ON CONFLICT (user_id, kind) DO UPDATE SET ciphertext = excluded.ciphertext, saved = now(), last_used = NULL`,
 		user, a.kind, a.box.Seal(a.kind, user, []byte(key)))
 	return err
 }

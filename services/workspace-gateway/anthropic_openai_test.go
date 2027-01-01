@@ -73,8 +73,8 @@ func TestAnthropicKeySaveAndRemove(t *testing.T) {
 	g.anthropic = store
 
 	// Settings page shows the API key section and explains that subscriptions sign in inside the workspace.
-	page := onboardReq(g, http.MethodGet, "/deckhand/settings", email, "").Body.String()
-	if !strings.Contains(page, "Claude (Anthropic) API key") || !strings.Contains(page, "claude auth login") {
+	page := onboardReq(g, http.MethodGet, aiPath, email, "").Body.String()
+	if !strings.Contains(page, "Anthropic API key") || !strings.Contains(page, "claude auth login") {
 		t.Fatalf("settings page missing Claude API key section or subscription note: %s", page)
 	}
 
@@ -123,8 +123,8 @@ func TestOpenAIKeySaveAndRemove(t *testing.T) {
 	g.openai = store
 
 	// Settings page shows the API key section and explains that subscriptions sign in inside the workspace.
-	page := onboardReq(g, http.MethodGet, "/deckhand/settings", email, "").Body.String()
-	if !strings.Contains(page, "Codex (OpenAI) API key") || !strings.Contains(page, "codex login --device-auth") {
+	page := onboardReq(g, http.MethodGet, aiPath, email, "").Body.String()
+	if !strings.Contains(page, "OpenAI API key") || !strings.Contains(page, "codex login --device-auth") {
 		t.Fatalf("settings page missing Codex API key section or subscription note: %s", page)
 	}
 
