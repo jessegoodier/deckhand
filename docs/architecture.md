@@ -163,7 +163,7 @@ sequenceDiagram
 ```
 
 Users connect GitHub at `/deckhand/github/connect` (callback `/github/callback`, the URL registered on the GitHub
-App) and save a Bob key on `/deckhand/settings`.
+App) and save a Bob key on `/deckhand/settings/ai-providers`.
 
 Kiro API keys, saved on the same page, work the same way with one difference: the egress gateway replaces a header
 whatever it holds, and many users sign in with `kiro-cli login` instead. So the Kiro rule

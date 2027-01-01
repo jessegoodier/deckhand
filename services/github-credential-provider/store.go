@@ -13,7 +13,7 @@ import (
 	"shared/sealed"
 )
 
-// pgStore reads what workspace-gateway stores (its github.go, apikeys.go and github_app.go), and writes only refreshed
+// pgStore reads what workspace-gateway stores (its github.go, apikeys.go and github_app.go), and writes key usage timestamps and refreshed
 // GitHub tokens: shared/db's credentialsGrants allow nothing else. Every secret is sealed to its purpose and user, so a
 // value copied to another row or kind does not open.
 type pgStore struct {
@@ -93,6 +93,13 @@ func (p *pgStore) APIKey(ctx context.Context, user, kind string) (string, error)
 	pt, err := p.box.Open(kind, user, ct)
 	if err == nil && len(pt) == 0 {
 		err = errors.New("sealed " + kind + " is empty")
+	}
+	// Keep usage metadata best-effort during rolling upgrades. Match the ciphertext
+	// so a concurrent replacement never inherits a previous key's activity.
+	if err == nil {
+		_, _ = p.db.Exec(ctx, `UPDATE api_keys SET last_used=now()
+ WHERE user_id=$1 AND kind=$2 AND ciphertext=$3
+ AND (last_used IS NULL OR last_used < now() - interval '1 minute')`, user, kind, ct)
 	}
 	return string(pt), err
 }

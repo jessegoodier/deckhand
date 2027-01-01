@@ -19,20 +19,32 @@ const pageCSS = `<style>
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 summary{cursor:pointer;color:var(--accent)}
 code,.mono{font-family:var(--mono);font-size:12px}code{background:rgba(110,118,129,.4);padding:.2em .4em;border-radius:6px}
-.top{display:flex;align-items:center;gap:16px;padding:16px 32px;background:var(--bg-inset);border-bottom:1px solid var(--border-muted)}
-.brand{display:flex;align-items:center;gap:10px;color:var(--fg);font-weight:600;font-size:16px}.brand:hover{text-decoration:none}
-.top .who{margin-left:auto;color:var(--fg-muted);font-size:12px}
-.topnav{display:flex;flex-wrap:wrap;gap:4px}.topnav a{color:var(--fg);padding:4px 8px;border-radius:6px}
-.topnav a:hover{background:rgba(177,186,196,.12);text-decoration:none}.topnav a[aria-current]{font-weight:600;background:rgba(177,186,196,.12)}
-.wrap{max-width:1012px;margin:0 auto;padding:32px}.wrap.wide{max-width:1280px}
-.layout{display:grid;grid-template-columns:240px 1fr;gap:24px;align-items:start}
+body{padding-left:236px}
+.top{position:fixed;inset:0 auto 0 0;width:236px;overflow:auto;padding:28px 16px;background:var(--bg-inset);border-right:1px solid var(--border-muted);z-index:5}
+.brand{display:flex;align-items:center;gap:12px;color:var(--fg);font-weight:650;font-size:19px;letter-spacing:-.5px;padding:0 10px}.brand:hover{text-decoration:none}
+.topnav h2{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;color:var(--fg-muted);margin:30px 12px 9px}
+.topnav a{color:var(--fg);display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;margin:3px 0;font-weight:500}
+.topnav svg{color:var(--fg-muted);flex:none}
+.topnav a:hover,.topnav a[aria-current]{background:var(--bg-subtle);text-decoration:none}
+.topnav a[aria-current]{box-shadow:inset 3px 0 var(--accent);font-weight:600}
+.topnav a[aria-current] svg{color:var(--accent)}
+.wrap{max-width:1090px;margin:0 auto;padding:40px clamp(20px,4vw,60px)}.wrap.wide{max-width:1480px}
+.shortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.shortcuts a{border-radius:7px;padding:6px 10px;background:var(--bg-subtle);color:var(--fg)}
+.shortcuts a:hover{color:var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:14px;margin-bottom:26px}
+.tiles .box{margin:0;display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:20px;overflow-wrap:anywhere}
+.tiles a.box:hover{border-color:var(--accent);text-decoration:none}
+.tiles strong{color:var(--fg);font-size:18px;letter-spacing:-.3px}
+.wrap .box,.wrap .card{border-radius:12px}.wrap .card{padding:20px}.wrap .btn{border-radius:8px}
+.wrap .tiles a.box span:last-child{margin-top:auto}.wrap .box:has(table.ws){overflow-x:auto}
+.wrap h1{font-weight:600;font-size:28px;letter-spacing:-.7px;border:0;margin:0 0 20px}
+.wrap section>h2{font-weight:550;border:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .user{display:flex;align-items:center;gap:12px;margin-bottom:24px}
 .avatar{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:20px;
 color:#0d1117;background:linear-gradient(135deg,#79c0ff,#d2a8ff)}
 .user b{display:block;font-size:16px;overflow-wrap:anywhere}.user span{color:var(--fg-muted);font-size:12px}
-.side{position:sticky;top:16px}.side a{display:block;padding:6px 8px;border-radius:6px;color:var(--fg)}
-.side a:hover{background:rgba(177,186,196,.12);text-decoration:none}
-.side h3{margin:16px 8px 4px;color:var(--fg-muted);font-size:12px;font-weight:600}
 h1{font-size:24px;font-weight:400;margin:0 0 16px;padding-bottom:8px;border-bottom:1px solid var(--border-muted)}
 section{margin-bottom:32px;scroll-margin-top:16px}
 section>h2{font-size:20px;font-weight:400;margin:0 0 8px;padding-bottom:8px;border-bottom:1px solid var(--border-muted)}
@@ -63,7 +75,7 @@ select{width:auto}
 .pill.creating::before{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}
 .muted{color:var(--fg-muted)}.small{font-size:12px}
 .step{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border:1px solid var(--border);border-radius:50%;
-font-size:13px;font-weight:600;color:var(--fg-muted);vertical-align:2px}.side .step{width:20px;height:20px;font-size:11px;vertical-align:1px}
+font-size:13px;font-weight:600;color:var(--fg-muted);vertical-align:2px}.shortcuts .step{width:20px;height:20px;font-size:11px;vertical-align:1px}
 .done{color:var(--success);font-weight:600;margin-left:6px}
 .tag{margin-left:8px;padding:0 8px;border:1px solid var(--border);border-radius:999px;font-size:12px;color:var(--fg-muted);vertical-align:3px}
 .pair{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
@@ -72,7 +84,28 @@ font-size:13px;font-weight:600;color:var(--fg-muted);vertical-align:2px}.side .s
 .danger-zone{border-color:rgba(248,81,73,.4)}
 ul.plain{margin:0 0 16px;padding-left:20px}ul.plain li{margin-bottom:8px}
 footer{border-top:1px solid var(--border-muted);color:var(--fg-muted);font-size:12px;padding:24px 32px;text-align:center}
-@media (max-width:760px){.layout{grid-template-columns:1fr}.side{position:static}.wrap,.top{padding-left:16px;padding-right:16px}}
+.wrap .admin{grid-template-columns:minmax(0,1fr)}
+.admin>*,.admin .card,.admin .cols>*{min-width:0}
+.admin .desc,.admin .card{overflow-wrap:anywhere}
+.admin .scroll{overflow-wrap:normal}
+.admin .chart{overflow-x:auto}
+@media(max-width:760px){
+.wrap .admin .kv,.wrap .admin dl{grid-template-columns:minmax(0,1fr)}
+.wrap .admin .kv dt,.wrap .admin dl dt{margin-top:8px}
+.wrap .admin .box{overflow-wrap:anywhere}
+.wrap .admin button{white-space:normal}
+}
+ .menu-toggle,.menu-label{display:none}
+@media(max-width:900px){
+body{padding:0}.top{position:static;width:100%;padding:14px 16px 6px;border-bottom:1px solid var(--border)}
+.brand{padding:0}.top{display:grid;grid-template-columns:1fr auto;align-items:center;padding-bottom:14px}
+.top .menu-toggle{display:block;position:absolute;right:16px;width:84px;height:40px;opacity:0;cursor:pointer}
+.menu-label{display:block;border:1px solid var(--border);border-radius:8px;padding:8px 14px;margin:0;cursor:pointer}
+.menu-toggle:focus-visible+.menu-label{outline:2px solid var(--accent)}
+.topnav{grid-column:1/-1}.topnav h2{margin-top:16px}
+.menu-toggle:not(:checked)~.topnav{display:none}
+.topnav a{padding:9px}
+.wrap{padding:22px 16px}.wrap h1{font-size:24px}.box:has(table.ws){overflow-x:auto}}
 </style>`
 
 // A page is Head, its <title> (and any other head elements), Bar, the content, End.

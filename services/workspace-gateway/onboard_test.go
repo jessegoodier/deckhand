@@ -1144,21 +1144,21 @@ func TestSettingsSteps(t *testing.T) {
 	if b := onboardReq(g, http.MethodGet, settingsPath, "new@example.org", "").Body.String(); strings.Contains(b, installLink) || strings.Contains(b, "Install GitHub App") {
 		t.Error("settings page for a user without a workspace shows the Repository access box")
 	}
-	// Ready workspace: step 1 done (nav and heading); GitHub, git identity and Bob not yet.
+	// Ready workspace: step 1 done (nav and heading); GitHub, git identity not yet.
 	b := onboardReq(g, http.MethodGet, settingsPath, email, "").Body.String()
 	if n := strings.Count(b, done); n != 2 {
 		t.Errorf("ready, nothing else set: %d checkmarks, want 2", n)
 	}
-	if !strings.Contains(b, `href="https://bob.ibm.com/admin/apikeys" target="_blank" rel="noopener noreferrer"`) || !strings.Contains(b, `Optional`) {
-		t.Errorf("Bob step: %s", b)
+	if !strings.Contains(b, `href="`+aiPath+`"`) || strings.Contains(b, `name="key"`) {
+		t.Error("settings should link to AI Providers without rendering key forms")
 	}
 	reg.mu.Lock()
 	ws := reg.ws[email]
 	ws.GitHubLogin, ws.GitName, ws.GitEmail, ws.BobKeySaved = "janedoe", "Jane", "jane@example.com", time.Now()
 	reg.mu.Unlock()
 	b = onboardReq(g, http.MethodGet, settingsPath, email, "").Body.String()
-	if n := strings.Count(b, done); n != 8 {
-		t.Errorf("all four steps done: %d checkmarks, want 8", n)
+	if n := strings.Count(b, done); n != 6 {
+		t.Errorf("all three steps done: %d checkmarks, want 6", n)
 	}
 	if strings.Contains(b, installLink) || strings.Contains(b, "Install GitHub App") {
 		t.Error("settings page for a connected user still shows the GitHub App install link")

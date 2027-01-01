@@ -49,7 +49,7 @@ func TestAcceptBobLicense(t *testing.T) {
 	g.bob = &memAPIKeys{keys: map[string]string{}}
 
 	// The page links each of IBM's files, and the links work. The box starts unticked.
-	page := onboardReq(g, http.MethodGet, settingsPath, email, "").Body.String()
+	page := onboardReq(g, http.MethodGet, aiPath, email, "").Body.String()
 	for _, f := range []string{"license.txt", "non_ibm_license.txt", "notices.txt"} {
 		link := "/deckhand/" + bobLicenseDir + f
 		w := onboardReq(g, http.MethodGet, link, email, "")
@@ -94,12 +94,12 @@ func TestBobLicenseWhilePageRefreshes(t *testing.T) {
 	g := newGateway("X-Forwarded-Email", reg, &fakeProv{}, 8080, &routerDialer{})
 	g.bob = &memAPIKeys{keys: map[string]string{}}
 	reg.ws[email].Status = statusCreating
-	page := onboardReq(g, http.MethodGet, settingsPath, email, "").Body.String()
+	page := onboardReq(g, http.MethodGet, aiPath, email, "").Body.String()
 	if !strings.Contains(page, `http-equiv="refresh" content="3">`) || strings.Contains(page, `name="accept"`) || !strings.Contains(page, "once your workspace is ready") {
 		t.Errorf("creating: %s", page)
 	}
 	page = onboardReq(g, http.MethodPost, bobLicensePath, email, "https://t4.example").Body.String()
-	if !strings.Contains(page, `content="3;url=/deckhand/settings"`) {
+	if !strings.Contains(page, `content="3;url=/deckhand/settings/ai-providers"`) {
 		t.Errorf("reloads the form's URL: %s", page)
 	}
 }

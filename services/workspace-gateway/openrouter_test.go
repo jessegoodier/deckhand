@@ -99,7 +99,7 @@ func TestConsistentNavBar(t *testing.T) {
 		{settingsPath, "", false, settingsPath},
 		{dashboardPath, "deckhand_admins", true, dashboardPath},
 		{settingsPath, "deckhand_admins", true, settingsPath},
-		{advancedPath, "deckhand_admins", true, settingsPath},
+		{advancedPath, "deckhand_admins", true, advancedPath},
 	} {
 		r := httptest.NewRequest(http.MethodGet, tc.path, nil)
 		r.Header.Set("X-Forwarded-Email", email)
@@ -114,9 +114,9 @@ func TestConsistentNavBar(t *testing.T) {
 		if !strings.Contains(body, `<a href="`+tc.current+`" aria-current="page">`) {
 			t.Fatalf("%s (%q): missing aria-current on %s", tc.path, tc.groups, tc.current)
 		}
-		hasAdminLinks := strings.Contains(body, `<a href="`+adminPath+`">Workspaces</a>`) &&
-			strings.Contains(body, `<a href="`+resourcesPath+`">Resources</a>`) &&
-			strings.Contains(body, `<a href="`+groupsPath+`">Groups</a>`)
+		hasAdminLinks := strings.Contains(body, `<a href="`+adminPath+`"><svg`) &&
+			strings.Contains(body, `<a href="`+resourcesPath+`"><svg`) &&
+			strings.Contains(body, `<a href="`+groupsPath+`"><svg`)
 		if hasAdminLinks != tc.admin {
 			t.Fatalf("%s (%q): admin nav links=%v, want %v", tc.path, tc.groups, hasAdminLinks, tc.admin)
 		}
@@ -132,7 +132,7 @@ func TestConsistentNavBar(t *testing.T) {
 	r.AddCookie(&http.Cookie{Name: noticeCookie, Value: noticeVersion})
 	w := httptest.NewRecorder()
 	gNew.ServeHTTP(w, r)
-	if !strings.Contains(w.Body.String(), `<a href="`+adminPath+`">Workspaces</a>`) {
+	if !strings.Contains(w.Body.String(), `<a href="`+adminPath+`"><svg`) {
 		t.Fatalf("setup page for admin missing admin nav links")
 	}
 }

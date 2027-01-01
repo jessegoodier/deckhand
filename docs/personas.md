@@ -19,8 +19,8 @@ A persona selects the installed tools. Your SSO groups determine your team defau
 | `sre` | Admin-created extras only | Base plus Pi, Google Cloud CLI and Azure CLI. Bring your own credentials. |
 
 Sign in from the workspace with `claude auth login`, `codex login --device-auth` and `kiro-cli login`. SRE
-workspaces also support `/login` inside `pi`. Accept Bob's license and save its API key on the settings page.
-Instead of `kiro-cli login`, users with Kiro Pro or higher can save a Kiro API key on the settings page.
+workspaces also support `/login` inside `pi`. Accept Bob's license and save its API key in **Settings → AI Providers**.
+Instead of `kiro-cli login`, users with Kiro Pro or higher can save a Kiro API key in **Settings → AI Providers**.
 
 ## Paperclip and scheduled work
 

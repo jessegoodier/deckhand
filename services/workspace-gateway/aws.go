@@ -404,9 +404,10 @@ func (a awsRequest) machines() []*workspace {
 func (a awsRequest) show(v awsView) {
 	sr, _ := a.w.(settingsResponse)
 	email := a.ws.Email
-	v.Email, v.Advanced, v.AWS, v.CurrentExtra, v.Status = email, sr.admin, true, sr.currentExtra, a.ws.Status
+	v.Providers, v.ActiveCloud = a.g.aiProviders(a.ws), awsPath
+	v.Email, v.Advanced, v.CloudProviders, v.CurrentExtra, v.Status = email, sr.admin, sr.clouds, sr.currentExtra, a.ws.Status
 	v.Initial, v.Admin = strings.ToUpper(string([]rune(email)[:1])), a.g.admin != nil && sr.admin
-	v.Nav = navBar(settingsPath, v.Admin, false)
+	v.Nav = navBar(cloudPath, v.Admin, false)
 	v.GitHubLogin, v.GitSaved = githubLogin(a.ws), a.ws.GitName != "" && a.ws.GitEmail != ""
 	v.Multiple = sr.extras && len(a.ws.Extras) > 0
 	a.w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -674,12 +675,12 @@ const awsEnds = `<div class="field"><label for="ends">Sign out after</label><sel
 <option value="0">When AWS ends it</option><option value="28800">8 hours</option><option value="86400">24 hours</option>
 <option value="604800">7 days</option><option value="2592000">30 days</option></select></div>`
 
-var awsPage = template.Must(template.New("aws").Parse(pageHead + `<title>AWS · deckhand</title>
+var awsPage = template.Must(template.New("aws").Parse(pageHead + `<title>AWS · Cloud Providers · deckhand</title>
 <style>` + wsTableCSS + `
 .box h3{margin:0 0 8px;font-size:14px}.pill.reauth{color:var(--attention)}.pill.write{color:var(--attention)}.pill.read{color:var(--success)}
 .box label.check+label.check{margin-top:4px}.wrapany{overflow-wrap:anywhere}
 </style>{{.Nav}}` + settingsSide + `
-<h1>AWS</h1>
+<h1><a href="` + cloudPath + `">Cloud Providers</a> / AWS</h1>
 {{if eq .Step "connect"}}
 <section>
 <h2>{{if .Connection.ID}}Sign in again: {{.Connection.Label}}{{else if eq .Kind "sso"}}Sign in with IAM Identity Center{{else if eq .Kind "login"}}Sign in with the AWS console{{else}}Add an access key{{end}}</h2>
