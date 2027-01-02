@@ -76,14 +76,14 @@ workspaces:
     engineering: base
     sre: sre # for extra workspaces only
   # MAJOR.MINOR.PATCH of the images below, which the dashboard shows. Empty: your own images, without a version.
-  version: 0.4.32
+  version: 0.4.33
   images: # public, or pullable by the nodes
     base:
       repository: ghcr.io/jessegoodier/deckhand/workspace-base
-      digest: sha256:451082b6bcba9f9dd6f8a3cec0196d8328c4e125f66c982fb6f6448043af6cec
+      digest: sha256:4dd40309c43915a0844d0c27a9263741a5012a40dccca597437a9df54678d014
     sre:
       repository: ghcr.io/jessegoodier/deckhand/workspace-sre
-      digest: sha256:802a56f53bea3beb74efe300ab123e8765581f9d545ecf4987acf9fda653e392
+      digest: sha256:9456818c82172faa72e43c32d90508a9b1d5e6efe2865977163e5d30fab5cdf6
   cpuMillicores: 4000
   memoryBytes: 6442450944 # 6 GiB
 
